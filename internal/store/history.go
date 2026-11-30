@@ -4,13 +4,15 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 )
 
 // The runs kept apart from the history of a job, and shown of it.
 const (
-	DefaultHistory = 100 // runs kept per job, unless config.yaml or the job says otherwise
-	KeepSkipped    = 20  // skipped runs kept per job, apart from its history
-	RecentRuns     = 5   // runs shown as the recent ones of a job
+	DefaultHistory     = 100 // runs kept per job, unless config.yaml or the job says otherwise
+	DefaultHistoryDays = 7   // days the older runs are kept, without their output, unless config.yaml or the job says otherwise
+	KeepSkipped        = 20  // skipped runs kept per job, apart from its history
+	RecentRuns         = 5   // runs shown as the recent ones of a job
 )
 
 // Failed reports whether a run counts as a failure of its job: it failed,
@@ -108,23 +110,30 @@ func (s *Store) runSummaries(ctx context.Context, cond string, args []any) (map[
 // besides them the latest success and the first failure of the failures in
 // a row since (where it began to fail), and the newest KeepSkipped skipped
 // runs. Runs not finished yet are kept.
-func (s *Store) PruneRuns(ctx context.Context, jobID int64, keep int) ([]string, error) {
+//
+// The other runs that started at since or later are kept without their
+// output and input (OutputPruned): the record of a run is small, and tells
+// the timeline and the history of the job, while the output may be large.
+// Their log paths are returned too. A zero since keeps none of them.
+func (s *Store) PruneRuns(ctx context.Context, jobID int64, keep int, since time.Time) ([]string, error) {
 	if keep < 1 {
 		return nil, errors.New("keep at least one run")
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT id, status, log_path FROM runs WHERE job_id=? ORDER BY id DESC`, jobID)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, status, log_path, started_at, output_pruned FROM runs WHERE job_id=? ORDER BY id DESC`, jobID)
 	if err != nil {
 		return nil, err
 	}
 	type run struct {
-		id     int64
-		status string
-		path   string
+		id      int64
+		status  string
+		path    string
+		started int64
+		pruned  bool
 	}
 	var runs []run
 	for rows.Next() {
 		var r run
-		if err := rows.Scan(&r.id, &r.status, &r.path); err != nil {
+		if err := rows.Scan(&r.id, &r.status, &r.path, &r.started, &r.pruned); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -163,6 +172,19 @@ func (s *Store) PruneRuns(ctx context.Context, jobID int64, keep int) ([]string,
 			if kept++; kept <= keep || r.id == lastSuccess || r.id == firstFailure {
 				continue
 			}
+		}
+		if !since.IsZero() && r.started >= since.Unix() {
+			// Skipped runs have no output to drop.
+			if r.pruned || r.status == StatusSkipped || r.status == StatusNoItems {
+				continue
+			}
+			if _, err := s.db.ExecContext(ctx, `UPDATE runs SET output_pruned=1, input=NULL, log_path='' WHERE id=?`, r.id); err != nil {
+				return paths, err
+			}
+			if r.path != "" {
+				paths = append(paths, r.path)
+			}
+			continue
 		}
 		if _, err := s.db.ExecContext(ctx, `DELETE FROM runs WHERE id=?`, r.id); err != nil {
 			return paths, err

@@ -1321,7 +1321,12 @@ var createJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
@@ -1656,7 +1661,12 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
@@ -2024,6 +2034,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -2147,6 +2162,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed")},
@@ -2317,6 +2337,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed")},
@@ -2801,7 +2826,12 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify")},
@@ -3169,6 +3199,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -3292,6 +3327,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("missed")},
@@ -3464,6 +3504,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -3612,6 +3657,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("missed")},
@@ -3792,6 +3842,11 @@ var getLogResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("missed")},
@@ -4496,7 +4551,12 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify")},
@@ -4864,6 +4924,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -4987,6 +5052,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("missed")},
@@ -5157,6 +5227,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("missed")},
@@ -5894,6 +5969,11 @@ var listRunsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -6116,7 +6196,12 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
@@ -6484,6 +6569,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -6607,6 +6697,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed")},
@@ -6777,6 +6872,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed")},
@@ -7081,7 +7181,12 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify")},
@@ -7449,6 +7554,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -7572,6 +7682,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("missed")},
@@ -7744,6 +7859,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -7907,6 +8027,11 @@ var rerunJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("missed")},
@@ -8151,7 +8276,12 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
@@ -8519,6 +8649,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -8642,6 +8777,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed")},
@@ -8812,6 +8952,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed")},
@@ -9111,7 +9256,12 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify")},
@@ -9479,6 +9629,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -9602,6 +9757,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("missed")},
@@ -9774,6 +9934,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -9932,6 +10097,11 @@ var runJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("missed")},
@@ -10311,7 +10481,12 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days; 0 for the default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none); 0 for the default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
@@ -10641,7 +10816,12 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
-		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history_days")},
+		JSONType:    "integer",
+		Description: "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
@@ -11009,6 +11189,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
 		JSONType:    "integer",
 		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
@@ -11132,6 +11317,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed")},
@@ -11302,6 +11492,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_pruned")},
+		JSONType:    "boolean",
+		Description: "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed")},
@@ -13740,6 +13935,7 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		StopGrace:      in.StopGrace,
 		Spread:         in.Spread,
 		History:        in.History,
+		HistoryDays:    in.HistoryDays,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
 		TimeoutMinutes: &in.TimeoutMinutes,
@@ -13830,6 +14026,7 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		StopGrace:      in.StopGrace,
 		Spread:         in.Spread,
 		History:        in.History,
+		HistoryDays:    in.HistoryDays,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
 	}
@@ -13928,6 +14125,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		StopGrace:           in.StopGrace,
 		Spread:              in.Spread,
 		History:             in.History,
+		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
@@ -14063,6 +14261,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		StopGrace:           in.StopGrace,
 		Spread:              in.Spread,
 		History:             in.History,
+		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
@@ -15521,6 +15720,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		StopGrace:           in.StopGrace,
 		Spread:              in.Spread,
 		History:             in.History,
+		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
@@ -15656,6 +15856,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		StopGrace:           in.StopGrace,
 		Spread:              in.Spread,
 		History:             in.History,
+		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
@@ -15977,6 +16178,7 @@ func MarshalRerunJobResult(v *RerunJobResult) ([]byte, error) {
 		Error:           in.Error,
 		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
+		OutputPruned:    in.OutputPruned,
 		Missed:          in.Missed,
 		MissedSince:     in.MissedSince,
 	}
@@ -16030,6 +16232,7 @@ func UnmarshalRerunJobResult(data []byte) (*RerunJobResult, error) {
 		Error:           in.Error,
 		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
+		OutputPruned:    in.OutputPruned,
 		Missed:          in.Missed,
 		MissedSince:     in.MissedSince,
 	}
@@ -16198,6 +16401,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		StopGrace:           in.StopGrace,
 		Spread:              in.Spread,
 		History:             in.History,
+		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
@@ -16333,6 +16537,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		StopGrace:           in.StopGrace,
 		Spread:              in.Spread,
 		History:             in.History,
+		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
@@ -16645,6 +16850,7 @@ func MarshalRunJobResult(v *RunJobResult) ([]byte, error) {
 		Error:           in.Error,
 		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
+		OutputPruned:    in.OutputPruned,
 		Missed:          in.Missed,
 		MissedSince:     in.MissedSince,
 	}
@@ -16698,6 +16904,7 @@ func UnmarshalRunJobResult(data []byte) (*RunJobResult, error) {
 		Error:           in.Error,
 		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
+		OutputPruned:    in.OutputPruned,
 		Missed:          in.Missed,
 		MissedSince:     in.MissedSince,
 	}
@@ -16896,6 +17103,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		StopGrace:      in.StopGrace,
 		Spread:         in.Spread,
 		History:        in.History,
+		HistoryDays:    in.HistoryDays,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
 		NoRetry:        in.NoRetry,
@@ -16991,6 +17199,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		StopGrace:      in.StopGrace,
 		Spread:         in.Spread,
 		History:        in.History,
+		HistoryDays:    in.HistoryDays,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
 		NoRetry:        in.NoRetry,
@@ -17070,6 +17279,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		StopGrace:           in.StopGrace,
 		Spread:              in.Spread,
 		History:             in.History,
+		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
@@ -17205,6 +17415,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		StopGrace:           in.StopGrace,
 		Spread:              in.Spread,
 		History:             in.History,
+		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
@@ -18316,7 +18527,14 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "history":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+			); err != nil {
+				return err
+			}
+		case "history_days":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 			); err != nil {
 				return err
 			}
@@ -18575,6 +18793,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"file_error",
 				"groups",
 				"history",
+				"history_days",
 				"interruptible",
 				"kind",
 				"last_run",
@@ -18847,6 +19066,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "output_pruned":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+			); err != nil {
+				return err
+			}
 		case "output_truncated":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -18914,6 +19140,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 				"missed_since",
 				"not_before",
 				"num_turns",
+				"output_pruned",
 				"output_truncated",
 				"queued_at",
 				"rerun_of",
@@ -19685,7 +19912,14 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 		case "history":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+			); err != nil {
+				return err
+			}
+		case "history_days":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 			); err != nil {
 				return err
 			}
@@ -19840,6 +20074,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"disallowed_tools",
 				"groups",
 				"history",
+				"history_days",
 				"interruptible",
 				"kind",
 				"max_wait",
@@ -19952,7 +20187,14 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 		case "history":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default",
+				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days; 0 for the default",
+			); err != nil {
+				return err
+			}
+		case "history_days":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none); 0 for the default",
 			); err != nil {
 				return err
 			}
@@ -20122,6 +20364,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"disallowed_tools",
 				"groups",
 				"history",
+				"history_days",
 				"interruptible",
 				"max_wait",
 				"model",
@@ -22948,6 +23191,7 @@ func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -23008,6 +23252,7 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -23097,6 +23342,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		StopGrace:           v.StopGrace,
 		Spread:              v.Spread,
 		History:             v.History,
+		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        *v.ScheduleText,
@@ -23223,6 +23469,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		StopGrace:           v.StopGrace,
 		Spread:              v.Spread,
 		History:             v.History,
+		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,

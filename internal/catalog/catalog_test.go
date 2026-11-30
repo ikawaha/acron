@@ -633,6 +633,20 @@ func TestHistorySetting(t *testing.T) {
 	if err := Validate(j); err == nil || !strings.Contains(err.Error(), "history") {
 		t.Errorf("err = %v", err)
 	}
+
+	j, err = decode("j", []byte("kind: command\nschedule: daily 09:00\nworkdir: /tmp\ncommand: \"true\"\nhistory_days: 30\n"))
+	if err != nil || j.HistoryDays != 30 {
+		t.Fatalf("history_days = %v, %v", j, err)
+	}
+	if b, _ := encode(j, nil); !strings.Contains(string(b), "history_days: 30\n") {
+		t.Errorf("file:\n%s", b)
+	}
+	for _, d := range []int{-1, MaxHistoryDays + 1} {
+		j.HistoryDays = d
+		if err := Validate(j); err == nil || !strings.Contains(err.Error(), "history_days") {
+			t.Errorf("history_days %d: err = %v", d, err)
+		}
+	}
 }
 
 func TestToolSettings(t *testing.T) {

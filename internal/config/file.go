@@ -21,14 +21,15 @@ func (c *Config) FilePath() string { return filepath.Join(c.Home, "config.yaml")
 
 // file is what config.yaml holds.
 type file struct {
-	Timezone  string        `yaml:"timezone"`
-	Lang      string        `yaml:"lang"`
-	History   int           `yaml:"history"`
-	Notify    notifyFile    `yaml:"notify"`
-	Env       envFile       `yaml:"env"`
-	Log       logFile       `yaml:"log"`
-	Telemetry telemetryFile `yaml:"telemetry"`
-	Server    serverFile    `yaml:"server"`
+	Timezone    string        `yaml:"timezone"`
+	Lang        string        `yaml:"lang"`
+	History     int           `yaml:"history"`
+	HistoryDays *int          `yaml:"history_days"`
+	Notify      notifyFile    `yaml:"notify"`
+	Env         envFile       `yaml:"env"`
+	Log         logFile       `yaml:"log"`
+	Telemetry   telemetryFile `yaml:"telemetry"`
+	Server      serverFile    `yaml:"server"`
 }
 
 type serverFile struct {
@@ -330,6 +331,33 @@ func (c *Config) History() (int, error) {
 		return 0, fmt.Errorf("%s: history %d: give the number of runs each job keeps, from 1 to 10000", c.FilePath(), f.History)
 	}
 	return f.History, nil
+}
+
+// MaxHistoryDays is the most days the runs of a job may be kept for.
+const MaxHistoryDays = 366
+
+// HistoryDays reads from config.yaml for how many days each job keeps its
+// runs older than its history, without their output, unless the job says
+// otherwise: 0 keeps none of them. set is false when the file does not say.
+func (c *Config) HistoryDays() (days int, set bool, err error) {
+	b, err := os.ReadFile(c.FilePath())
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	var f file
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		return 0, false, fmt.Errorf("%s: %w", c.FilePath(), err)
+	}
+	if f.HistoryDays == nil {
+		return 0, false, nil
+	}
+	if d := *f.HistoryDays; d < 0 || d > MaxHistoryDays {
+		return 0, false, fmt.Errorf("%s: history_days %d: give the days each job keeps its older runs for, from 0 (none) to %d", c.FilePath(), d, MaxHistoryDays)
+	}
+	return *f.HistoryDays, true, nil
 }
 
 // Timezone reads the time zone of acron from config.yaml: the IANA name and

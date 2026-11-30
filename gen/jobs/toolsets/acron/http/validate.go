@@ -125,6 +125,14 @@ func ValidateCreateJobPayloadTransport(body *CreateJobPayloadTransport) (err err
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
 		}
 	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 1, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
+		}
+	}
 	if body.Retry != nil {
 		if err2 := ValidateRetryTransport(body.Retry); err2 != nil {
 			err = goa.MergeErrors(err, err2)
@@ -225,6 +233,14 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 		}
 		if *body.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 1, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
 		}
 	}
 	if body.Retry != nil {
@@ -844,6 +860,14 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
 		}
 	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 1, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
+		}
+	}
 	if body.Retry != nil {
 		if err2 := ValidateRetryTransport(body.Retry); err2 != nil {
 			err = goa.MergeErrors(err, err2)
@@ -1122,6 +1146,14 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 		}
 		if *body.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 1, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
 		}
 	}
 	if body.Retry != nil {
@@ -1404,6 +1436,14 @@ func ValidateUpdateJobPayloadTransport(body *UpdateJobPayloadTransport) (err err
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
 		}
 	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 0, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
+		}
+	}
 	if body.Retry != nil {
 		if err2 := ValidateRetryTransport(body.Retry); err2 != nil {
 			err = goa.MergeErrors(err, err2)
@@ -1486,6 +1526,14 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 		}
 		if *body.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 1, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
 		}
 	}
 	if body.Retry != nil {
@@ -1820,6 +1868,14 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 		}
 		if *body.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 1, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
 		}
 	}
 	if body.Retry != nil {

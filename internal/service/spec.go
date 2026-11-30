@@ -57,6 +57,10 @@ func SpecOf(j *store.Job, paused bool) *genjobs.JobSpec {
 		h := j.History
 		p.History = &h
 	}
+	if j.HistoryDays > 0 {
+		d := j.HistoryDays
+		p.HistoryDays = &d
+	}
 	if j.Quiet {
 		f := false
 		p.Notify = &f

@@ -498,8 +498,14 @@ type CreatePayloadTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *CreatePayloadIntTransport `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *CreatePayloadIntTransport `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -591,6 +597,14 @@ func ValidateCreatePayloadTransport(value *CreatePayloadTransport) (err error) {
 		}
 		if int(*value.History) > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if int(*value.HistoryDays) < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", int(*value.HistoryDays), 1, true))
+		}
+		if int(*value.HistoryDays) > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", int(*value.HistoryDays), 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -860,6 +874,10 @@ type CreateResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -1107,8 +1125,14 @@ type CreateResultTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -1293,6 +1317,14 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -1865,8 +1897,14 @@ type GetResultJobTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -2051,6 +2089,14 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -2308,6 +2354,10 @@ type GetResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -3575,8 +3625,14 @@ type ListResultJobTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -3761,6 +3817,14 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -4018,6 +4082,10 @@ type ListResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -4485,6 +4553,10 @@ type ListRunsResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -4789,6 +4861,10 @@ type LogResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -5141,8 +5217,14 @@ type PauseJobsResultJobTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -5327,6 +5409,14 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -5584,6 +5674,10 @@ type PauseJobsResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -6046,6 +6140,10 @@ type PauseResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -6293,8 +6391,14 @@ type PauseResultTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -6481,6 +6585,14 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
 		}
 	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 366, false))
+		}
+	}
 	if value.Retry != nil {
 		if err2 := ValidatePauseResultRetryTransport(value.Retry); err2 != nil {
 			err = goa.MergeErrors(err, err2)
@@ -6660,6 +6772,10 @@ type RerunResultTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -6976,8 +7092,14 @@ type ResumeJobsResultJobTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -7162,6 +7284,14 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -7419,6 +7549,10 @@ type ResumeJobsResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -7878,6 +8012,10 @@ type ResumeResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -8125,8 +8263,14 @@ type ResumeResultTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -8313,6 +8457,14 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
 		}
 	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 366, false))
+		}
+	}
 	if value.Retry != nil {
 		if err2 := ValidateResumeResultRetryTransport(value.Retry); err2 != nil {
 			err = goa.MergeErrors(err, err2)
@@ -8467,6 +8619,10 @@ type RunResultTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -9014,8 +9170,15 @@ type UpdatePayloadTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days; 0 for the default
 	History *UpdatePayloadIntTransport `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none); 0 for
+	// the default
+	HistoryDays *UpdatePayloadIntTransport `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -9109,6 +9272,14 @@ func ValidateUpdatePayloadTransport(value *UpdatePayloadTransport) (err error) {
 		}
 		if int(*value.History) > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if int(*value.HistoryDays) < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", int(*value.HistoryDays), 0, true))
+		}
+		if int(*value.HistoryDays) > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", int(*value.HistoryDays), 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -9360,6 +9531,10 @@ type UpdateResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -9607,8 +9782,14 @@ type UpdateResultTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -9793,6 +9974,14 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *value.HistoryDays, 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -10018,6 +10207,10 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 			history := int(*body.History)
 			out.History = &history
 		}
+		if body.HistoryDays != nil {
+			historyDays := int(*body.HistoryDays)
+			out.HistoryDays = &historyDays
+		}
 		if body.TimeoutMinutes != nil {
 			out.TimeoutMinutes = int(*body.TimeoutMinutes)
 		}
@@ -10110,6 +10303,7 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			StopGrace:           in.StopGrace,
 			Spread:              in.Spread,
 			History:             in.History,
+			HistoryDays:         in.HistoryDays,
 			Notify:              in.Notify,
 			NotifyCommand:       in.NotifyCommand,
 			ScheduleText:        &in.ScheduleText,
@@ -11037,6 +11231,7 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			StopGrace:           in.StopGrace,
 			Spread:              in.Spread,
 			History:             in.History,
+			HistoryDays:         in.HistoryDays,
 			Notify:              in.Notify,
 			NotifyCommand:       in.NotifyCommand,
 			ScheduleText:        &in.ScheduleText,
@@ -11203,6 +11398,7 @@ func EncodeRerunResult(in *jobs.Run) ([]byte, error) {
 			Error:           in.Error,
 			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
+			OutputPruned:    in.OutputPruned,
 			Missed:          in.Missed,
 			MissedSince:     in.MissedSince,
 		}
@@ -11389,6 +11585,7 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			StopGrace:           in.StopGrace,
 			Spread:              in.Spread,
 			History:             in.History,
+			HistoryDays:         in.HistoryDays,
 			Notify:              in.Notify,
 			NotifyCommand:       in.NotifyCommand,
 			ScheduleText:        &in.ScheduleText,
@@ -11554,6 +11751,7 @@ func EncodeRunResult(in *jobs.Run) ([]byte, error) {
 			Error:           in.Error,
 			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
+			OutputPruned:    in.OutputPruned,
 			Missed:          in.Missed,
 			MissedSince:     in.MissedSince,
 		}
@@ -11711,6 +11909,10 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			history := int(*body.History)
 			out.History = &history
 		}
+		if body.HistoryDays != nil {
+			historyDays := int(*body.HistoryDays)
+			out.HistoryDays = &historyDays
+		}
 		if body.Schedule != nil {
 			out.Schedule = decodeUpdatePayloadScheduleTransportToSchedule(body.Schedule)
 		}
@@ -11781,6 +11983,7 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			StopGrace:           in.StopGrace,
 			Spread:              in.Spread,
 			History:             in.History,
+			HistoryDays:         in.HistoryDays,
 			Notify:              in.Notify,
 			NotifyCommand:       in.NotifyCommand,
 			ScheduleText:        &in.ScheduleText,
@@ -12375,6 +12578,7 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		StopGrace:           v.StopGrace,
 		Spread:              v.Spread,
 		History:             v.History,
+		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
@@ -12492,6 +12696,7 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		StopGrace:           v.StopGrace,
 		Spread:              v.Spread,
 		History:             v.History,
+		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
@@ -12609,6 +12814,7 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 		StopGrace:           v.StopGrace,
 		Spread:              v.Spread,
 		History:             v.History,
+		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
@@ -12726,6 +12932,7 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 		StopGrace:           v.StopGrace,
 		Spread:              v.Spread,
 		History:             v.History,
+		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
@@ -13331,6 +13538,7 @@ func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport 
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13366,6 +13574,7 @@ func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13401,6 +13610,7 @@ func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13436,6 +13646,7 @@ func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13471,6 +13682,7 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13506,6 +13718,7 @@ func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13541,6 +13754,7 @@ func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13576,6 +13790,7 @@ func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13611,6 +13826,7 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13646,6 +13862,7 @@ func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13681,6 +13898,7 @@ func encodeRunToListRunsResultRunTransport(v *jobs.Run) *ListRunsResultRunTransp
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13716,6 +13934,7 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13751,6 +13970,7 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13786,6 +14006,7 @@ func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTra
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13821,6 +14042,7 @@ func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTra
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13856,6 +14078,7 @@ func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13891,6 +14114,7 @@ func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13926,6 +14150,7 @@ func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13961,6 +14186,7 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -13996,6 +14222,7 @@ func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunT
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -14031,6 +14258,7 @@ func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunT
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -14066,6 +14294,7 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -14101,6 +14330,7 @@ func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -14136,6 +14366,7 @@ func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -14171,6 +14402,7 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -14206,6 +14438,7 @@ func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
@@ -14241,6 +14474,7 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}

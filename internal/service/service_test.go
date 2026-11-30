@@ -825,3 +825,47 @@ func TestMissedEventAndRun(t *testing.T) {
 		t.Errorf("run: missed %v since %v", r.Missed, r.MissedSince)
 	}
 }
+
+// A run past the history of its job, kept for its days, tells that its output
+// and input are gone, and cannot be run again.
+func TestOutputPruned(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.Local)
+	s, st := newTestService(t, now)
+	spec := onceSpec(t, "daily 09:00")
+	spec.Name = "a"
+	if _, err := s.Create(ctx, spec); err != nil {
+		t.Fatal(err)
+	}
+	a := mustJob(t, st, "a")
+	var runs []*store.Run
+	for i := range 3 {
+		at := now.Add(time.Duration(i-3) * time.Hour)
+		r := &store.Run{JobID: a.ID, Trigger: store.TriggerSchedule, Status: store.StatusSuccess, StartedAt: at, FinishedAt: &at, Input: store.InputOf(a)}
+		if err := st.CreateRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+		runs = append(runs, r)
+	}
+	if _, err := st.PruneRuns(ctx, a.ID, 1, now.AddDate(0, 0, -7)); err != nil {
+		t.Fatal(err)
+	}
+	l, err := s.Log(ctx, &genjobs.LogPayload{Name: "a", Run: &runs[0].ID})
+	if err != nil || l.Run.OutputPruned == nil || !*l.Run.OutputPruned || l.Run.InputSaved || l.Input != nil {
+		t.Errorf("log of a pruned run: %+v, %v", l, err)
+	}
+	if l, err := s.Log(ctx, &genjobs.LogPayload{Name: "a", Run: &runs[2].ID}); err != nil || l.Run.OutputPruned != nil || !l.Run.InputSaved {
+		t.Errorf("log of a kept run: %+v, %v", l, err)
+	}
+	if _, err := s.Rerun(ctx, &genjobs.RerunPayload{Name: "a", Run: runs[0].ID}); !isBadRequest(err) || !strings.Contains(err.Error(), "kept without its input") {
+		t.Errorf("rerun of a pruned run: err = %v, want bad_request", err)
+	}
+	// The job tells its own days, and status the default of acron.
+	got, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "a", HistoryDays: ptr(30)})
+	if err != nil || got.HistoryDays == nil || *got.HistoryDays != 30 {
+		t.Errorf("update history_days: %+v, %v", got, err)
+	}
+	if got, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "a", HistoryDays: ptr(0)}); err != nil || got.HistoryDays != nil {
+		t.Errorf("history_days 0 for the default: %+v, %v", got, err)
+	}
+}

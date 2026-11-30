@@ -685,6 +685,7 @@ paths:
                                         - example-api
                                         - example-api
                                       history: 5379
+                                      history_days: 84
                                       interruptible: false
                                       kind: command
                                       last_run:
@@ -706,6 +707,7 @@ paths:
                                         missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
+                                        output_pruned: false
                                         output_truncated: true
                                         queued_at: "2026-11-26T09:00:00+09:00"
                                         rerun_of: 1898841862539605792
@@ -732,6 +734,7 @@ paths:
                                         missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
+                                        output_pruned: false
                                         output_truncated: true
                                         queued_at: "2026-11-26T09:00:00+09:00"
                                         rerun_of: 1898841862539605792
@@ -782,6 +785,7 @@ paths:
                                           missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
+                                          output_pruned: false
                                           output_truncated: true
                                           queued_at: "2026-11-26T09:00:00+09:00"
                                           rerun_of: 1898841862539605792
@@ -807,6 +811,7 @@ paths:
                                           missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
+                                          output_pruned: false
                                           output_truncated: true
                                           queued_at: "2026-11-26T09:00:00+09:00"
                                           rerun_of: 1898841862539605792
@@ -832,6 +837,7 @@ paths:
                                           missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
+                                          output_pruned: false
                                           output_truncated: true
                                           queued_at: "2026-11-26T09:00:00+09:00"
                                           rerun_of: 1898841862539605792
@@ -931,6 +937,7 @@ paths:
                                         - example-api
                                         - example-api
                                       history: 5379
+                                      history_days: 84
                                       interruptible: false
                                       kind: command
                                       last_run:
@@ -952,6 +959,7 @@ paths:
                                         missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
+                                        output_pruned: false
                                         output_truncated: true
                                         queued_at: "2026-11-26T09:00:00+09:00"
                                         rerun_of: 1898841862539605792
@@ -978,6 +986,7 @@ paths:
                                         missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
+                                        output_pruned: false
                                         output_truncated: true
                                         queued_at: "2026-11-26T09:00:00+09:00"
                                         rerun_of: 1898841862539605792
@@ -1028,6 +1037,7 @@ paths:
                                           missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
+                                          output_pruned: false
                                           output_truncated: true
                                           queued_at: "2026-11-26T09:00:00+09:00"
                                           rerun_of: 1898841862539605792
@@ -1053,6 +1063,7 @@ paths:
                                           missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
+                                          output_pruned: false
                                           output_truncated: true
                                           queued_at: "2026-11-26T09:00:00+09:00"
                                           rerun_of: 1898841862539605792
@@ -1078,6 +1089,7 @@ paths:
                                           missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
+                                          output_pruned: false
                                           output_truncated: true
                                           queued_at: "2026-11-26T09:00:00+09:00"
                                           rerun_of: 1898841862539605792
@@ -1192,6 +1204,7 @@ paths:
                                 - example-api
                                 - example-api
                             history: 5198
+                            history_days: 290
                             interruptible: false
                             kind: command
                             max_wait: 20m
@@ -1288,6 +1301,7 @@ paths:
                                     - example-api
                                     - example-api
                                 history: 8435
+                                history_days: 58
                                 interruptible: true
                                 kind: command
                                 last_run:
@@ -1309,6 +1323,7 @@ paths:
                                     missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
+                                    output_pruned: false
                                     output_truncated: true
                                     queued_at: "2026-11-26T09:00:00+09:00"
                                     rerun_of: 1898841862539605792
@@ -1335,6 +1350,7 @@ paths:
                                     missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
+                                    output_pruned: false
                                     output_truncated: true
                                     queued_at: "2026-11-26T09:00:00+09:00"
                                     rerun_of: 1898841862539605792
@@ -1386,6 +1402,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -1411,6 +1428,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -1436,6 +1454,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -1461,6 +1480,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -1665,6 +1685,7 @@ paths:
                                         - example-api
                                         - example-api
                                     history: 5379
+                                    history_days: 84
                                     interruptible: false
                                     kind: command
                                     last_run:
@@ -1686,6 +1707,7 @@ paths:
                                         missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
+                                        output_pruned: false
                                         output_truncated: true
                                         queued_at: "2026-11-26T09:00:00+09:00"
                                         rerun_of: 1898841862539605792
@@ -1712,6 +1734,7 @@ paths:
                                         missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
+                                        output_pruned: false
                                         output_truncated: true
                                         queued_at: "2026-11-26T09:00:00+09:00"
                                         rerun_of: 1898841862539605792
@@ -1762,6 +1785,7 @@ paths:
                                           missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
+                                          output_pruned: false
                                           output_truncated: true
                                           queued_at: "2026-11-26T09:00:00+09:00"
                                           rerun_of: 1898841862539605792
@@ -1787,6 +1811,7 @@ paths:
                                           missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
+                                          output_pruned: false
                                           output_truncated: true
                                           queued_at: "2026-11-26T09:00:00+09:00"
                                           rerun_of: 1898841862539605792
@@ -1812,6 +1837,7 @@ paths:
                                           missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
+                                          output_pruned: false
                                           output_truncated: true
                                           queued_at: "2026-11-26T09:00:00+09:00"
                                           rerun_of: 1898841862539605792
@@ -1898,6 +1924,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -1923,6 +1950,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -1948,6 +1976,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -1973,6 +2002,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -2047,6 +2077,7 @@ paths:
                                 - example-api
                                 - example-api
                             history: 6051
+                            history_days: 96
                             interruptible: true
                             max_wait: 20m
                             model: Facilis maiores qui et ratione ut deleniti.
@@ -2145,6 +2176,7 @@ paths:
                                     - example-api
                                     - example-api
                                 history: 7187
+                                history_days: 361
                                 interruptible: true
                                 kind: prompt
                                 last_run:
@@ -2166,6 +2198,7 @@ paths:
                                     missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
+                                    output_pruned: false
                                     output_truncated: true
                                     queued_at: "2026-11-26T09:00:00+09:00"
                                     rerun_of: 1898841862539605792
@@ -2192,6 +2225,7 @@ paths:
                                     missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
+                                    output_pruned: false
                                     output_truncated: true
                                     queued_at: "2026-11-26T09:00:00+09:00"
                                     rerun_of: 1898841862539605792
@@ -2242,6 +2276,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -2267,6 +2302,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -2716,6 +2752,7 @@ paths:
                                     missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
+                                    output_pruned: false
                                     output_truncated: true
                                     queued_at: "2026-11-26T09:00:00+09:00"
                                     rerun_of: 1898841862539605792
@@ -2805,6 +2842,7 @@ paths:
                                     - example-api
                                     - example-api
                                 history: 8040
+                                history_days: 239
                                 interruptible: false
                                 kind: command
                                 last_run:
@@ -2826,6 +2864,7 @@ paths:
                                     missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
+                                    output_pruned: false
                                     output_truncated: true
                                     queued_at: "2026-11-26T09:00:00+09:00"
                                     rerun_of: 1898841862539605792
@@ -2852,6 +2891,7 @@ paths:
                                     missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
+                                    output_pruned: false
                                     output_truncated: true
                                     queued_at: "2026-11-26T09:00:00+09:00"
                                     rerun_of: 1898841862539605792
@@ -2903,6 +2943,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -2928,6 +2969,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -3068,6 +3110,7 @@ paths:
                                     - example-api
                                     - example-api
                                 history: 2119
+                                history_days: 135
                                 interruptible: false
                                 kind: prompt
                                 last_run:
@@ -3089,6 +3132,7 @@ paths:
                                     missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
+                                    output_pruned: false
                                     output_truncated: true
                                     queued_at: "2026-11-26T09:00:00+09:00"
                                     rerun_of: 1898841862539605792
@@ -3115,6 +3159,7 @@ paths:
                                     missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
+                                    output_pruned: false
                                     output_truncated: true
                                     queued_at: "2026-11-26T09:00:00+09:00"
                                     rerun_of: 1898841862539605792
@@ -3167,6 +3212,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -3192,6 +3238,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -3341,6 +3388,7 @@ paths:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 1514933433249132850
+                                output_pruned: false
                                 output_truncated: true
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 3382373025418527510
@@ -3473,6 +3521,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -3498,6 +3547,7 @@ paths:
                                       missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
+                                      output_pruned: false
                                       output_truncated: true
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       rerun_of: 1898841862539605792
@@ -3584,6 +3634,7 @@ paths:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 2482471626465209767
+                                output_pruned: false
                                 output_truncated: false
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 5472178205602792620
@@ -3701,6 +3752,7 @@ paths:
                                             - example-api
                                             - example-api
                                         history: 5379
+                                        history_days: 84
                                         interruptible: false
                                         kind: command
                                         last_run:
@@ -3722,6 +3774,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -3748,6 +3801,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -3798,6 +3852,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -3823,6 +3878,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -3848,6 +3904,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -3952,6 +4009,7 @@ paths:
                                             - example-api
                                             - example-api
                                         history: 5379
+                                        history_days: 84
                                         interruptible: false
                                         kind: command
                                         last_run:
@@ -3973,6 +4031,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -3999,6 +4058,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -4049,6 +4109,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4074,6 +4135,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4099,6 +4161,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4203,6 +4266,7 @@ paths:
                                             - example-api
                                             - example-api
                                         history: 5379
+                                        history_days: 84
                                         interruptible: false
                                         kind: command
                                         last_run:
@@ -4224,6 +4288,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -4250,6 +4315,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -4300,6 +4366,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4325,6 +4392,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4350,6 +4418,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4454,6 +4523,7 @@ paths:
                                             - example-api
                                             - example-api
                                         history: 5379
+                                        history_days: 84
                                         interruptible: false
                                         kind: command
                                         last_run:
@@ -4475,6 +4545,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -4501,6 +4572,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -4551,6 +4623,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4576,6 +4649,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4601,6 +4675,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4759,6 +4834,7 @@ paths:
                                             - example-api
                                             - example-api
                                         history: 5379
+                                        history_days: 84
                                         interruptible: false
                                         kind: command
                                         last_run:
@@ -4780,6 +4856,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -4806,6 +4883,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -4856,6 +4934,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4881,6 +4960,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -4906,6 +4986,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -5010,6 +5091,7 @@ paths:
                                             - example-api
                                             - example-api
                                         history: 5379
+                                        history_days: 84
                                         interruptible: false
                                         kind: command
                                         last_run:
@@ -5031,6 +5113,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -5057,6 +5140,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -5107,6 +5191,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -5132,6 +5217,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -5157,6 +5243,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -5261,6 +5348,7 @@ paths:
                                             - example-api
                                             - example-api
                                         history: 5379
+                                        history_days: 84
                                         interruptible: false
                                         kind: command
                                         last_run:
@@ -5282,6 +5370,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -5308,6 +5397,7 @@ paths:
                                             missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
+                                            output_pruned: false
                                             output_truncated: true
                                             queued_at: "2026-11-26T09:00:00+09:00"
                                             rerun_of: 1898841862539605792
@@ -5358,6 +5448,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -5383,6 +5474,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -5408,6 +5500,7 @@ paths:
                                               missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
+                                              output_pruned: false
                                               output_truncated: true
                                               queued_at: "2026-11-26T09:00:00+09:00"
                                               rerun_of: 1898841862539605792
@@ -5897,6 +5990,7 @@ paths:
                                         weight: 1612488848775515649
                                 failing: 5457362736801973833
                                 history: 6118144168147245225
+                                history_days: 7327503492821057997
                                 home: Est eum vero eos modi ut amet.
                                 jobs: 5276908187646557299
                                 lang: en
@@ -6194,6 +6288,7 @@ components:
                         - example-api
                         - example-api
                     history: 5379
+                    history_days: 84
                     interruptible: false
                     kind: command
                     last_run:
@@ -6215,6 +6310,7 @@ components:
                         missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
+                        output_pruned: false
                         output_truncated: true
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
@@ -6241,6 +6337,7 @@ components:
                         missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
+                        output_pruned: false
                         output_truncated: true
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
@@ -6291,6 +6388,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -6316,6 +6414,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -6341,6 +6440,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -6458,6 +6558,7 @@ components:
                                 - example-api
                                 - example-api
                             history: 5379
+                            history_days: 84
                             interruptible: false
                             kind: command
                             last_run:
@@ -6479,6 +6580,7 @@ components:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
+                                output_pruned: false
                                 output_truncated: true
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 1898841862539605792
@@ -6505,6 +6607,7 @@ components:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
+                                output_pruned: false
                                 output_truncated: true
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 1898841862539605792
@@ -6555,6 +6658,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -6580,6 +6684,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -6605,6 +6710,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -6709,6 +6815,7 @@ components:
                                 - example-api
                                 - example-api
                             history: 5379
+                            history_days: 84
                             interruptible: false
                             kind: command
                             last_run:
@@ -6730,6 +6837,7 @@ components:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
+                                output_pruned: false
                                 output_truncated: true
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 1898841862539605792
@@ -6756,6 +6864,7 @@ components:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
+                                output_pruned: false
                                 output_truncated: true
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 1898841862539605792
@@ -6806,6 +6915,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -6831,6 +6941,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -6856,6 +6967,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -6960,6 +7072,7 @@ components:
                                 - example-api
                                 - example-api
                             history: 5379
+                            history_days: 84
                             interruptible: false
                             kind: command
                             last_run:
@@ -6981,6 +7094,7 @@ components:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
+                                output_pruned: false
                                 output_truncated: true
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 1898841862539605792
@@ -7007,6 +7121,7 @@ components:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
+                                output_pruned: false
                                 output_truncated: true
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 1898841862539605792
@@ -7057,6 +7172,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -7082,6 +7198,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -7107,6 +7224,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -7211,6 +7329,7 @@ components:
                                 - example-api
                                 - example-api
                             history: 5379
+                            history_days: 84
                             interruptible: false
                             kind: command
                             last_run:
@@ -7232,6 +7351,7 @@ components:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
+                                output_pruned: false
                                 output_truncated: true
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 1898841862539605792
@@ -7258,6 +7378,7 @@ components:
                                 missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
+                                output_pruned: false
                                 output_truncated: true
                                 queued_at: "2026-11-26T09:00:00+09:00"
                                 rerun_of: 1898841862539605792
@@ -7308,6 +7429,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -7333,6 +7455,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -7358,6 +7481,7 @@ components:
                                   missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
+                                  output_pruned: false
                                   output_truncated: true
                                   queued_at: "2026-11-26T09:00:00+09:00"
                                   rerun_of: 1898841862539605792
@@ -7464,6 +7588,7 @@ components:
                             - example-api
                             - example-api
                         history: 5379
+                        history_days: 84
                         interruptible: false
                         kind: command
                         last_run:
@@ -7485,6 +7610,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -7511,6 +7637,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -7561,6 +7688,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -7586,6 +7714,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -7611,6 +7740,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -7715,6 +7845,7 @@ components:
                             - example-api
                             - example-api
                         history: 5379
+                        history_days: 84
                         interruptible: false
                         kind: command
                         last_run:
@@ -7736,6 +7867,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -7762,6 +7894,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -7812,6 +7945,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -7837,6 +7971,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -7862,6 +7997,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -7966,6 +8102,7 @@ components:
                             - example-api
                             - example-api
                         history: 5379
+                        history_days: 84
                         interruptible: false
                         kind: command
                         last_run:
@@ -7987,6 +8124,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -8013,6 +8151,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -8063,6 +8202,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -8088,6 +8228,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -8113,6 +8254,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -8217,6 +8359,7 @@ components:
                             - example-api
                             - example-api
                         history: 5379
+                        history_days: 84
                         interruptible: false
                         kind: command
                         last_run:
@@ -8238,6 +8381,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -8264,6 +8408,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -8314,6 +8459,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -8339,6 +8485,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -8364,6 +8511,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -9374,11 +9522,18 @@ components:
                         - example-api
                 history:
                     type: integer
-                    description: How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise
+                    description: How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days
                     example: 5379
                     format: int64
                     minimum: 1
                     maximum: 10000
+                history_days:
+                    type: integer
+                    description: 'For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)'
+                    example: 84
+                    format: int64
+                    minimum: 1
+                    maximum: 366
                 interruptible:
                     type: boolean
                     description: Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says
@@ -9473,6 +9628,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -9498,6 +9654,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -9523,6 +9680,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -9653,6 +9811,7 @@ components:
                     - example-api
                     - example-api
                 history: 5379
+                history_days: 84
                 interruptible: false
                 kind: command
                 last_run:
@@ -9674,6 +9833,7 @@ components:
                     missed_since: "2026-11-26T09:00:00+09:00"
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
+                    output_pruned: false
                     output_truncated: true
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
@@ -9700,6 +9860,7 @@ components:
                     missed_since: "2026-11-26T09:00:00+09:00"
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
+                    output_pruned: false
                     output_truncated: true
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
@@ -9750,6 +9911,7 @@ components:
                       missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
+                      output_pruned: false
                       output_truncated: true
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
@@ -9775,6 +9937,7 @@ components:
                       missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
+                      output_pruned: false
                       output_truncated: true
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
@@ -9800,6 +9963,7 @@ components:
                       missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
+                      output_pruned: false
                       output_truncated: true
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
@@ -9914,6 +10078,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -9939,6 +10104,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -9964,6 +10130,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -9989,6 +10156,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -10035,6 +10203,7 @@ components:
                         - example-api
                         - example-api
                     history: 5379
+                    history_days: 84
                     interruptible: false
                     kind: command
                     last_run:
@@ -10056,6 +10225,7 @@ components:
                         missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
+                        output_pruned: false
                         output_truncated: true
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
@@ -10082,6 +10252,7 @@ components:
                         missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
+                        output_pruned: false
                         output_truncated: true
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
@@ -10132,6 +10303,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -10157,6 +10329,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -10182,6 +10355,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -10268,6 +10442,7 @@ components:
                       missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
+                      output_pruned: false
                       output_truncated: true
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
@@ -10293,6 +10468,7 @@ components:
                       missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
+                      output_pruned: false
                       output_truncated: true
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
@@ -10318,6 +10494,7 @@ components:
                       missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
+                      output_pruned: false
                       output_truncated: true
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
@@ -10343,6 +10520,7 @@ components:
                       missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
+                      output_pruned: false
                       output_truncated: true
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
@@ -10442,6 +10620,7 @@ components:
                             - example-api
                             - example-api
                           history: 5379
+                          history_days: 84
                           interruptible: false
                           kind: command
                           last_run:
@@ -10463,6 +10642,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -10489,6 +10669,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -10539,6 +10720,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -10564,6 +10746,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -10589,6 +10772,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -10688,6 +10872,7 @@ components:
                             - example-api
                             - example-api
                           history: 5379
+                          history_days: 84
                           interruptible: false
                           kind: command
                           last_run:
@@ -10709,6 +10894,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -10735,6 +10921,7 @@ components:
                             missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
+                            output_pruned: false
                             output_truncated: true
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
@@ -10785,6 +10972,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -10810,6 +10998,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -10835,6 +11024,7 @@ components:
                               missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
+                              output_pruned: false
                               output_truncated: true
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
@@ -10971,6 +11161,7 @@ components:
                         - example-api
                         - example-api
                       history: 5379
+                      history_days: 84
                       interruptible: false
                       kind: command
                       last_run:
@@ -10992,6 +11183,7 @@ components:
                         missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
+                        output_pruned: false
                         output_truncated: true
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
@@ -11018,6 +11210,7 @@ components:
                         missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
+                        output_pruned: false
                         output_truncated: true
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
@@ -11068,6 +11261,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -11093,6 +11287,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -11118,6 +11313,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -11217,6 +11413,7 @@ components:
                         - example-api
                         - example-api
                       history: 5379
+                      history_days: 84
                       interruptible: false
                       kind: command
                       last_run:
@@ -11238,6 +11435,7 @@ components:
                         missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
+                        output_pruned: false
                         output_truncated: true
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
@@ -11264,6 +11462,7 @@ components:
                         missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
+                        output_pruned: false
                         output_truncated: true
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
@@ -11314,6 +11513,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -11339,6 +11539,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -11364,6 +11565,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -11582,11 +11784,18 @@ components:
                         - example-api
                 history:
                     type: integer
-                    description: How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise
+                    description: How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days
                     example: 5198
                     format: int64
                     minimum: 1
                     maximum: 10000
+                history_days:
+                    type: integer
+                    description: 'For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)'
+                    example: 290
+                    format: int64
+                    minimum: 1
+                    maximum: 366
                 interruptible:
                     type: boolean
                     description: Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says
@@ -11712,6 +11921,7 @@ components:
                     - example-api
                     - example-api
                 history: 5198
+                history_days: 290
                 interruptible: false
                 kind: command
                 max_wait: 20m
@@ -12811,6 +13021,10 @@ components:
                     description: 'kind=prompt: the turns the run took'
                     example: 6992777022483913561
                     format: int64
+                output_pruned:
+                    type: boolean
+                    description: 'Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not'
+                    example: false
                 output_truncated:
                     type: boolean
                     description: 'Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not'
@@ -12880,6 +13094,7 @@ components:
                 missed_since: "2026-11-26T09:00:00+09:00"
                 not_before: "2026-11-26T09:00:00+09:00"
                 num_turns: 6992777022483913561
+                output_pruned: false
                 output_truncated: true
                 queued_at: "2026-11-26T09:00:00+09:00"
                 rerun_of: 1898841862539605792
@@ -13053,6 +13268,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -13078,6 +13294,7 @@ components:
                           missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
+                          output_pruned: false
                           output_truncated: true
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
@@ -13111,6 +13328,7 @@ components:
                       missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
+                      output_pruned: false
                       output_truncated: true
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
@@ -13136,6 +13354,7 @@ components:
                       missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
+                      output_pruned: false
                       output_truncated: true
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
@@ -13226,6 +13445,7 @@ components:
                     missed_since: "2026-11-26T09:00:00+09:00"
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
+                    output_pruned: false
                     output_truncated: true
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
@@ -13654,6 +13874,11 @@ components:
                     description: How many runs each job keeps unless it gives its own history (history in ~/.acron/config.yaml)
                     example: 6118144168147245225
                     format: int64
+                history_days:
+                    type: integer
+                    description: For how many days each job keeps its runs older than its history, without their output, unless it gives its own history_days (history_days in ~/.acron/config.yaml); 0 for none
+                    example: 7327503492821057997
+                    format: int64
                 home:
                     type: string
                     description: Data directory
@@ -13749,6 +13974,7 @@ components:
                         weight: 1612488848775515649
                 failing: 5457362736801973833
                 history: 6118144168147245225
+                history_days: 7327503492821057997
                 home: Est eum vero eos modi ut amet.
                 jobs: 5276908187646557299
                 lang: en
@@ -13771,6 +13997,7 @@ components:
                 - started_at
                 - home
                 - history
+                - history_days
                 - lang
                 - timezone
                 - jobs
@@ -14425,11 +14652,18 @@ components:
                         - example-api
                 history:
                     type: integer
-                    description: How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+                    description: How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days; 0 for the default
                     example: 6051
                     format: int64
                     minimum: 0
                     maximum: 10000
+                history_days:
+                    type: integer
+                    description: 'For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none); 0 for the default'
+                    example: 96
+                    format: int64
+                    minimum: 0
+                    maximum: 366
                 interruptible:
                     type: boolean
                     description: Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says
@@ -14552,6 +14786,7 @@ components:
                     - example-api
                     - example-api
                 history: 6051
+                history_days: 96
                 interruptible: true
                 max_wait: 20m
                 model: Facilis maiores qui et ratione ut deleniti.
