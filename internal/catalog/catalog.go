@@ -154,6 +154,9 @@ func validate(j *store.Job, checkWorkdir bool) error {
 	if j.History < 0 || j.History > MaxHistory {
 		return fmt.Errorf("history %d: give the number of runs to keep, from 1 to %d", j.History, MaxHistory)
 	}
+	if j.HistoryDays < 0 || j.HistoryDays > MaxHistoryDays {
+		return fmt.Errorf("history_days %d: give the days to keep the older runs for, from 1 to %d", j.HistoryDays, MaxHistoryDays)
+	}
 	if err := validRetry(j); err != nil {
 		return err
 	}
@@ -704,6 +707,9 @@ const MaxStopGrace = time.Minute
 
 // MaxHistory is the most runs a job may keep.
 const MaxHistory = 10000
+
+// MaxHistoryDays is the most days a job may keep its older runs for.
+const MaxHistoryDays = 366
 
 // Limits of retry.
 const (

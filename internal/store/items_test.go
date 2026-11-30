@@ -73,7 +73,7 @@ func TestNoItemsRuns(t *testing.T) {
 	if last, err := st.LastRun(ctx, j.ID); err != nil || last.ID != ok.ID {
 		t.Errorf("last run: %+v, %v", last, err)
 	}
-	if _, err := st.PruneRuns(ctx, j.ID, 1); err != nil {
+	if _, err := st.PruneRuns(ctx, j.ID, 1, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	runs, _ := st.ListRuns(ctx, j.ID, 100)

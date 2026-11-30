@@ -81,8 +81,14 @@ type CreateRequestBody struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `form:"history_days,omitempty" json:"history_days,omitempty" xml:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
@@ -216,8 +222,15 @@ type UpdateRequestBody struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days; 0 for the default
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none); 0 for
+	// the default
+	HistoryDays *int `form:"history_days,omitempty" json:"history_days,omitempty" xml:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
@@ -526,8 +539,14 @@ type CreateResponseBody struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `form:"history_days,omitempty" json:"history_days,omitempty" xml:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
@@ -709,8 +728,14 @@ type UpdateResponseBody struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `form:"history_days,omitempty" json:"history_days,omitempty" xml:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
@@ -892,8 +917,14 @@ type PauseResponseBody struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `form:"history_days,omitempty" json:"history_days,omitempty" xml:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
@@ -1075,8 +1106,14 @@ type ResumeResponseBody struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `form:"history_days,omitempty" json:"history_days,omitempty" xml:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
@@ -1268,6 +1305,10 @@ type RunResponseBody2 struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `form:"output_pruned,omitempty" json:"output_pruned,omitempty" xml:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -1341,6 +1382,10 @@ type RerunResponseBody struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `form:"output_pruned,omitempty" json:"output_pruned,omitempty" xml:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -1654,6 +1699,10 @@ type StatusResponseBody struct {
 	// How many runs each job keeps unless it gives its own history (history in
 	// ~/.acron/config.yaml)
 	History int `form:"history" json:"history" xml:"history"`
+	// For how many days each job keeps its runs older than its history, without
+	// their output, unless it gives its own history_days (history_days in
+	// ~/.acron/config.yaml); 0 for none
+	HistoryDays int `form:"history_days" json:"history_days" xml:"history_days"`
 	// The language of the texts the daemon writes, such as the schedules in words
 	// and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or
 	// the locale); the dashboard shows in it unless the browser chose another
@@ -2364,8 +2413,14 @@ type JobResponseBody struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `form:"history_days,omitempty" json:"history_days,omitempty" xml:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
@@ -2685,6 +2740,10 @@ type RunResponseBody struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `form:"output_pruned,omitempty" json:"output_pruned,omitempty" xml:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -3294,6 +3353,7 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		StopGrace:           res.StopGrace,
 		Spread:              res.Spread,
 		History:             res.History,
+		HistoryDays:         res.HistoryDays,
 		Notify:              res.Notify,
 		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
@@ -3418,6 +3478,7 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		StopGrace:           res.StopGrace,
 		Spread:              res.Spread,
 		History:             res.History,
+		HistoryDays:         res.HistoryDays,
 		Notify:              res.Notify,
 		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
@@ -3542,6 +3603,7 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		StopGrace:           res.StopGrace,
 		Spread:              res.Spread,
 		History:             res.History,
+		HistoryDays:         res.HistoryDays,
 		Notify:              res.Notify,
 		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
@@ -3666,6 +3728,7 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		StopGrace:           res.StopGrace,
 		Spread:              res.Spread,
 		History:             res.History,
+		HistoryDays:         res.HistoryDays,
 		Notify:              res.Notify,
 		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
@@ -3835,6 +3898,7 @@ func NewRunResponseBody2(res *jobs.Run) *RunResponseBody2 {
 		Error:           res.Error,
 		DurationNote:    res.DurationNote,
 		OutputTruncated: res.OutputTruncated,
+		OutputPruned:    res.OutputPruned,
 		Missed:          res.Missed,
 		MissedSince:     res.MissedSince,
 	}
@@ -3871,6 +3935,7 @@ func NewRerunResponseBody(res *jobs.Run) *RerunResponseBody {
 		Error:           res.Error,
 		DurationNote:    res.DurationNote,
 		OutputTruncated: res.OutputTruncated,
+		OutputPruned:    res.OutputPruned,
 		Missed:          res.Missed,
 		MissedSince:     res.MissedSince,
 	}
@@ -4271,6 +4336,7 @@ func NewStatusResponseBody(res *jobs.Status) *StatusResponseBody {
 		StartedAt:          res.StartedAt,
 		Home:               res.Home,
 		History:            res.History,
+		HistoryDays:        res.HistoryDays,
 		Lang:               res.Lang,
 		Timezone:           res.Timezone,
 		Jobs:               res.Jobs,
@@ -4820,6 +4886,7 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 		StopGrace:      body.StopGrace,
 		Spread:         body.Spread,
 		History:        body.History,
+		HistoryDays:    body.HistoryDays,
 		Notify:         body.Notify,
 		NotifyCommand:  body.NotifyCommand,
 	}
@@ -4916,6 +4983,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		StopGrace:      body.StopGrace,
 		Spread:         body.Spread,
 		History:        body.History,
+		HistoryDays:    body.HistoryDays,
 		Notify:         body.Notify,
 		NotifyCommand:  body.NotifyCommand,
 		NoRetry:        body.NoRetry,
@@ -5319,6 +5387,14 @@ func ValidateCreateRequestBody(body *CreateRequestBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
 		}
 	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 1, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
+		}
+	}
 	if body.Retry != nil {
 		if err2 := validateRetryRequestBody(body.Retry, "body.retry"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
@@ -5384,6 +5460,14 @@ func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
 		}
 		if *body.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 0, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
 		}
 	}
 	if body.Retry != nil {

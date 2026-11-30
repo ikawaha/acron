@@ -22,18 +22,19 @@ import (
 
 // Service implements genjobs.Service.
 type Service struct {
-	store     *store.Store
-	catalog   *catalog.Catalog
-	sched     *scheduler.Scheduler
-	logDir    string
-	home      string
-	version   string
-	lang      string
-	timezone  string
-	history   int
-	warnings  func() []*genjobs.DaemonWarning
-	startedAt time.Time
-	now       func() time.Time
+	store       *store.Store
+	catalog     *catalog.Catalog
+	sched       *scheduler.Scheduler
+	logDir      string
+	home        string
+	version     string
+	lang        string
+	timezone    string
+	history     int
+	historyDays int
+	warnings    func() []*genjobs.DaemonWarning
+	startedAt   time.Time
+	now         func() time.Time
 }
 
 var _ genjobs.Service = (*Service)(nil)
@@ -47,6 +48,10 @@ type Options struct {
 	// History is how many runs each job keeps unless it says otherwise; 0
 	// for store.DefaultHistory.
 	History int
+	// HistoryDays is for how many days each job keeps its runs older than
+	// its history, without their output, unless it says otherwise; 0 for
+	// none.
+	HistoryDays int
 	// Timezone is the IANA name of the time zone of acron, reported by status;
 	// empty for the local time of the system, not known by name.
 	Timezone string
@@ -58,18 +63,19 @@ type Options struct {
 // New creates the service.
 func New(st *store.Store, cat *catalog.Catalog, sched *scheduler.Scheduler, o Options) *Service {
 	return &Service{
-		store:     st,
-		catalog:   cat,
-		sched:     sched,
-		logDir:    o.LogDir,
-		home:      o.Home,
-		version:   o.Version,
-		lang:      o.Lang,
-		timezone:  o.Timezone,
-		history:   cmp.Or(o.History, store.DefaultHistory),
-		warnings:  o.Warnings,
-		startedAt: time.Now(),
-		now:       func() time.Time { return time.Now().Round(0) },
+		store:       st,
+		catalog:     cat,
+		sched:       sched,
+		logDir:      o.LogDir,
+		home:        o.Home,
+		version:     o.Version,
+		lang:        o.Lang,
+		timezone:    o.Timezone,
+		history:     cmp.Or(o.History, store.DefaultHistory),
+		historyDays: o.HistoryDays,
+		warnings:    o.Warnings,
+		startedAt:   time.Now(),
+		now:         func() time.Time { return time.Now().Round(0) },
 	}
 }
 
@@ -128,6 +134,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		Weight:          p.Weight,
 		Interruptible:   p.Interruptible != nil && *p.Interruptible,
 		History:         derefInt(p.History),
+		HistoryDays:     derefInt(p.HistoryDays),
 		Quiet:           p.Notify != nil && !*p.Notify,
 		NotifyCommand:   deref(p.NotifyCommand),
 		Blackout:        p.Blackout,
@@ -234,6 +241,9 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.History != nil {
 		j.History = *p.History
+	}
+	if p.HistoryDays != nil {
+		j.HistoryDays = *p.HistoryDays
 	}
 	if p.Notify != nil {
 		j.Quiet = !*p.Notify
@@ -558,6 +568,7 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 		Timezone:           s.timezone,
 		Lang:               s.statusLang(),
 		History:            s.history,
+		HistoryDays:        s.historyDays,
 		Jobs:               len(jobs),
 		Running:            c.Running,
 		Failing:            c.Failing,

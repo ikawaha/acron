@@ -107,6 +107,10 @@ type Run struct {
 	// OutputTruncated tells that the output was larger than the limit of
 	// the log, which kept its beginning and its end.
 	OutputTruncated bool
+	// OutputPruned tells that the output and the input of the run were
+	// dropped: the run is older than the history of its job, kept for its
+	// days (Job.HistoryDays) without them.
+	OutputPruned bool
 	// Missed is how many times of the schedule a late run stands for, the
 	// machine asleep or the daemon stopped (catch_up), from MissedSince,
 	// the first of them; 0 for a run on time.
@@ -162,7 +166,7 @@ func (s *Store) Ping(ctx context.Context) error {
 type scanner interface{ Scan(dest ...any) error }
 
 const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,
-	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items, output_truncated, missed, missed_since`
+	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items, output_truncated, missed, missed_since, output_pruned`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -181,7 +185,7 @@ func scanRun(row scanner) (*Run, error) {
 		since    sql.NullInt64
 	)
 	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued,
-		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed, &r.OutputTruncated, &r.Missed, &since)
+		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed, &r.OutputTruncated, &r.Missed, &since, &r.OutputPruned)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

@@ -474,6 +474,9 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if j.History != nil {
 		fmt.Fprintf(w, "history\tkeeps %d runs\n", *j.History)
 	}
+	if j.HistoryDays != nil {
+		fmt.Fprintf(w, "history_days\tkeeps the older runs for %d days, without their output\n", *j.HistoryDays)
+	}
 	fmt.Fprintf(w, "kind\t%s\n", j.Kind)
 	fmt.Fprintf(w, "workdir\t%s\n", j.Workdir)
 	if len(j.AllowedTools) > 0 {
@@ -538,6 +541,9 @@ func printRunRows(runs []*genjobs.Run) {
 				missed = "for the missed time of " + shortTime(deref(r.MissedSince))
 			}
 			msg = strings.TrimSpace(missed + " " + msg)
+		}
+		if r.OutputPruned != nil && *r.OutputPruned {
+			msg = strings.TrimSpace(msg + " (output not kept)")
 		}
 		trigger := r.Trigger
 		if r.Attempt > 1 {
@@ -611,6 +617,9 @@ func cmdLogs(cfg *config.Config, args []string) error {
 	fmt.Fprintf(stderr, "# %s run #%d %s %s\n", l.Job, l.Run.ID, l.Run.Status, shortTime(l.Run.StartedAt))
 	if l.Run.OutputTruncated != nil && *l.Run.OutputTruncated {
 		fmt.Fprintln(stderr, "# the output was larger than log.max_size: the log keeps its beginning and its end")
+	}
+	if l.Run.OutputPruned != nil && *l.Run.OutputPruned {
+		fmt.Fprintln(stderr, "# the output is not kept: the run is older than the history of the job (history), and kept for history_days without it")
 	}
 	fmt.Fprint(stdout, l.Output)
 	return nil

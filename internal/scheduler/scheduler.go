@@ -6,6 +6,7 @@
 package scheduler
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -60,9 +61,10 @@ type Scheduler struct {
 	// checked tells that checkDue ran once: a later check that finds
 	// missed times found them after the machine slept, not after the
 	// daemon started.
-	checked bool
-	history int    // runs each job keeps unless it says otherwise; see WithHistory
-	lang    string // of the texts of the events it records; see WithLang
+	checked     bool
+	history     int    // runs each job keeps unless it says otherwise; see WithHistory
+	historyDays int    // days each job keeps its older runs, without output, unless it says otherwise; see WithHistoryDays
+	lang        string // of the texts of the events it records; see WithLang
 	// finished is called after a run is recorded, with the failures of its
 	// job before it; see WithFinished.
 	finished func(j *store.Job, run *store.Run, before store.FailureState)
@@ -167,6 +169,17 @@ func WithHistory(n int) Option {
 	}
 }
 
+// WithHistoryDays sets for how many days each job keeps its runs older than
+// its history, without their output and input, unless it says otherwise; 0
+// keeps none of them (see store.PruneRuns).
+func WithHistoryDays(n int) Option {
+	return func(s *Scheduler) {
+		if n >= 0 {
+			s.historyDays = n
+		}
+	}
+}
+
 // WithLang sets the language ("ja" or "en") of the texts of the events the
 // scheduler records.
 func WithLang(lang string) Option {
@@ -204,19 +217,20 @@ func WithWake(f func()) Option {
 // New creates a scheduler.
 func New(st *store.Store, runner Executor, log *slog.Logger, opts ...Option) *Scheduler {
 	s := &Scheduler{
-		store:   st,
-		runner:  runner,
-		log:     log,
-		now:     func() time.Time { return time.Now().Round(0) }, // wall clock only
-		wake:    make(chan struct{}, 1),
-		mu:      &sync.Mutex{},
-		admitMu: &sync.Mutex{},
-		running: map[int64]*slot{},
-		waiting: map[int64]Wait{},
-		told:    map[int64]bool{},
-		slow:    map[int64]bool{},
-		act:     map[string]*store.GroupActivity{},
-		history: store.DefaultHistory,
+		store:       st,
+		runner:      runner,
+		log:         log,
+		now:         func() time.Time { return time.Now().Round(0) }, // wall clock only
+		wake:        make(chan struct{}, 1),
+		mu:          &sync.Mutex{},
+		admitMu:     &sync.Mutex{},
+		running:     map[int64]*slot{},
+		waiting:     map[int64]Wait{},
+		told:        map[int64]bool{},
+		slow:        map[int64]bool{},
+		act:         map[string]*store.GroupActivity{},
+		history:     store.DefaultHistory,
+		historyDays: store.DefaultHistoryDays,
 	}
 	for _, o := range opts {
 		o(s)
@@ -711,7 +725,7 @@ func (s *Scheduler) RunNow(ctx context.Context, j *store.Job, force bool) (*stor
 }
 
 // ErrNoInput is returned by RerunNow for a run whose input was not saved.
-var ErrNoInput = errors.New("the run has no saved input: it ran before acron saved the inputs of runs, or did not start")
+var ErrNoInput = errors.New("the run has no saved input: it ran before acron saved the inputs of runs, did not start, or is older than the history of the job and kept without its input")
 
 // RerunNow runs a past run of a job again, with the input it had, as RunNow
 // runs the job: it waits for the slots of its groups unless force.
@@ -1296,7 +1310,11 @@ func (s *Scheduler) prune(j *store.Job) {
 	if j.History > 0 {
 		keep = j.History
 	}
-	paths, err := s.store.PruneRuns(context.Background(), j.ID, keep)
+	var since time.Time
+	if days := cmp.Or(j.HistoryDays, s.historyDays); days > 0 {
+		since = s.now().AddDate(0, 0, -days)
+	}
+	paths, err := s.store.PruneRuns(context.Background(), j.ID, keep, since)
 	if err != nil {
 		s.log.Error("prune runs", "job", j.Name, "err", err)
 		return

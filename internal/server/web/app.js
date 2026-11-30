@@ -134,6 +134,7 @@ const naturalDesc = { state: false, name: false, next_run: false, last_run: true
 let tz;
 // How many runs each job keeps unless it says otherwise, from /api/status.
 let defaultHistory = 100;
+let defaultHistoryDays = 7;
 // wall is the date and time of d in the time zone z as YYYY-MM-DDTHH:MM.
 const wall = (d, z) => d.toLocaleString("sv-SE", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(" ", "T");
 const fmtTime = s => {
@@ -292,7 +293,7 @@ async function refresh() {
         catch (e) { if (e.status === 404) { selected = null; detail = null; location.hash = "#compact"; return; } throw e; }
       } else { cjobs = list.jobs; counts = list.counts; }
       unread = ev.events; unreadLast = ev.last_id;
-      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
+      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history; defaultHistoryDays = st.history_days ?? defaultHistoryDays;
       queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
       if (!chosenLang) setLang(st.lang);
       lastError = null;
@@ -310,7 +311,7 @@ async function refresh() {
       compact = { attention: att.jobs, next: next.jobs.filter(j => j.next_run_at), queue: qu, running, recent: recent.events.slice().reverse() };
       counts = att.counts; fileErrors = att.file_errors || [];
       unread = ev.events; unreadLast = ev.last_id;
-      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
+      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history; defaultHistoryDays = st.history_days ?? defaultHistoryDays;
       queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
       if (!chosenLang) setLang(st.lang);
       lastError = null;
@@ -321,7 +322,7 @@ async function refresh() {
       timeline = tl;
       counts = res.counts; fileErrors = res.file_errors || []; tagCounts = res.tags || [];
       unread = ev.events; unreadLast = ev.last_id;
-      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
+      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history; defaultHistoryDays = st.history_days ?? defaultHistoryDays;
       queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
       if (!chosenLang) setLang(st.lang);
       lastError = null;
@@ -332,7 +333,7 @@ async function refresh() {
       queue = qu; groups = { groups: qu.groups, undefined: qu.undefined };
       counts = res.counts; fileErrors = res.file_errors || []; tagCounts = res.tags || [];
       unread = ev.events; unreadLast = ev.last_id;
-      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
+      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history; defaultHistoryDays = st.history_days ?? defaultHistoryDays;
       queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
       if (!chosenLang) setLang(st.lang);
       lastError = null;
@@ -345,7 +346,7 @@ async function refresh() {
     tz = st.timezone || undefined;
     daemonWarnings = st.warnings || [];
     queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
-    defaultHistory = st.history;
+    defaultHistory = st.history; defaultHistoryDays = st.history_days ?? defaultHistoryDays;
     if (!chosenLang) setLang(st.lang);
     if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
     jobs = res.jobs; total = res.total; counts = res.counts; fileErrors = res.file_errors || [];
@@ -708,7 +709,7 @@ function renderTimelinePage() {
       <span class="tl-legend"><i class="tl-key tl-success"></i>${t("成功")} <i class="tl-key tl-failed"></i>${t("失敗")} <i class="tl-key tl-running"></i>${t("実行中")} <i class="tl-key tl-wait"></i>${t("待ち行列")} <i class="tl-key tl-plan"></i>${t("予定")} <i class="tl-key tl-window"></i>${t("期限内に実行")}</span></div>
     <div class="tl-row tl-axis"><span class="tl-name"></span><div class="tl-ticks">${ticks.filter((t, i) => pct(t) > 2 && pct(t) < 96 && (innerWidth >= 700 || ticks.length <= 6 || i % 2 === 0)).map(t => `<span style="left:${pct(t)}%">${tickLabel(t)}</span>`).join("")}<span class="tl-now-label" style="left:${pct(now)}%">${t("今")}</span></div></div>
     ${body}
-    <div class="desc" style="padding:10px 12px">${t("棒にポインターを合わせると詳細、クリックするとその回の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と最後の成功などだけを残すので、それより前は描けません。", { n: defaultHistory || 100 })}</div>
+    <div class="desc" style="padding:10px 12px">${defaultHistoryDays ? t("棒にポインターを合わせると詳細、クリックするとその回の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と、{d} 日以内の回（history_days）を残すので、それより前は描けないことがあります。", { n: defaultHistory || 100, d: defaultHistoryDays }) : t("棒にポインターを合わせると詳細、クリックするとその回の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と最後の成功などだけを残すので、それより前は描けません。", { n: defaultHistory || 100 })}</div>
   </section></div></main>`;
 }
 
@@ -1248,7 +1249,7 @@ function renderDetail() {
       ${j.usage ? `<dt>${t("起動回数")}</dt><dd>${t("24 時間で {day} 回、7 日で {week} 回", { day: j.usage.runs_24h, week: j.usage.runs_7d })}${j.usage.cost_usd_7d ? `<div class="desc">${t("費用 24 時間 {day}、7 日 {week}", { day: "$" + j.usage.cost_usd_24h.toFixed(2), week: "$" + j.usage.cost_usd_7d.toFixed(2) })}</div>` : ""}</dd>` : ""}
       <dt>${t("タイムアウト")}</dt><dd>${t("{n}分", { n: j.timeout_minutes })}</dd>
       <dt>${t("実行中の停止")}</dt><dd>${j.interruptible ? t("一時停止で止められる") : t("一時停止では止めない")}<div class="desc">${t("止めるときは SIGTERM のあと {d} 待って SIGKILL", { d: esc(j.stop_grace || "10s") })}</div></dd>
-      <dt>${t("履歴")}</dt><dd>${t("{n} 件まで残す", { n: j.history ?? defaultHistory })}${j.history ? "" : t("（acron の既定）")}<div class="desc">${t("最後の成功と、連続した失敗の最初の回は、それより古くても残します")}</div></dd>
+      <dt>${t("履歴")}</dt><dd>${t("{n} 件まで残す", { n: j.history ?? defaultHistory })}${j.history ? "" : t("（acron の既定）")}<div class="desc">${t("最後の成功と、連続した失敗の最初の回は、それより古くても残します")}</div>${(j.history_days ?? defaultHistoryDays) ? `<div class="desc">${t("それより古い回も {d} 日間は、出力と入力を消して記録だけを残します（history_days）", { d: j.history_days ?? defaultHistoryDays })}${j.history_days ? "" : t("（acron の既定）")}</div>` : ""}</dd>
       <dt>${t("再試行")}</dt><dd>${j.retry ? `${t("失敗したら最大 {n} 回まで（{d} から倍々に待つ）", { n: j.retry.max_attempts, d: esc(j.retry.backoff) })}<div class="desc">${t("対象: {on}。知らせるのは最後の回だけ", { on: (j.retry.on || []).map(o => statusLabel[o] || o).join(t("、")) })}</div>` : t("しない")}</dd>
       <dt>${t("取りこぼし")}</dt><dd>${j.catch_up === "once" ? t("復帰時に1回実行") : t("スキップ")}</dd>
     </dl>
@@ -1262,7 +1263,7 @@ function renderDetail() {
     ${noItems && !runFilter ? `<label class="toggle desc"><input type="checkbox" id="show-no-items" ${showNoItems ? "checked" : ""}>${t("対象のなかった回 {n} 件も表示", { n: noItems })}</label>` : ""}
     ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : `<div class="muted">${runFilter ? t("この状態の回は残っていません") : t("まだ実行されていません")}</div>`}
     ${runsMore ? `<div class="actions"><button id="runs-more">${t("もっと見る（{shown} / {n} 回）", { shown: detail.runs.length, n: runsTotal })}</button></div>` : ""}
-    ${detail.runs.length && !runsMore ? `<div class="desc">${t("残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は消します。", { n: j.history ?? defaultHistory })}</div>` : ""}
+    ${detail.runs.length && !runsMore ? `<div class="desc">${(j.history_days ?? defaultHistoryDays) ? t("残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は {d} 日間だけ記録を残して、そのあと消します。", { n: j.history ?? defaultHistory, d: j.history_days ?? defaultHistoryDays }) : t("残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は消します。", { n: j.history ?? defaultHistory })}</div>` : ""}
     ${logRun !== null ? renderLog() : ""}
   </section>`;
 }
@@ -1329,6 +1330,7 @@ function renderLog() {
   const changed = logInput && body !== (detail.job.kind === "prompt" ? detail.job.prompt : detail.job.command);
   return `<h3>${t("出力 #{id}", { id: logRun })}${done && r.input_saved ? ` <button data-rerun="${logRun}" title="${t("この回のプロンプト（コマンド）、作業ディレクトリ、ツール、モデルで、もう一度実行します")}">${t("この回の入力でやり直す")}</button>` : ""}</h3>
     ${r?.missed ? `<div class="desc queue-reason">${esc(missedNote(r))}</div>` : ""}
+    ${r?.output_pruned ? `<div class="desc queue-reason">${t("この回は履歴の件数（history）より古いので、出力と入力は残していません。記録だけを history_days の日数のあいだ残します。")}</div>` : ""}
     ${r?.output_truncated ? `<div class="desc queue-reason">${t("出力が上限（config.yaml の log.max_size、既定 10MiB）を超えたので、始めと終わりだけを残し、間を省きました。")}</div>` : ""}
     ${logInput ? `<details><summary class="desc">${t("この回の入力")}${changed ? t("（今の定義と違います）") : ""}</summary><pre>${esc(body)}</pre><div class="desc mono">workdir: ${esc(logInput.workdir)}${logInput.model ? ` · model: ${esc(logInput.model)}` : ""} · timeout: ${logInput.timeout_minutes}m</div></details>` : ""}
     <pre>${esc(logText)}</pre>`;
@@ -1419,6 +1421,7 @@ function renderEdit() {
       <label>${t("起動しない時間帯（blackout、1行に1つ。02:00-04:00、mon-fri 12:00-13:00、23:00-01:00 など）")}<textarea name="blackout" style="min-height:50px">${esc((j.blackout || []).join("\n"))}</textarea></label>
       <div class="row">
         <label>${t("残す履歴の件数（空で acron の既定）")}<input type="number" name="history" min="1" max="10000" value="${j.history ?? ""}" placeholder="${defaultHistory}"></label>
+        <label>${t("それより古い回の記録を残す日数（history_days、出力は消す。空で acron の既定）")}<input type="number" name="history_days" min="1" max="366" value="${j.history_days ?? ""}" placeholder="${defaultHistoryDays}"></label>
       </div>
       <div class="row">
         <label class="toggle" style="color:var(--text);font-size:13px"><input type="checkbox" name="interruptible" ${j.interruptible ? "checked" : ""}>${t("一時停止で、実行中の回も止めてよい（interruptible）")}</label>
@@ -1513,6 +1516,7 @@ function bindEdit() {
       stop_grace: f.elements.stop_grace.value.trim(),
       spread: f.elements.spread.value.trim(),
       history: Number(f.elements.history.value) || 0,
+      history_days: Number(f.elements.history_days.value) || 0,
       blackout: f.elements.blackout.value.split("\n").map(x => x.trim()).filter(Boolean),
     };
     if (f.elements.retry_attempts) {

@@ -166,8 +166,14 @@ type (
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
-		// ~/.acron/config.yaml, 100 unless it says otherwise
+		// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+		// kept without their output and input for history_days
 		History *int
+		// For how many days to keep the runs of the job older than its history,
+		// without their output and input: their records tell the timeline and the
+		// history, and a rerun of them is not possible. By default the history_days of
+		// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+		HistoryDays *int
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
@@ -287,8 +293,14 @@ type (
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
-		// ~/.acron/config.yaml, 100 unless it says otherwise
+		// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+		// kept without their output and input for history_days
 		History *int
+		// For how many days to keep the runs of the job older than its history,
+		// without their output and input: their records tell the timeline and the
+		// history, and a rerun of them is not possible. By default the history_days of
+		// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+		HistoryDays *int
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
@@ -737,8 +749,14 @@ type (
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
-		// ~/.acron/config.yaml, 100 unless it says otherwise
+		// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+		// kept without their output and input for history_days
 		History *int
+		// For how many days to keep the runs of the job older than its history,
+		// without their output and input: their records tell the timeline and the
+		// history, and a rerun of them is not possible. By default the history_days of
+		// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+		HistoryDays *int
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
@@ -945,6 +963,10 @@ type (
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
 		OutputTruncated *bool
+		// Whether the output and the input of the run were dropped: the run is older
+		// than the history of its job, and kept for history_days without them; absent
+		// when they were not
+		OutputPruned *bool
 		// How many times of the schedule this late run (trigger catch_up, or a skip of
 		// it) stands for, missed while the machine slept or the daemon was stopped;
 		// absent for a run on time
@@ -1039,8 +1061,14 @@ type (
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
-		// ~/.acron/config.yaml, 100 unless it says otherwise
+		// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+		// kept without their output and input for history_days
 		History *int
+		// For how many days to keep the runs of the job older than its history,
+		// without their output and input: their records tell the timeline and the
+		// history, and a rerun of them is not possible. By default the history_days of
+		// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+		HistoryDays *int
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
@@ -1242,6 +1270,10 @@ type (
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
 		OutputTruncated *bool
+		// Whether the output and the input of the run were dropped: the run is older
+		// than the history of its job, and kept for history_days without them; absent
+		// when they were not
+		OutputPruned *bool
 		// How many times of the schedule this late run (trigger catch_up, or a skip of
 		// it) stands for, missed while the machine slept or the daemon was stopped;
 		// absent for a run on time
@@ -1417,8 +1449,15 @@ type (
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
-		// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+		// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+		// kept without their output and input for history_days; 0 for the default
 		History *int
+		// For how many days to keep the runs of the job older than its history,
+		// without their output and input: their records tell the timeline and the
+		// history, and a rerun of them is not possible. By default the history_days of
+		// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none); 0 for
+		// the default
+		HistoryDays *int
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
@@ -1536,8 +1575,14 @@ type (
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
-		// ~/.acron/config.yaml, 100 unless it says otherwise
+		// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+		// kept without their output and input for history_days
 		History *int
+		// For how many days to keep the runs of the job older than its history,
+		// without their output and input: their records tell the timeline and the
+		// history, and a rerun of them is not possible. By default the history_days of
+		// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+		HistoryDays *int
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
@@ -1878,8 +1923,14 @@ type (
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
-		// ~/.acron/config.yaml, 100 unless it says otherwise
+		// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+		// kept without their output and input for history_days
 		History *int
+		// For how many days to keep the runs of the job older than its history,
+		// without their output and input: their records tell the timeline and the
+		// history, and a rerun of them is not possible. By default the history_days of
+		// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+		HistoryDays *int
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
@@ -2176,6 +2227,10 @@ type (
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
 		OutputTruncated *bool
+		// Whether the output and the input of the run were dropped: the run is older
+		// than the history of its job, and kept for history_days without them; absent
+		// when they were not
+		OutputPruned *bool
 		// How many times of the schedule this late run (trigger catch_up, or a skip of
 		// it) stands for, missed while the machine slept or the daemon was stopped;
 		// absent for a run on time

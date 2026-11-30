@@ -27,6 +27,7 @@ interruptible: true
 stop_grace: 30s
 spread: 15m
 history: 40
+history_days: 14
 catch_up: skip
 timeout: 1h30m
 workdir: ` + dir + `

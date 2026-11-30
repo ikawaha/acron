@@ -41,6 +41,7 @@ type jobFile struct {
 	StopGrace      string        `yaml:"stop_grace,omitempty"`
 	Spread         string        `yaml:"spread,omitempty"`
 	History        int           `yaml:"history,omitempty"`
+	HistoryDays    int           `yaml:"history_days,omitempty"`
 	CatchUp        string        `yaml:"catch_up,omitempty"`
 	Timeout        string        `yaml:"timeout,omitempty"`
 	Workdir        string        `yaml:"workdir"`
@@ -155,6 +156,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		StopGrace:       grace,
 		Spread:          spread,
 		History:         f.History,
+		HistoryDays:     f.HistoryDays,
 	}, nil
 }
 
@@ -187,6 +189,7 @@ func toFile(j *store.Job) jobFile {
 		StopGrace:       stopGraceOf(j),
 		Spread:          spreadOf(j),
 		History:         j.History,
+		HistoryDays:     j.HistoryDays,
 		Timeout:         formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
 	}
 }

@@ -107,6 +107,9 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	if j.History > 0 {
 		res.History = &j.History // absent for the default of acron, in status
 	}
+	if j.HistoryDays > 0 {
+		res.HistoryDays = &j.HistoryDays
+	}
 	if j.Kind == store.KindPrompt {
 		def := j.Tools == nil
 		res.DefaultTools = &def
@@ -209,6 +212,9 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 	res.InputSaved = r.Input != nil
 	if r.OutputTruncated {
 		res.OutputTruncated = &r.OutputTruncated
+	}
+	if r.OutputPruned {
+		res.OutputPruned = &r.OutputPruned
 	}
 	if r.Missed > 0 {
 		res.Missed = &r.Missed

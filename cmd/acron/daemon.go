@@ -190,6 +190,13 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err != nil {
 		return fmt.Errorf("history: %w", err)
 	}
+	historyDays, set, err := cfg.HistoryDays()
+	if err != nil {
+		return fmt.Errorf("history_days: %w", err)
+	}
+	if !set {
+		historyDays = store.DefaultHistoryDays
+	}
 	// Jobs get the variables config.yaml allows, not the secrets that the
 	// shell which started the daemon may have.
 	jobEnv, err := cfg.JobEnv()
@@ -253,7 +260,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	}
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), StateDir: filepath.Join(cfg.Home, "state"), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Env: env, Log: logger,
 		MaxOutput: maxOutput}
-	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history), scheduler.WithLang(lang),
+	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history), scheduler.WithHistoryDays(historyDays), scheduler.WithLang(lang),
 		scheduler.WithFinished(func(j *store.Job, run *store.Run, before store.FailureState) {
 			notifier.RunFinished(context.Background(), j, run, before)
 		}),
@@ -276,7 +283,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		return w
 	}
 	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version(),
-		Lang: lang, Timezone: tz, History: history, Warnings: warnings})
+		Lang: lang, Timezone: tz, History: history, HistoryDays: historyDays, Warnings: warnings})
 
 	srv = server.New(svc, token, cfg.Addr, st)
 	srv.SetAPIKeys(st)

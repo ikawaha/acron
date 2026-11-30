@@ -93,7 +93,7 @@ func TestPruneRuns(t *testing.T) {
 	ids := addRuns(t, st, j.ID, seq...)
 	lastSuccess, firstFailure := ids[1], ids[2]
 
-	paths, err := st.PruneRuns(ctx, j.ID, 4)
+	paths, err := st.PruneRuns(ctx, j.ID, 4, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestPruneRuns(t *testing.T) {
 		more[i] = StatusSkipped
 	}
 	addRuns(t, st, j.ID, more...)
-	if _, err := st.PruneRuns(ctx, j.ID, 4); err != nil {
+	if _, err := st.PruneRuns(ctx, j.ID, 4, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	runs, _ = st.ListRuns(ctx, j.ID, 200)
@@ -150,7 +150,7 @@ func TestFailuresOutlivePruning(t *testing.T) {
 	st := openTest(t)
 	j := newJob(t, st, time.Now())
 	addRuns(t, st, j.ID, StatusSuccess, StatusFailed, StatusStopped, StatusFailed, StatusTimeout, StatusFailed, StatusFailed)
-	if _, err := st.PruneRuns(ctx, j.ID, 2); err != nil {
+	if _, err := st.PruneRuns(ctx, j.ID, 2, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	sum, _ := st.JobRunSummary(ctx, j.ID)
@@ -168,5 +168,57 @@ func TestFailuresOutlivePruning(t *testing.T) {
 	}
 	if sum, _ := st.JobRunSummary(ctx, j.ID); sum.Failures != 0 || sum.LastSuccess.ID != r.ID {
 		t.Errorf("after a success: %+v", sum)
+	}
+}
+
+// Runs past the history that started since are kept without their output and
+// input; the older ones go.
+func TestPruneRunsKeepsDays(t *testing.T) {
+	ctx := context.Background()
+	st := openTest(t)
+	j := newJob(t, st, time.Now())
+	ids := addRuns(t, st, j.ID, StatusSuccess, StatusSuccess, StatusSkipped, StatusFailed, StatusSuccess, StatusSuccess, StatusSuccess)
+	for _, id := range ids {
+		if _, err := st.db.Exec(`UPDATE runs SET input='{"kind":"command"}' WHERE id=?`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Keep 2 by count; the runs from the third (started at 1002) by days.
+	since := time.Unix(1002, 0)
+	paths, err := st.PruneRuns(ctx, j.ID, 2, since)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[int64]*Run{}
+	runs, _ := st.ListRuns(ctx, j.ID, 100)
+	for _, r := range runs {
+		got[r.ID] = r
+	}
+	// The first two started before since: the older success goes, the
+	// latest success is the newest run and kept anyway.
+	for i, want := range []string{"deleted", "deleted", "kept", "pruned", "pruned", "kept", "kept"} {
+		r := got[ids[i]]
+		switch {
+		case want == "deleted" && r != nil, want != "deleted" && r == nil:
+			t.Errorf("run %d: got %v, want %s", i, r, want)
+		case r == nil:
+		case r.OutputPruned != (want == "pruned"), (r.Input == nil) != (want == "pruned"), (r.LogPath == "") != (want == "pruned"):
+			t.Errorf("run %d: pruned %v, input %v, log %q; want %s", i, r.OutputPruned, r.Input, r.LogPath, want)
+		}
+	}
+	if want := []string{StatusSuccess, StatusFailed, StatusSuccess, StatusSuccess}; !slices.Equal(paths, want) {
+		t.Errorf("paths = %q, want %q", paths, want)
+	}
+	// Pruned again, nothing more goes: the dropped runs are not dropped twice.
+	if paths, err := st.PruneRuns(ctx, j.ID, 2, since); err != nil || len(paths) != 0 {
+		t.Errorf("again: %q, %v", paths, err)
+	}
+	// Later, past the days, they go.
+	if _, err := st.PruneRuns(ctx, j.ID, 2, time.Unix(2000, 0)); err != nil {
+		t.Fatal(err)
+	}
+	runs, _ = st.ListRuns(ctx, j.ID, 100)
+	if len(runs) != 3 { // 2 by count and the skipped one
+		t.Errorf("runs = %v", statuses(runs))
 	}
 }

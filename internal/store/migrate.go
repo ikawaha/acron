@@ -43,7 +43,9 @@ import (
 //	22: audit (who changed or ran what).
 //	23: runs.missed and runs.missed_since (the runs a late run stands for).
 //	24: jobs.sandbox (the sandbox of Claude Code a prompt job runs in).
-const schemaVersion = 24
+//	25: jobs.history_days and runs.output_pruned (runs kept for days, with
+//	    their output and input dropped).
+const schemaVersion = 25
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -78,7 +80,8 @@ CREATE TABLE IF NOT EXISTS runs (
 	failed_items TEXT NOT NULL DEFAULT 'null',
 	output_truncated INTEGER NOT NULL DEFAULT 0,
 	missed       INTEGER NOT NULL DEFAULT 0,
-	missed_since INTEGER
+	missed_since INTEGER,
+	output_pruned INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
 CREATE TABLE IF NOT EXISTS events (
@@ -170,6 +173,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	blackout        TEXT NOT NULL DEFAULT '[]',
 	check_spec      TEXT NOT NULL DEFAULT 'null',
 	sandbox         TEXT NOT NULL DEFAULT 'null',
+	history_days    INTEGER NOT NULL DEFAULT 0,
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -331,6 +335,8 @@ var upgrades = map[int]string{
 	22: `ALTER TABLE runs ADD COLUMN missed INTEGER NOT NULL DEFAULT 0;
 		ALTER TABLE runs ADD COLUMN missed_since INTEGER;`,
 	23: `ALTER TABLE jobs ADD COLUMN sandbox TEXT NOT NULL DEFAULT 'null';`,
+	24: `ALTER TABLE jobs ADD COLUMN history_days INTEGER NOT NULL DEFAULT 0;
+		ALTER TABLE runs ADD COLUMN output_pruned INTEGER NOT NULL DEFAULT 0;`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -418,7 +424,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', 'null', '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', 'null', 0, '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

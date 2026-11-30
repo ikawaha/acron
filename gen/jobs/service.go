@@ -503,8 +503,14 @@ type Job struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool
@@ -742,8 +748,14 @@ type JobSpec struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *int
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool
@@ -1127,6 +1139,10 @@ type Run struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -1353,6 +1369,10 @@ type Status struct {
 	// How many runs each job keeps unless it gives its own history (history in
 	// ~/.acron/config.yaml)
 	History int
+	// For how many days each job keeps its runs older than its history, without
+	// their output, unless it gives its own history_days (history_days in
+	// ~/.acron/config.yaml); 0 for none
+	HistoryDays int
 	// The language of the texts the daemon writes, such as the schedules in words
 	// and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or
 	// the locale); the dashboard shows in it unless the browser chose another
@@ -1564,8 +1584,15 @@ type UpdatePayload struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days; 0 for the default
 	History *int
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none); 0 for
+	// the default
+	HistoryDays *int
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool
@@ -2696,8 +2723,14 @@ type jsonJobSpecTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *jobSpecIntTransport `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *jobSpecIntTransport `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -2789,6 +2822,14 @@ func validatejsonJobSpecTransport(value *jsonJobSpecTransport) (err error) {
 		}
 		if int(*value.History) > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if int(*value.HistoryDays) < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", int(*value.HistoryDays), 1, true))
+		}
+		if int(*value.HistoryDays) > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", int(*value.HistoryDays), 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -2890,8 +2931,14 @@ type jsonJobTransport struct {
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
-	// ~/.acron/config.yaml, 100 unless it says otherwise
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
 	History *bulkItemIntTransport `json:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *bulkItemIntTransport `json:"history_days,omitempty"`
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
@@ -3076,6 +3123,14 @@ func validatejsonJobTransport(value *jsonJobTransport) (err error) {
 		}
 		if int(*value.History) > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if int(*value.HistoryDays) < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", int(*value.HistoryDays), 1, true))
+		}
+		if int(*value.HistoryDays) > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", int(*value.HistoryDays), 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -3668,6 +3723,10 @@ type jsonRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// Whether the output and the input of the run were dropped: the run is older
+	// than the history of its job, and kept for history_days without them; absent
+	// when they were not
+	OutputPruned *bool `json:"output_pruned,omitempty"`
 	// How many times of the schedule this late run (trigger catch_up, or a skip of
 	// it) stands for, missed while the machine slept or the daemon was stopped;
 	// absent for a run on time
@@ -4052,6 +4111,10 @@ type jsonStatusTransport struct {
 	// How many runs each job keeps unless it gives its own history (history in
 	// ~/.acron/config.yaml)
 	History *statusIntTransport `json:"history"`
+	// For how many days each job keeps its runs older than its history, without
+	// their output, unless it gives its own history_days (history_days in
+	// ~/.acron/config.yaml); 0 for none
+	HistoryDays *statusIntTransport `json:"history_days"`
 	// The language of the texts the daemon writes, such as the schedules in words
 	// and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or
 	// the locale); the dashboard shows in it unless the browser chose another
@@ -4098,6 +4161,9 @@ func validatejsonStatusTransport(value *jsonStatusTransport) (err error) {
 	}
 	if value.History == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("history", "body"))
+	}
+	if value.HistoryDays == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("history_days", "body"))
 	}
 	if value.Lang == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("lang", "body"))
@@ -4636,6 +4702,14 @@ func validateJobOriginal(value *Job) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("value.history", *value.History, 10000, false))
 		}
 	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("value.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("value.history_days", *value.HistoryDays, 366, false))
+		}
+	}
 	if value.Retry != nil {
 		if err2 := validateRetryOriginal(value.Retry); err2 != nil {
 			err = goa.MergeErrors(err, err2)
@@ -5008,6 +5082,14 @@ func validateJobSpecOriginal(value *JobSpec) (err error) {
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("value.history", *value.History, 10000, false))
+		}
+	}
+	if value.HistoryDays != nil {
+		if *value.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("value.history_days", *value.HistoryDays, 1, true))
+		}
+		if *value.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("value.history_days", *value.HistoryDays, 366, false))
 		}
 	}
 	if value.Retry != nil {
@@ -6818,6 +6900,10 @@ func EncodeJob(in *Job) ([]byte, error) {
 			history := bulkItemIntTransport(*in.History)
 			body.History = &history
 		}
+		if in.HistoryDays != nil {
+			historyDays := bulkItemIntTransport(*in.HistoryDays)
+			body.HistoryDays = &historyDays
+		}
 		timeoutMinutes := bulkItemIntTransport(in.TimeoutMinutes)
 		body.TimeoutMinutes = &timeoutMinutes
 		weight := bulkItemIntTransport(in.Weight)
@@ -6963,6 +7049,10 @@ func ValidateJobValue(in *Job) error {
 		if in.History != nil {
 			history := bulkItemIntTransport(*in.History)
 			body.History = &history
+		}
+		if in.HistoryDays != nil {
+			historyDays := bulkItemIntTransport(*in.HistoryDays)
+			body.HistoryDays = &historyDays
 		}
 		timeoutMinutes := bulkItemIntTransport(in.TimeoutMinutes)
 		body.TimeoutMinutes = &timeoutMinutes
@@ -7116,6 +7206,10 @@ func DecodeJob(data []byte) (out *Job, err error) {
 		if body.History != nil {
 			history := int(*body.History)
 			out.History = &history
+		}
+		if body.HistoryDays != nil {
+			historyDays := int(*body.HistoryDays)
+			out.HistoryDays = &historyDays
 		}
 		out.Schedule = decodeScheduleTransportToSchedule(body.Schedule)
 		if body.DisallowedTools != nil {
@@ -7745,6 +7839,10 @@ func EncodeJobSpec(in *JobSpec) ([]byte, error) {
 			history := jobSpecIntTransport(*in.History)
 			body.History = &history
 		}
+		if in.HistoryDays != nil {
+			historyDays := jobSpecIntTransport(*in.HistoryDays)
+			body.HistoryDays = &historyDays
+		}
 		timeoutMinutes := jobSpecIntTransport(in.TimeoutMinutes)
 		body.TimeoutMinutes = &timeoutMinutes
 		weight := jobSpecIntTransport(in.Weight)
@@ -7844,6 +7942,10 @@ func ValidateJobSpecValue(in *JobSpec) error {
 		if in.History != nil {
 			history := jobSpecIntTransport(*in.History)
 			body.History = &history
+		}
+		if in.HistoryDays != nil {
+			historyDays := jobSpecIntTransport(*in.HistoryDays)
+			body.HistoryDays = &historyDays
 		}
 		timeoutMinutes := jobSpecIntTransport(in.TimeoutMinutes)
 		body.TimeoutMinutes = &timeoutMinutes
@@ -7946,6 +8048,10 @@ func DecodeJobSpec(data []byte) (out *JobSpec, err error) {
 		if body.History != nil {
 			history := int(*body.History)
 			out.History = &history
+		}
+		if body.HistoryDays != nil {
+			historyDays := int(*body.HistoryDays)
+			out.HistoryDays = &historyDays
 		}
 		if body.TimeoutMinutes != nil {
 			out.TimeoutMinutes = int(*body.TimeoutMinutes)
@@ -8825,6 +8931,7 @@ func EncodeRun(in *Run) ([]byte, error) {
 			Error:           in.Error,
 			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
+			OutputPruned:    in.OutputPruned,
 			MissedSince:     in.MissedSince,
 		}
 		id := bulkItemInt64Transport(in.ID)
@@ -8904,6 +9011,7 @@ func ValidateRunValue(in *Run) error {
 			Error:           in.Error,
 			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
+			OutputPruned:    in.OutputPruned,
 			MissedSince:     in.MissedSince,
 		}
 		id := bulkItemInt64Transport(in.ID)
@@ -8990,6 +9098,7 @@ func DecodeRun(data []byte) (out *Run, err error) {
 			Error:           body.Error,
 			DurationNote:    body.DurationNote,
 			OutputTruncated: body.OutputTruncated,
+			OutputPruned:    body.OutputPruned,
 			MissedSince:     body.MissedSince,
 		}
 		if body.RerunOf != nil {
@@ -10189,6 +10298,8 @@ func EncodeStatus(in *Status) ([]byte, error) {
 		}
 		history := statusIntTransport(in.History)
 		body.History = &history
+		historyDays := statusIntTransport(in.HistoryDays)
+		body.HistoryDays = &historyDays
 		jobs := statusIntTransport(in.Jobs)
 		body.Jobs = &jobs
 		running := statusIntTransport(in.Running)
@@ -10255,6 +10366,8 @@ func ValidateStatusValue(in *Status) error {
 		}
 		history := statusIntTransport(in.History)
 		body.History = &history
+		historyDays := statusIntTransport(in.HistoryDays)
+		body.HistoryDays = &historyDays
 		jobs := statusIntTransport(in.Jobs)
 		body.Jobs = &jobs
 		running := statusIntTransport(in.Running)
@@ -10320,6 +10433,7 @@ func DecodeStatus(data []byte) (out *Status, err error) {
 			StartedAt:          *body.StartedAt,
 			Home:               *body.Home,
 			History:            int(*body.History),
+			HistoryDays:        int(*body.HistoryDays),
 			Lang:               *body.Lang,
 			Timezone:           *body.Timezone,
 			Jobs:               int(*body.Jobs),
@@ -11097,6 +11211,10 @@ func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 		history := int(*v.History)
 		res.History = &history
 	}
+	if v.HistoryDays != nil {
+		historyDays := int(*v.HistoryDays)
+		res.HistoryDays = &historyDays
+	}
 	res.Schedule = decodeScheduleTransportToSchedule(v.Schedule)
 	if v.DisallowedTools != nil {
 		res.DisallowedTools = make([]string, len(v.DisallowedTools))
@@ -11336,6 +11454,7 @@ func decodeRunTransportToRun(v *jsonRunTransport) *Run {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		MissedSince:     v.MissedSince,
 	}
 	if v.RerunOf != nil {
@@ -11739,6 +11858,10 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 		history := bulkItemIntTransport(*v.History)
 		res.History = &history
 	}
+	if v.HistoryDays != nil {
+		historyDays := bulkItemIntTransport(*v.HistoryDays)
+		res.HistoryDays = &historyDays
+	}
 	timeoutMinutes := bulkItemIntTransport(v.TimeoutMinutes)
 	res.TimeoutMinutes = &timeoutMinutes
 	weight := bulkItemIntTransport(v.Weight)
@@ -11862,6 +11985,10 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		history := bulkItemIntTransport(*v.History)
 		res.History = &history
 	}
+	if v.HistoryDays != nil {
+		historyDays := bulkItemIntTransport(*v.HistoryDays)
+		res.HistoryDays = &historyDays
+	}
 	timeoutMinutes := bulkItemIntTransport(v.TimeoutMinutes)
 	res.TimeoutMinutes = &timeoutMinutes
 	weight := bulkItemIntTransport(v.Weight)
@@ -11984,6 +12111,10 @@ func encodeJobToJobTransport3(v *Job) *jsonJobTransport {
 	if v.History != nil {
 		history := bulkItemIntTransport(*v.History)
 		res.History = &history
+	}
+	if v.HistoryDays != nil {
+		historyDays := bulkItemIntTransport(*v.HistoryDays)
+		res.HistoryDays = &historyDays
 	}
 	timeoutMinutes := bulkItemIntTransport(v.TimeoutMinutes)
 	res.TimeoutMinutes = &timeoutMinutes
@@ -12300,6 +12431,7 @@ func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		MissedSince:     v.MissedSince,
 	}
 	id := bulkItemInt64Transport(v.ID)
@@ -12356,6 +12488,7 @@ func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		MissedSince:     v.MissedSince,
 	}
 	id := bulkItemInt64Transport(v.ID)
@@ -12412,6 +12545,7 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		MissedSince:     v.MissedSince,
 	}
 	id := bulkItemInt64Transport(v.ID)
@@ -12468,6 +12602,7 @@ func encodeRunToRunTransport4(v *Run) *jsonRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		MissedSince:     v.MissedSince,
 	}
 	id := bulkItemInt64Transport(v.ID)
@@ -13151,7 +13286,14 @@ func validateBulkItemJSONValue2(path string, value any, description string) erro
 		case "history":
 			if err := validateBlockedRunJSONValue5(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+			); err != nil {
+				return err
+			}
+		case "history_days":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 			); err != nil {
 				return err
 			}
@@ -13410,6 +13552,7 @@ func validateBulkItemJSONValue2(path string, value any, description string) erro
 				"file_error",
 				"groups",
 				"history",
+				"history_days",
 				"interruptible",
 				"kind",
 				"last_run",
@@ -13778,6 +13921,13 @@ func validateBulkItemJSONValue25(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "output_pruned":
+			if err := validateBulkItemJSONValue22(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not",
+			); err != nil {
+				return err
+			}
 		case "output_truncated":
 			if err := validateBulkItemJSONValue22(
 				generatedJSONChildPath(path, key, false),
@@ -13845,6 +13995,7 @@ func validateBulkItemJSONValue25(path string, value any, description string) err
 				"missed_since",
 				"not_before",
 				"num_turns",
+				"output_pruned",
 				"output_truncated",
 				"queued_at",
 				"rerun_of",
@@ -16152,7 +16303,14 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 		case "history":
 			if err := validateBlockedRunJSONValue5(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are kept without their output and input for history_days",
+			); err != nil {
+				return err
+			}
+		case "history_days":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "For how many days to keep the runs of the job older than its history, without their output and input: their records tell the timeline and the history, and a rerun of them is not possible. By default the history_days of ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)",
 			); err != nil {
 				return err
 			}
@@ -16307,6 +16465,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				"disallowed_tools",
 				"groups",
 				"history",
+				"history_days",
 				"interruptible",
 				"kind",
 				"max_wait",
@@ -17509,6 +17668,13 @@ func validateStatusJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "history_days":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "For how many days each job keeps its runs older than its history, without their output, unless it gives its own history_days (history_days in ~/.acron/config.yaml); 0 for none",
+			); err != nil {
+				return err
+			}
 		case "home":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -17591,6 +17757,7 @@ func validateStatusJSONValue(path string, value any, description string) error {
 				"blocked",
 				"failing",
 				"history",
+				"history_days",
 				"home",
 				"jobs",
 				"lang",

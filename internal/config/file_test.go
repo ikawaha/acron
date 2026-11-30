@@ -119,6 +119,33 @@ func TestHistory(t *testing.T) {
 	}
 }
 
+func TestHistoryDays(t *testing.T) {
+	c := &Config{Home: t.TempDir()}
+	if d, set, err := c.HistoryDays(); d != 0 || set || err != nil {
+		t.Errorf("no file: %d, %v, %v", d, set, err)
+	}
+	for _, tc := range []struct {
+		body string
+		days int
+		set  bool
+		ok   bool
+	}{
+		{"history: 300\n", 0, false, true},
+		{"history_days: 30\n", 30, true, true},
+		{"history_days: 0\n", 0, true, true}, // none
+		{"history_days: -1\n", 0, false, false},
+		{"history_days: 367\n", 0, false, false},
+	} {
+		if err := os.WriteFile(c.FilePath(), []byte(tc.body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		d, set, err := c.HistoryDays()
+		if d != tc.days || set != tc.set || (err == nil) != tc.ok {
+			t.Errorf("%q: %d, %v, %v", tc.body, d, set, err)
+		}
+	}
+}
+
 func TestNotify(t *testing.T) {
 	c := &Config{Home: t.TempDir()}
 	if n, err := c.Notify(); err != nil || !n.OS || n.Repeat != DefaultRepeat {

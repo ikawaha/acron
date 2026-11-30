@@ -38,6 +38,7 @@ var Run = Type("Run", func() {
 		Enum("long", "short")
 	})
 	Attribute("output_truncated", Boolean, "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not")
+	Attribute("output_pruned", Boolean, "Whether the output and the input of the run were dropped: the run is older than the history of its job, and kept for history_days without them; absent when they were not")
 	Attribute("missed", Int, "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time")
 	Attribute("missed_since", String, "The first of the missed times", timeDSL)
 })
@@ -247,6 +248,7 @@ var jobAttributes = func() {
 	Attribute("stop_grace", String, stopGraceDesc, func() { Example("30s") })
 	Attribute("spread", String, spreadDesc, func() { Example("15m") })
 	Attribute("history", Int, historyDesc, func() { Minimum(1); Maximum(10000) })
+	Attribute("history_days", Int, historyDaysDesc, func() { Minimum(1); Maximum(366) })
 	Attribute("notify", Boolean, notifyDesc)
 	Attribute("retry", RetrySpec, retryDesc)
 	Attribute("blackout", ArrayOf(String), blackoutDesc+". In the time zone of the schedule of the job; the windows of its groups count too")
@@ -530,6 +532,7 @@ var Status = Type("Status", func() {
 	RequiredAttribute("started_at", String, "When the daemon started", timeDSL)
 	RequiredAttribute("home", String, "Data directory")
 	RequiredAttribute("history", Int, "How many runs each job keeps unless it gives its own history (history in ~/.acron/config.yaml)")
+	RequiredAttribute("history_days", Int, "For how many days each job keeps its runs older than its history, without their output, unless it gives its own history_days (history_days in ~/.acron/config.yaml); 0 for none")
 	RequiredAttribute("lang", String, "The language of the texts the daemon writes, such as the schedules in words and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or the locale); the dashboard shows in it unless the browser chose another", func() {
 		Enum("ja", "en")
 	})
@@ -710,6 +713,10 @@ var _ = Service("jobs", func() {
 			Attribute("spread", func() { Description(spreadDesc + "; empty to clear") })
 			Attribute("history", func() {
 				Description(historyDesc + "; 0 for the default")
+				Minimum(0)
+			})
+			Attribute("history_days", func() {
+				Description(historyDaysDesc + "; 0 for the default")
 				Minimum(0)
 			})
 			Attribute("notify")

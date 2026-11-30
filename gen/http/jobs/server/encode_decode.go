@@ -2054,6 +2054,7 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		StopGrace:           v.StopGrace,
 		Spread:              v.Spread,
 		History:             v.History,
+		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        v.ScheduleText,
@@ -2296,6 +2297,7 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}

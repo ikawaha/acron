@@ -2803,6 +2803,7 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		StopGrace:           v.StopGrace,
 		Spread:              v.Spread,
 		History:             v.History,
+		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        *v.ScheduleText,
@@ -3039,6 +3040,7 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		OutputPruned:    v.OutputPruned,
 		Missed:          v.Missed,
 		MissedSince:     v.MissedSince,
 	}
