@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/ikawaha/acron/internal/config"
 )
 
 // TestTaskEndToEnd registers the task of the daemon with the Task Scheduler,
@@ -83,5 +85,58 @@ func TestTaskEndToEnd(t *testing.T) {
 	}
 	if out, err := run("uninstall"); err != nil {
 		t.Fatalf("uninstall: %v\n%s", err, out)
+	}
+}
+
+func TestOldServiceInstalled(t *testing.T) {
+	f := withFakeService(t)
+	if !oldServiceInstalled() {
+		t.Error("sc.exe query answered, but no old service")
+	}
+	if len(f.calls) != 1 || f.calls[0] != "sc.exe query acron" {
+		t.Errorf("calls: %q", f.calls)
+	}
+	withFakeService(t, "sc.exe query")
+	if oldServiceInstalled() {
+		t.Error("sc.exe query failed (1060), but an old service")
+	}
+}
+
+// TestInstallRefusesOldService makes a Windows service named acron, as an
+// older acron registered, and tells that install refuses to register the
+// task beside it. It needs an administrator and changes the services of the
+// machine, so it runs only with ACRON_TEST_SCHTASKS=1 (in CI).
+func TestInstallRefusesOldService(t *testing.T) {
+	if os.Getenv("ACRON_TEST_SCHTASKS") != "1" {
+		t.Skip("set ACRON_TEST_SCHTASKS=1 to make a Windows service")
+	}
+	if out, err := exec.Command("sc.exe", "query", "acron").CombinedOutput(); err == nil {
+		t.Skipf("a service acron is there already:\n%s", out)
+	}
+	if out, err := exec.Command("sc.exe", "create", "acron", "binPath=", `C:\Windows\System32\cmd.exe`, "start=", "demand").CombinedOutput(); err != nil {
+		t.Fatalf("sc.exe create: %v\n%s", err, out)
+	}
+	t.Cleanup(func() {
+		if out, err := exec.Command("sc.exe", "delete", "acron").CombinedOutput(); err != nil {
+			t.Logf("sc.exe delete: %v\n%s", err, out)
+		}
+	})
+	bin := filepath.Join(t.TempDir(), "acron.exe")
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	home := t.TempDir()
+	cmd := exec.Command(bin, "install")
+	cmd.Env = append(os.Environ(), "ACRON_HOME="+home, "ACRON_ADDR=127.0.0.1:7398")
+	out, err := cmd.CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "sc.exe delete acron") {
+		t.Errorf("install beside an old service: %v\n%s", err, out)
+	}
+	name, err := cfgTaskName(&config.Config{Home: home})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("schtasks", "/Query", "/TN", name).CombinedOutput(); err == nil {
+		t.Errorf("a task was registered:\n%s", out)
 	}
 }

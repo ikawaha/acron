@@ -3,46 +3,98 @@
 package main
 
 import (
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
-	"time"
 )
 
+func testSystemd(t *testing.T) *systemd {
+	return &systemd{unit: filepath.Join(t.TempDir(), "systemd", "user", "acron.service"), name: "acron.service"}
+}
+
+func TestSystemd(t *testing.T) {
+	t.Run("install writes and enables the unit", func(t *testing.T) {
+		f := withFakeService(t)
+		s := testSystemd(t)
+		if err := s.install("/usr/local/bin/acron", map[string]string{"ACRON_HOME": "/h"}); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(s.unit)
+		if err != nil || !strings.Contains(string(b), `ExecStart="/usr/local/bin/acron" "daemon"`) {
+			t.Errorf("unit: %v\n%s", err, b)
+		}
+		want := []string{"systemctl --user daemon-reload", "systemctl --user enable acron.service"}
+		if !reflect.DeepEqual(f.calls, want) {
+			t.Errorf("calls: %q", f.calls)
+		}
+	})
+	t.Run("start and restart need the unit", func(t *testing.T) {
+		f := withFakeService(t)
+		s := testSystemd(t)
+		if err := s.start(); err == nil || !strings.Contains(err.Error(), "acron install") {
+			t.Errorf("start: %v", err)
+		}
+		if err := s.restart(); err == nil {
+			t.Error("restart: no error")
+		}
+		if err := s.stop(); err != nil {
+			t.Errorf("stop: %v", err)
+		}
+		if len(f.calls) != 0 {
+			t.Errorf("calls: %q", f.calls)
+		}
+	})
+	t.Run("start, stop, restart, uninstall", func(t *testing.T) {
+		f := withFakeService(t)
+		s := testSystemd(t)
+		if err := s.install("/opt/acron", nil); err != nil {
+			t.Fatal(err)
+		}
+		f.calls = nil
+		for _, step := range []func() error{s.start, s.restart, s.stop, s.uninstall} {
+			if err := step(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		want := []string{
+			"systemctl --user start acron.service",
+			"systemctl --user restart acron.service",
+			"systemctl --user stop acron.service",
+			"systemctl --user disable --now acron.service",
+			"systemctl --user daemon-reload",
+		}
+		if !reflect.DeepEqual(f.calls, want) {
+			t.Errorf("calls:\n%q\nwant:\n%q", f.calls, want)
+		}
+		if s.installed() {
+			t.Error("the unit is left")
+		}
+	})
+	t.Run("an error tells the output of systemctl", func(t *testing.T) {
+		withFakeService(t, "systemctl --user start")
+		s := testSystemd(t)
+		if err := s.install("/opt/acron", nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.start(); err == nil || !strings.Contains(err.Error(), "systemctl --user start acron.service") || !strings.Contains(err.Error(), "no") {
+			t.Errorf("start: %v", err)
+		}
+	})
+}
+
 // TestSystemdEndToEnd installs the systemd user unit of the daemon, starts
-// it, talks to the daemon over the socket, stops it and removes it, with an
-// acron built from this package and a data directory of its own. It
-// changes the units of the user, so it runs only with ACRON_TEST_SYSTEMD=1
-// (in CI).
+// it, talks to the daemon over the socket, restarts it, stops it and
+// removes it, with an acron built from this package and a data directory
+// of its own. It changes the units of the user, so it runs only with
+// ACRON_TEST_SYSTEMD=1 (in CI).
 func TestSystemdEndToEnd(t *testing.T) {
 	if os.Getenv("ACRON_TEST_SYSTEMD") != "1" {
 		t.Skip("set ACRON_TEST_SYSTEMD=1 to install a systemd user unit")
 	}
-	dir := t.TempDir()
-	bin := filepath.Join(dir, "acron")
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
-	home, err := os.MkdirTemp("", "acr")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(home) })
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := ln.Addr().String()
-	ln.Close()
-	run := func(args ...string) (string, error) {
-		cmd := exec.Command(bin, args...)
-		cmd.Env = append(os.Environ(), "ACRON_HOME="+home, "ACRON_ADDR="+addr, "PATH=/opt/a b/bin:"+os.Getenv("PATH"))
-		out, err := cmd.CombinedOutput()
-		return string(out), err
-	}
+	bin, run, home := buildForService(t)
 	if out, err := run("install"); err != nil {
 		t.Fatalf("install: %v\n%s", err, out)
 	}
@@ -72,24 +124,13 @@ func TestSystemdEndToEnd(t *testing.T) {
 	if out, err := run("start"); err != nil {
 		t.Fatalf("start: %v\n%s", err, out)
 	}
-	var status string
-	deadline := time.Now().Add(60 * time.Second)
-	for {
-		out, err := run("status")
-		if err == nil {
-			status = out
-			break
-		}
-		if time.Now().After(deadline) {
-			unitStatus, _ := exec.Command("systemctl", "--user", "status", "acron", "--no-pager").CombinedOutput()
-			log, _ := os.ReadFile(filepath.Join(home, "daemon.log"))
-			t.Fatalf("the daemon of the unit did not answer: %v\n%s\n-- daemon.log:\n%s\n-- systemctl status:\n%s", err, out, log, unitStatus)
-		}
-		time.Sleep(time.Second)
+	waitStatus(t, run, home)
+	// Restart=always: systemd starts it again 10 seconds after it dies.
+	killAndWaitRestart(t, bin, run, home)
+	if out, err := run("restart"); err != nil {
+		t.Fatalf("restart: %v\n%s", err, out)
 	}
-	if !strings.Contains(status, "data "+home) {
-		t.Errorf("status:\n%s", status)
-	}
+	waitStatus(t, run, home)
 	if out, err := run("stop"); err != nil {
 		t.Fatalf("stop: %v\n%s", err, out)
 	}
@@ -101,5 +142,8 @@ func TestSystemdEndToEnd(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(units, "acron.service")); !os.IsNotExist(err) {
 		t.Errorf("the unit is left after uninstall: %v", err)
+	}
+	if out, err := exec.Command("systemctl", "--user", "is-enabled", "acron.service").CombinedOutput(); err == nil {
+		t.Errorf("the unit is enabled after uninstall: %s", out)
 	}
 }

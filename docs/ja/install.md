@@ -13,9 +13,11 @@ acron ui        # ダッシュボードを開く（-compact で縦長のまと�
 
 `acron mcp -add` が登録するのは、Claude Code が起動してデーモンにつなぐ中継（`acron mcp serve`）です。デーモンは起動しないので、先に `acron install` と `acron start` で動かしておきます。動いていないと、Claude Code の `/mcp` に「cannot reach the acron daemon」と出ます。
 
-`acron install` は、実行したシェルの `PATH` をサービスに引き継ぎます。ジョブから `claude` や `git` が見つからないときは、`PATH` を整えてから `acron uninstall && acron install` し直してください。
+`acron install` は、実行したシェルの `PATH` をサービスに引き継ぎます。ジョブから `claude` や `git` が見つからないときは、`PATH` を整えてから `acron install && acron restart` してください（`install` は前の登録を書き換えます）。
 
-Linux では、systemd のユーザーのユニット `~/.config/systemd/user/acron.service` を登録し、ログインすると起動します（`default.target`）。止まったら 10 秒後に起動し直します。ユーザーのユニットはログアウトすると止まるので、ログアウト中も（サーバーで）動かすときは `loginctl enable-linger <ユーザー>` を有効にしてください（`acron install` は、無効なときにこれを案内します）。前の版で登録したユニットは `multi-user.target` に結び付いていて、ログインしても起動しません。`acron uninstall && acron install` で登録し直してください
+macOS では、launchd のユーザーのエージェント `~/Library/LaunchAgents/acron.plist` を登録し、ログインすると起動します。止まったら 10 秒ほどで起動し直します。デーモンが自分のログ（`daemon.log`）を開く前に書いたものは、データディレクトリの `service.log` に残ります。ログインしていない環境（ssh だけなど）では、ユーザーのドメイン（`user/<uid>`）に登録します。
+
+Linux では、systemd のユーザーのユニット `~/.config/systemd/user/acron.service` を登録し、ログインすると起動します（`default.target`）。止まったら 10 秒後に起動し直します。ユーザーのユニットはログアウトすると止まるので、ログアウト中も（サーバーで）動かすときは `loginctl enable-linger <ユーザー>` を有効にしてください（`acron install` は、無効なときにこれを案内します）。前の版で登録したユニットは `multi-user.target` に結び付いていて、ログインしても起動しません。`acron install && acron restart` で登録し直してください
 
 Windows では、タスク スケジューラに、ログオン時にあなたのユーザーとしてデーモンを動かすタスク（`acron-<ユーザー名>`）を登録します。管理者の権限は要りません。デーモンは SYSTEM では動かず、ジョブもあなたのユーザーとして動きます。タスクは環境変数を持てないので、引き継ぐ環境変数はデータディレクトリの `service.env` に書き、デーモンはそこから読みます（`acron daemon -env <file>`）。止まったら 1 分後に起動し直します。`acron stop` はソケットからデーモンに止まるよう頼み、20 秒たっても止まらなければタスクを終わらせます。前の版で Windows サービス（SYSTEM で動く）として登録したときは、管理者のコマンドプロンプトで `sc.exe stop acron` と `sc.exe delete acron` を実行してから `acron install` し直してください
 
@@ -51,4 +53,4 @@ log:
 | `ACRON_LANG` | `config.yaml` の `lang`、なければロケール（`LANG` など）から。日本語以外は `en` | 言葉にしたスケジュール、待っている理由、出来事の文の言語（`ja` / `en`） |
 | `CLAUDE_CONFIG_DIR` | （claude の既定、`~/.claude`） | prompt ジョブが使う Claude Code の設定ディレクトリ（アカウント、設定、MCP サーバー） |
 
-`ACRON_CLAUDE`、`CLAUDE_CONFIG_DIR`、`ACRON_LANG`（とロケール）は、`acron install` を実行したシェルの値がサービスに引き継がれます。変えるときは、値を設定してから `acron uninstall && acron install && acron start` し直します。シェルのエイリアス（`alias claude=...`）はデーモンには効きません。
+`ACRON_CLAUDE`、`CLAUDE_CONFIG_DIR`、`ACRON_LANG`（とロケール）は、`acron install` を実行したシェルの値がサービスに引き継がれます。変えるときは、値を設定してから `acron install && acron restart` します。シェルのエイリアス（`alias claude=...`）はデーモンには効きません。

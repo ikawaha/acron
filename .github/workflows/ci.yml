@@ -54,6 +54,9 @@ jobs:
           # On Linux, also install the systemd user unit of the daemon, start
           # it, and remove it.
           ACRON_TEST_SYSTEMD: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
+          # On macOS, also install the launchd agent of the daemon, start it,
+          # and remove it.
+          ACRON_TEST_LAUNCHD: ${{ matrix.os == 'macos-latest' && '1' || '' }}
       # The runner of ECS tasks (contrib/ecs, a module of its own with the AWS SDK).
       - name: test contrib/ecs
         if: matrix.os == 'ubuntu-latest'
