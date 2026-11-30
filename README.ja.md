@@ -103,6 +103,8 @@ acron mcp -add  # Claude Code に MCP サーバーとして登録
 acron ui        # ダッシュボードを開く
 ```
 
+`acron mcp -add` が登録するのは、Claude Code が起動してデーモンにつなぐ中継です。先にデーモンを起動しておかないと、Claude Code から acron につながりません。
+
 くわしくは [インストールと設定](docs/ja/install.md) にあります。macOS のアプリは [アプリ](docs/ja/app.md) を見てください。
 
 ## はじめかた
