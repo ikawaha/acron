@@ -72,9 +72,9 @@ type Scheduler struct {
 	// runContext gives the context of the records of the log about a run;
 	// see WithRunContext.
 	runContext func(ctx context.Context, runID int64) context.Context
-	admitMu    sync.Locker // one admit at a time
+	admitMu    sync.Mutex // one admit at a time
 
-	mu      sync.Locker                     // guards running and waiting
+	mu      sync.Mutex                      // guards running and waiting
 	running map[int64]*slot                 // job ID -> its current run
 	waiting map[int64]Wait                  // job ID -> why its queued run waits; Kind "" until admit has looked at it
 	order   []int64                         // job IDs of the queued runs in the order admit last looked at them
@@ -148,17 +148,6 @@ var _ Executor = (*Runner)(nil)
 // Option configures a Scheduler.
 type Option func(*Scheduler)
 
-// WithLocks makes the scheduler take its locks from newLock, by name ("mu",
-// which guards the running and waiting runs, and "admit", held while the
-// queue is checked), instead of using sync.Mutex. Tests use it to let a
-// simulation decide the order in which goroutines take them.
-func WithLocks(newLock func(name string) sync.Locker) Option {
-	return func(s *Scheduler) {
-		s.mu = newLock("mu")
-		s.admitMu = newLock("admit")
-	}
-}
-
 // WithHistory sets how many runs each job keeps, unless it says otherwise;
 // older runs and their logs are deleted (see store.PruneRuns).
 func WithHistory(n int) Option {
@@ -222,8 +211,6 @@ func New(st *store.Store, runner Executor, log *slog.Logger, opts ...Option) *Sc
 		log:         log,
 		now:         func() time.Time { return time.Now().Round(0) }, // wall clock only
 		wake:        make(chan struct{}, 1),
-		mu:          &sync.Mutex{},
-		admitMu:     &sync.Mutex{},
 		running:     map[int64]*slot{},
 		waiting:     map[int64]Wait{},
 		told:        map[int64]bool{},

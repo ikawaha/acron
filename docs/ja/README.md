@@ -30,4 +30,4 @@ acron の機能の細かな説明です。概要は [README](../../README.ja.md)
 ## そのほか
 
 - [セキュリティ](security.md)
-- [開発](development.md): コードの生成、テスト、In-Process DST（detest）
+- [開発](development.md): コードの生成とテスト
