@@ -6,6 +6,7 @@
 - TCP の API と MCP にはトークン（`~/.acron/token`、0600）が必要。`Authorization: Bearer <token>` で送る。CLI と MCP の中継はトークンを TCP に送らないので、デーモンが止まっている間に別のユーザーがポートを取っても、トークンは渡らない
 - ダッシュボードは `acron ui` が開く `/login?code=...` でログインする。コードは `acron ui` がソケットからもらう、1 分以内に 1 回だけ使える値（トークンそのものは URL に入れない）
   - ログインすると、HttpOnly・SameSite=Strict の Cookie にセッションの値を受け取る（トークンそのものではない）。デーモンはその値のハッシュだけをデータベースに残す
+  - Cookie の名前は `acron_session_<ポート>`（`acron_session_7319` など）。ブラウザーは Cookie をホストのすべてのポートに送るので、データディレクトリとポートを分けた 2 つのデーモンを同じブラウザーで同時に開いても、互いのセッションを上書きしない。前の版の `acron_session` は使われなくなるので、更新したら `acron ui` で開き直す
   - セッションは使うたびに 30 日延び、30 日使わなければ切れる。ダッシュボードの「ログアウト」でそのブラウザーの分を、`acron ui -logout` ですべてのブラウザーの分を終える（`acron ui -logout` はソケットか、トークンを付けた TCP で受け付け、セッションでは受け付けない）
   - Cookie で認証した変更系のリクエストには `X-Acron-Request` ヘッダーが必要で、ブラウザーが `Origin` を付けていれば、ダッシュボードのものでなければ拒否する
   - 応答には `X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、`X-Content-Type-Options: nosniff` を付ける。ページの CSP は、スクリプトを `/app.js` からだけ読み込む（インラインのスクリプトは動かない）
