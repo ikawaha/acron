@@ -72,7 +72,7 @@ func TestAPIKeysAndRoles(t *testing.T) {
 		{"read key delete", "DELETE", "/api/jobs/x", reader, http.StatusForbidden, ""},
 		{"read key preview", "POST", "/api/schedule/preview", reader, http.StatusTeapot, "key:monitor:read"},
 		{"write key run", "POST", "/api/jobs/x/run", writer, http.StatusTeapot, "key:ci:write"},
-		{"the token", "POST", "/api/jobs/x/run", "secret", http.StatusTeapot, "token:default:write"},
+		{"the token is for the socket", "POST", "/api/jobs/x/run", "secret", http.StatusUnauthorized, ""},
 		{"unknown key", "GET", "/api/jobs", "acron_nope", http.StatusUnauthorized, ""},
 	} {
 		w := get(h, tt.method, tt.path, nil, bearer(tt.key))
@@ -161,7 +161,8 @@ func TestServerMode(t *testing.T) {
 		h.ServeHTTP(w, r)
 		return w
 	}
-	if w := req("acron.example.internal", map[string]string{"Authorization": "Bearer secret"}); w.Code != http.StatusTeapot {
+	// The public host is taken (the token is not: 401, not 403).
+	if w := req("acron.example.internal", map[string]string{"Authorization": "Bearer secret"}); w.Code != http.StatusUnauthorized {
 		t.Errorf("the public host: %d", w.Code)
 	}
 	if w := req("evil.example", map[string]string{"Authorization": "Bearer secret"}); w.Code != http.StatusForbidden {

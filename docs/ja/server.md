@@ -21,7 +21,7 @@ server:
 
   クライアントは `Authorization: Bearer <キー>` を付けて REST と MCP（`POST /mcp`）を呼びます。Claude Code なら `claude mcp add --transport http acron https://acron.example.internal/mcp --header "Authorization: Bearer <キー>"`。DB にはキーのハッシュだけを残します
 - **ロール**: `read` は見るだけ（一覧、詳細、ログ、実行の履歴、待ち行列、タイムライン、出来事、グループ、状態、スケジュールのプレビュー。MCP は読むだけのツール）。`write` は作る・変える・消す・実行・やり直し・止める・一時停止・再開・項目のリセット・試しに実行（事前チェックを動かすため）もできます。`read` のキーで書き換えの要求を送ると 403 です
-- データディレクトリの `token` と、`acron ui` のログイン、ソケット（同じマシンの CLI）は、今までどおりすべてできます（`write`）
+- ソケット（同じマシンの CLI と MCP の中継）と、`acron ui` のログインは、すべてできます（`write`）。データディレクトリの `token` はこのマシン専用で、TCP では受け付けません
 - **人のログイン（AWS の ALB）**: ALB の OIDC の認証（Google Workspace など）でログインした人を、ALB が渡す署名つきの身元（`x-amzn-oidc-data` の JWT）で受け付けます。acron は、その署名（ALB の公開鍵。リージョンごとの URL から鍵の ID で取り、覚えておく）、署名した ALB（`server.alb.signer`）、有効期限を確かめ、JWT のメールアドレスを身元にします。ALB を通らずに偽のヘッダーを付けても入れません。ALB の OIDC には `email` のスコープを付けてください
 
   ```yaml
@@ -36,6 +36,7 @@ server:
   ```
 
   - 権限は、`write` の一覧に合えば `write`、合わなければ `read` の一覧に合えば `read`、どちらでもなければ入れません（403）。一覧を変えたら `acron restart`
+  - IdP がメールアドレスを確かめていない（JWT の `email_verified` が false）人は断ります（401）。権限はアドレス（と `*@ドメイン`）で決まるためです
   - `read` の人のダッシュボードには、操作のボタン（今すぐ実行、一時停止、編集、削除、まとめての操作など）を出しません。API でも断ります。ヘッダーに、今の人と権限（「操作できます」「見るだけ」）を出します。ログアウトは ALB 側です
   - ブラウザーからの変更の要求には、ダッシュボードのヘッダー（`X-Acron-Request`）と、`server.url` のオリジンが要ります
   - 人の入り口（ALB の OIDC あり）と、API キーのクライアントの入り口（ALB の認証なし。acron がキーを確かめる）は、ALB のルールやホスト名で分けてください。身元もキーもない要求は断ります
@@ -48,7 +49,6 @@ server:
 | 主体 | つなぎ方 | ロール |
 |---|---|---|
 | このマシンの CLI、`acron mcp serve`（Claude Code などの MCP の中継） | ソケット（データディレクトリの `acron.sock`。daemon と同じ OS のユーザーだけ） | すべて（`write` と、下の「ソケットだけ」の操作） |
-| データディレクトリの `token` | TCP、`Authorization: Bearer` | `write` |
 | `acron ui` でログインしたブラウザー | TCP、Cookie のセッション | `write` |
 | ALB でログインした人 | TCP、ALB の OIDC（`x-amzn-oidc-data`） | `server.users` の `write` か `read`。どちらにもなければ 403 |
 | API キー | TCP、`Authorization: Bearer` | 作ったときの `-role`（`read` か `write`） |

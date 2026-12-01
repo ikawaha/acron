@@ -31,8 +31,8 @@ func TestGuard(t *testing.T) {
 		cookie string
 		want   int
 	}{
-		{"bearer", "GET", "/api/jobs", "127.0.0.1:7319", map[string]string{"Authorization": "Bearer secret"}, "", http.StatusTeapot},
-		{"localhost host", "GET", "/api/jobs", "localhost:7319", map[string]string{"Authorization": "Bearer secret"}, "", http.StatusTeapot},
+		{"the token over TCP", "GET", "/api/jobs", "127.0.0.1:7319", map[string]string{"Authorization": "Bearer secret"}, "", http.StatusUnauthorized},
+		{"localhost host", "GET", "/api/jobs", "localhost:7319", nil, "session", http.StatusTeapot},
 		{"wrong bearer", "GET", "/api/jobs", "127.0.0.1:7319", map[string]string{"Authorization": "Bearer nope"}, "", http.StatusUnauthorized},
 		{"no token", "POST", "/mcp", "127.0.0.1:7319", nil, "", http.StatusUnauthorized},
 		{"other host (DNS rebinding)", "GET", "/api/jobs", "evil.example:7319", map[string]string{"Authorization": "Bearer secret"}, "", http.StatusForbidden},
@@ -154,10 +154,15 @@ func cookieOf(w *httptest.ResponseRecorder, name string) *http.Cookie {
 func TestLogin(t *testing.T) {
 	s, m := newTestServer()
 	h := s.Handler()
-	if w := get(h, "GET", "/login?token=nope", nil, nil); w.Code != http.StatusUnauthorized {
-		t.Errorf("wrong token: status = %d", w.Code)
+	// The token is for the socket: the TCP address does not log in with it.
+	if w := get(h, "GET", "/login?token=secret", nil, nil); w.Code != http.StatusUnauthorized {
+		t.Errorf("the token: status = %d", w.Code)
 	}
-	w := get(h, "GET", "/login?token=secret", nil, nil)
+	code, err := s.codes.issue(time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := get(h, "GET", "/login?code="+code, nil, nil)
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" {
 		t.Errorf("status = %d, location = %q", w.Code, w.Header().Get("Location"))
 	}
@@ -165,7 +170,7 @@ func TestLogin(t *testing.T) {
 	if c == nil || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.MaxAge != int(sessionTTL/time.Second) {
 		t.Fatalf("cookie = %+v", c)
 	}
-	if c.Value == "secret" || len(m.m) != 1 {
+	if c.Value == code || len(m.m) != 1 {
 		t.Errorf("the cookie holds %q; %d sessions", c.Value, len(m.m))
 	}
 	if _, ok := m.m[c.Value]; ok {
@@ -212,7 +217,11 @@ func TestSessionLifetime(t *testing.T) {
 	h := s.Handler()
 	login := func() *http.Cookie {
 		t.Helper()
-		c := cookieOf(get(h, "GET", "/login?token=secret", nil, nil), s.cookie)
+		code, err := s.codes.issue(time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := cookieOf(get(h, "GET", "/login?code="+code, nil, nil), s.cookie)
 		if c == nil {
 			t.Fatal("no cookie")
 		}
@@ -269,16 +278,17 @@ func TestSessionLifetime(t *testing.T) {
 	if w := get(h, "GET", "/api/status", []*http.Cookie{c}, nil); w.Code != http.StatusUnauthorized {
 		t.Errorf("after deleting all: %d", w.Code)
 	}
-	// On the TCP address, with the token (as on Windows), not with a session.
+	// Not on the TCP address: neither with a session, nor with the token,
+	// which is for the socket where there is one.
 	d := login()
 	if w := get(h, "DELETE", "/local/sessions", []*http.Cookie{d}, csrf); w.Code != http.StatusForbidden {
 		t.Errorf("a session deleted the sessions: %d", w.Code)
 	}
-	if w := get(h, "DELETE", "/local/sessions", nil, map[string]string{"Authorization": "Bearer secret"}); w.Code != http.StatusOK {
+	if w := get(h, "DELETE", "/local/sessions", nil, map[string]string{"Authorization": "Bearer secret"}); w.Code != http.StatusUnauthorized {
 		t.Errorf("with the token: %d", w.Code)
 	}
-	if w := get(h, "GET", "/api/status", []*http.Cookie{d}, nil); w.Code != http.StatusUnauthorized {
-		t.Errorf("after deleting all with the token: %d", w.Code)
+	if w := get(h, "GET", "/api/status", []*http.Cookie{d}, nil); w.Code != http.StatusTeapot {
+		t.Errorf("the session after the refused deletion: %d", w.Code)
 	}
 }
 
@@ -458,11 +468,13 @@ func TestSessionCookiePerPort(t *testing.T) {
 	}
 	a := New(nil, "secret", "127.0.0.1:7319", newMemSessions())
 	b := New(nil, "other", "127.0.0.1:7329", newMemSessions())
-	ca := cookieOf(get(a.Handler(), "GET", "/login?token=secret", nil, nil), "acron_session_7319")
+	codeA, _ := a.codes.issue(time.Now())
+	ca := cookieOf(get(a.Handler(), "GET", "/login?code="+codeA, nil, nil), "acron_session_7319")
 	if ca == nil {
 		t.Fatal("no cookie of the daemon on 7319")
 	}
-	r := httptest.NewRequest("GET", "/login?token=other", nil)
+	codeB, _ := b.codes.issue(time.Now())
+	r := httptest.NewRequest("GET", "/login?code="+codeB, nil)
 	r.Host = "127.0.0.1:7329"
 	w := httptest.NewRecorder()
 	b.Handler().ServeHTTP(w, r)

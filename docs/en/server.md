@@ -21,7 +21,7 @@ server:
 
   A client calls REST and MCP (`POST /mcp`) with `Authorization: Bearer <key>`. For Claude Code: `claude mcp add --transport http acron https://acron.example.internal/mcp --header "Authorization: Bearer <key>"`. The DB keeps only the hash of the key.
 - **Roles**: `read` is view only (lists, details, logs, the history of runs, the queue, the timeline, events, groups, the status and the preview of schedules; the MCP tools are the read-only ones). `write` can also create, change, delete, run, rerun, stop, pause, resume, reset items and dry run (it runs the check). A request that changes something with a `read` key gets 403.
-- The `token` in the data directory, the login of `acron ui` and the socket (the CLI on the same machine) can still do everything (`write`).
+- The socket (the CLI and the MCP relay on the same machine) and the login of `acron ui` can do everything (`write`). The `token` in the data directory is for this machine only; TCP does not take it.
 - **Login of people (AWS ALB)**: acron accepts a person who logged in with the OIDC authentication of the ALB (Google Workspace and the like), by the signed identity that the ALB passes (the JWT in `x-amzn-oidc-data`). acron checks the signature (the public key of the ALB, which it gets by key ID from the URL of the region and remembers), the ALB that signed it (`server.alb.signer`) and the expiry, and takes the e-mail address in the JWT as the identity. A fake header that did not come through the ALB does not get in. Add the `email` scope to the OIDC of the ALB.
 
   ```yaml
@@ -36,6 +36,7 @@ server:
   ```
 
   - The permission is `write` if the person matches the `write` list, `read` if not but matches the `read` list, and neither means no entry (403). After you change the lists, run `acron restart`.
+  - A person whose e-mail address the provider did not verify (`email_verified` false in the JWT) is refused (401), as the permissions go by the address (and `*@domain`).
   - The dashboard of a `read` person has no buttons that operate (Run now, Pause, Edit, Delete, operations on many jobs and the like). The API refuses too. The header shows the person and the permission ("can operate", "read only"). Logging out is done on the ALB side.
   - A request from a browser that changes something needs the header of the dashboard (`X-Acron-Request`) and the origin of `server.url`.
   - Separate the entrance for people (with the OIDC of the ALB) from the entrance for clients with API keys (no authentication on the ALB; acron checks the key) with rules or host names of the ALB. A request with neither an identity nor a key is refused.
@@ -48,7 +49,6 @@ server:
 | Who | How it connects | Role |
 |---|---|---|
 | The CLI on this machine, `acron mcp serve` (the MCP relay of Claude Code and other clients) | The socket (`acron.sock` in the data directory; only the OS user of the daemon) | Everything (`write`, and the "socket only" operations below) |
-| `token` in the data directory | TCP, `Authorization: Bearer` | `write` |
 | A browser logged in with `acron ui` | TCP, a cookie session | `write` |
 | A person logged in through the ALB | TCP, the OIDC of the ALB (`x-amzn-oidc-data`) | `write` or `read` from `server.users`; 403 if in neither |
 | An API key | TCP, `Authorization: Bearer` | The `-role` it was made with (`read` or `write`) |

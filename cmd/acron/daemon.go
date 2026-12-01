@@ -286,7 +286,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		}
 		if t := srv.LastTCPMCP(); localsock.Supported && !t.IsZero() {
 			w = append(w, &genjobs.DaemonWarning{Kind: "mcp_over_tcp",
-				Message: fmt.Sprintf("an MCP client sent the token to %s/mcp (last at %s), as a registration of an older acron does; run `acron mcp -add` again, once without CLAUDE_CONFIG_DIR (the default configuration, ~/.claude.json) and once with each CLAUDE_CONFIG_DIR you use", cfg.BaseURL(), t.Format("01-02 15:04"))})
+				Message: fmt.Sprintf("an MCP client sent the token to %s/mcp (last at %s), as a registration of an older acron does, and the address refuses the token; run `acron mcp -add` again, once without CLAUDE_CONFIG_DIR (the default configuration, ~/.claude.json) and once with each CLAUDE_CONFIG_DIR you use", cfg.BaseURL(), t.Format("01-02 15:04"))})
 		}
 		return w
 	}

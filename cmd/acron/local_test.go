@@ -342,7 +342,9 @@ func TestMCPOverTCPWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	res.Body.Close()
-	if res.StatusCode != http.StatusOK {
+	// The TCP address does not take the token (it is for the socket), and
+	// tells of the old registration that sent it.
+	if res.StatusCode != http.StatusUnauthorized {
 		t.Errorf("initialize over TCP: status = %d", res.StatusCode)
 	}
 	if got := warningKinds(t, cfg); !slices.Equal(got, []string{"mcp_over_tcp"}) {
