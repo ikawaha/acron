@@ -88,8 +88,17 @@ func TestAPIKeysAndRoles(t *testing.T) {
 		{"read key calls a tool that reads", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_jobs","arguments":{}}}`, http.StatusTeapot},
 		{"read key runs a job", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusForbidden},
 		{"read key dry runs", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"dry_run_job","arguments":{"name":"x"}}}`, http.StatusForbidden},
-		{"read key sends no JSON", reader, `[{"method":"tools/call"}]`, http.StatusForbidden},
+		{"read key sends a batch", reader, `[{"method":"tools/call"}]`, http.StatusBadRequest},
 		{"write key runs a job", writer, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusTeapot},
+		// Keys that the MCP server reads as they are written, and encoding/json
+		// in any case and the last of two: refused for every role, so that a
+		// tool that changes is not taken for one that reads.
+		{"read key hides the method in Method", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","Method":"tools/list","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusBadRequest},
+		{"read key gives the method twice", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","method":"tools/list","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusBadRequest},
+		{"read key hides the tool in Name", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_job","Name":"list_jobs","arguments":{"name":"x"}}}`, http.StatusBadRequest},
+		{"read key gives the tool twice", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_job","name":"list_jobs","arguments":{"name":"x"}}}`, http.StatusBadRequest},
+		{"write key hides the method in Method", writer, `{"jsonrpc":"2.0","id":1,"method":"tools/call","Method":"tools/list","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusBadRequest},
+		{"read key escapes the name", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run\u005fjob","arguments":{"name":"x"}}}`, http.StatusForbidden},
 	} {
 		if w := mcp(tt.key, tt.body); w.Code != tt.want {
 			t.Errorf("%s: %d, want %d (%s)", tt.name, w.Code, tt.want, w.Body)

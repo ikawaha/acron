@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/ikawaha/acron/internal/store"
+	"goa.design/goa/v3/jsonrpc"
 )
 
 // The kinds of the identities of the requests on the TCP address.
@@ -97,16 +98,91 @@ func needsWrite(r *http.Request) (bool, error) {
 		return false, fmt.Errorf("read the request: %w", err)
 	}
 	r.Body = io.NopCloser(bytes.NewReader(b))
-	var msg struct {
+	m := readMCP(b)
+	if m.ambiguous {
+		return true, nil // refuse rather than guess
+	}
+	return m.method == "tools/call" && !readOnlyTools[m.tool], nil
+}
+
+// mcpMessage is what an MCP request asks: its method, and for tools/call the
+// tool and the name in its arguments (the job or the group).
+type mcpMessage struct {
+	method, tool, target string
+	// ambiguous is a request whose method or tool the parts of the daemon
+	// may read differently, or that is not one message: see readMCP.
+	ambiguous bool
+}
+
+// repeatedKeys reports whether the JSON object b has a key more than once,
+// counting keys that differ only in case as one; false for what is not an
+// object.
+func repeatedKeys(b []byte) bool {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
+		return false
+	}
+	seen := map[string]bool{}
+	for dec.More() {
+		t, err := dec.Token()
+		if err != nil {
+			return true
+		}
+		k := strings.ToLower(t.(string))
+		if seen[k] {
+			return true
+		}
+		seen[k] = true
+		var skip json.RawMessage
+		if err := dec.Decode(&skip); err != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// readMCP reads an MCP request the ways the MCP server does, and tells it
+// ambiguous when they differ. The server reads the envelope with
+// jsonrpc.RawRequest (keys as they are written), the name of the tool
+// both from a map of params (as written) and into a struct (keys in any
+// case, the last of keys given twice): a request with "method" and
+// "Method", or "name" and "Name", would be read as a tool that only reads
+// here and run as another there. A key given twice (in any case) at the top
+// or in params is ambiguous too. No client of MCP writes such keys.
+func readMCP(b []byte) mcpMessage {
+	var env jsonrpc.RawRequest
+	if err := env.UnmarshalJSON(b); err != nil || env.Invalid {
+		return mcpMessage{ambiguous: true} // not one message (a batch, say)
+	}
+	// A key given twice, or in two cases, is read differently by parsers
+	// that take the first, the last or only the exact one.
+	if repeatedKeys(b) || repeatedKeys(env.Params) {
+		return mcpMessage{method: env.Method, ambiguous: true}
+	}
+	var loose struct {
 		Method string `json:"method"`
 		Params struct {
-			Name string `json:"name"`
+			Name      string `json:"name"`
+			Arguments struct {
+				Name string `json:"name"`
+			} `json:"arguments"`
 		} `json:"params"`
 	}
-	if err := json.Unmarshal(b, &msg); err != nil {
-		return true, nil // not one message: refuse rather than guess
+	if json.Unmarshal(b, &loose) != nil || loose.Method != env.Method {
+		return mcpMessage{method: env.Method, ambiguous: true}
 	}
-	return msg.Method == "tools/call" && !readOnlyTools[msg.Params.Name], nil
+	m := mcpMessage{method: env.Method}
+	if env.Method != "tools/call" {
+		return m
+	}
+	var params map[string]json.RawMessage
+	var name string
+	if json.Unmarshal(env.Params, &params) != nil || json.Unmarshal(params["name"], &name) != nil || name != loose.Params.Name {
+		m.ambiguous = true
+		return m
+	}
+	m.tool, m.target = name, loose.Params.Arguments.Name
+	return m
 }
 
 // keyName is the form of the name of an API key.
