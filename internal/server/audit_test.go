@@ -31,6 +31,8 @@ func TestAuditAction(t *testing.T) {
 		{"POST", "/mcp", `{"method":"tools/call","params":{"name":"update_group","arguments":{"name":"g"}}}`, "update_group", "group:g", true},
 		{"POST", "/mcp", `{"method":"tools/call","params":{"name":"list_jobs","arguments":{}}}`, "", "", false},
 		{"POST", "/mcp", `{"method":"tools/list"}`, "", "", false},
+		{"POST", "/mcp", `{"method":"tools/call","Method":"tools/list","params":{"name":"run_job","arguments":{"name":"a"}}}`, "mcp", "unknown", true},
+		{"POST", "/mcp", `{"method":"tools/call","params":{"name":"run_job","Name":"list_jobs","arguments":{"name":"a"}}}`, "mcp", "unknown", true},
 		{"POST", "/local/keys", `{"name":"ci","role":"write"}`, "create_key", "key:ci", true},
 		{"DELETE", "/local/keys/ci", "", "delete_key", "key:ci", true},
 		{"DELETE", "/local/sessions", "", "end_sessions", "sessions", true},

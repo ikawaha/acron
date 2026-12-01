@@ -411,6 +411,12 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 				return
 			}
 		}
+		// An MCP request that the parts of the daemon may read as different
+		// methods or tools is refused, whatever the role (see readMCP).
+		if r.URL.Path == "/mcp" && r.Method == http.MethodPost && readMCP(peekBody(r)).ambiguous {
+			http.Error(w, "bad request: give one JSON-RPC message, with each key once and in lower case", http.StatusBadRequest)
+			return
+		}
 		if id.Role != store.RoleWrite {
 			write, err := needsWrite(r)
 			if err != nil {

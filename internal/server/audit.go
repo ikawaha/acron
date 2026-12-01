@@ -110,26 +110,23 @@ func auditAction(r *http.Request) (action, target string, ok bool) {
 	m := r.Method
 	switch {
 	case p == "mcp":
-		var msg struct {
-			Method string `json:"method"`
-			Params struct {
-				Name      string `json:"name"`
-				Arguments struct {
-					Name string `json:"name"`
-				} `json:"arguments"`
-			} `json:"params"`
+		// Read as the role check reads it (readMCP); an ambiguous request is
+		// refused on TCP, and recorded as one that may change.
+		msg := readMCP(peekBody(r))
+		if msg.ambiguous {
+			return "mcp", "unknown", true
 		}
-		if json.Unmarshal(peekBody(r), &msg) != nil || msg.Method != "tools/call" || readOnlyTools[msg.Params.Name] {
+		if msg.method != "tools/call" || readOnlyTools[msg.tool] {
 			return "", "", false
 		}
 		target := "jobs"
-		if n := msg.Params.Arguments.Name; n != "" {
+		if n := msg.target; n != "" {
 			target = "job:" + n
-			if strings.HasSuffix(msg.Params.Name, "_group") {
+			if strings.HasSuffix(msg.tool, "_group") {
 				target = "group:" + n
 			}
 		}
-		return msg.Params.Name, target, true
+		return msg.tool, target, true
 	case p == "api/schedule/preview" || p == "logout":
 		return "", "", false
 	case p == "api/jobs" && m == http.MethodPost:
