@@ -104,7 +104,10 @@ func (v *albVerifier) verify(ctx context.Context, token string) (string, error) 
 	}
 	var claims struct {
 		Email string `json:"email"`
-		Exp   int64  `json:"exp"`
+		// EmailVerified is a boolean of OIDC; some providers give it as a
+		// string. Absent, the provider does not tell.
+		EmailVerified json.RawMessage `json:"email_verified"`
+		Exp           int64           `json:"exp"`
 	}
 	if err := json.Unmarshal(pb, &claims); err != nil {
 		return "", fmt.Errorf("the claims of the JWT: %w", err)
@@ -120,6 +123,11 @@ func (v *albVerifier) verify(ctx context.Context, token string) (string, error) 
 	}
 	if claims.Email == "" {
 		return "", errors.New("the JWT tells no e-mail address (give the scope email to the OIDC of the load balancer)")
+	}
+	// An address the provider did not verify may be anyone's: the roles go
+	// by the address (and *@domain), so it is refused.
+	if v := strings.Trim(strings.TrimSpace(string(claims.EmailVerified)), `"`); v != "" && v != "true" {
+		return "", fmt.Errorf("the provider did not verify the e-mail address %s (email_verified %s)", claims.Email, claims.EmailVerified)
 	}
 	return strings.ToLower(claims.Email), nil
 }

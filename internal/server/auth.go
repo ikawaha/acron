@@ -58,10 +58,13 @@ type APIKeys interface {
 
 // guardConfig is what guard checks the requests of the TCP address against.
 type guardConfig struct {
-	token   string
-	addr    string
-	session func(http.ResponseWriter, *http.Request) bool
-	keys    APIKeys // nil for none
+	// token is the token of the data directory, and tcpToken whether the
+	// TCP address takes it (see Server.tcpToken).
+	token    string
+	tcpToken bool
+	addr     string
+	session  func(http.ResponseWriter, *http.Request) bool
+	keys     APIKeys // nil for none
 	// The host and the origin of the server mode; empty for none.
 	publicHost, publicOrigin string
 	// alb checks who the people are, and roleOf gives their role ("" for
@@ -70,6 +73,9 @@ type guardConfig struct {
 	roleOf func(email string) string
 	// refused is told of a request that the role of id may not send.
 	refused func(r *http.Request, id Identity)
+	// tokenRefused is told of a request with the token that the TCP
+	// address does not take.
+	tokenRefused func(r *http.Request)
 }
 
 // readOnlyTools are the MCP tools that a role that reads may call: those
