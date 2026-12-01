@@ -59,14 +59,18 @@ func (s *Store) TouchOAuthClient(ctx context.Context, id string, now time.Time) 
 	return err
 }
 
-// PruneOAuthClients forgets the clients not used since before, with their
-// consents (their tokens are older, and expired), and returns how many are
-// left.
-func (s *Store) PruneOAuthClients(ctx context.Context, before time.Time) (int, error) {
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM oauth_consents WHERE client_id IN (SELECT id FROM oauth_clients WHERE last_used_at < ?)`, before.Unix()); err != nil {
+// PruneOAuthClients forgets, with their consents, the clients not used
+// since before, and the clients registered before unusedBefore that no
+// person let in (no consent, and never given a token): anyone may register,
+// so these must not hold the room of the clients people use for long. It
+// returns how many clients are left.
+func (s *Store) PruneOAuthClients(ctx context.Context, before, unusedBefore time.Time) (int, error) {
+	const stale = `last_used_at < ? OR (created_at < ? AND last_used_at = created_at
+		AND NOT EXISTS (SELECT 1 FROM oauth_consents WHERE oauth_consents.client_id = oauth_clients.id))`
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM oauth_consents WHERE client_id IN (SELECT id FROM oauth_clients WHERE `+stale+`)`, before.Unix(), unusedBefore.Unix()); err != nil {
 		return 0, err
 	}
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM oauth_clients WHERE last_used_at < ?`, before.Unix()); err != nil {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM oauth_clients WHERE `+stale, before.Unix(), unusedBefore.Unix()); err != nil {
 		return 0, err
 	}
 	var n int
@@ -111,13 +115,36 @@ type OAuthToken struct {
 	ExpiresAt time.Time
 }
 
-// CreateOAuthTokens saves tokens, and forgets the tokens that expired.
+// CreateOAuthTokens saves the tokens of a new authorization, and forgets
+// the tokens that expired.
 func (s *Store) CreateOAuthTokens(ctx context.Context, now time.Time, ts ...OAuthToken) error {
+	return s.saveOAuthTokens(ctx, now, "", ts)
+}
+
+// RotateOAuthTokens saves the tokens given for the refresh token of parent,
+// which UseOAuthRefreshToken marked used, only if parent is still kept: a
+// reuse or a revocation of its family since then took parent back with the
+// family, and then nothing is saved (ErrOAuthTokenReused), so that the
+// tokens of a refresh under way do not outlive their family.
+func (s *Store) RotateOAuthTokens(ctx context.Context, now time.Time, parent string, ts ...OAuthToken) error {
+	return s.saveOAuthTokens(ctx, now, parent, ts)
+}
+
+func (s *Store) saveOAuthTokens(ctx context.Context, now time.Time, parent string, ts []OAuthToken) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	if parent != "" {
+		var n int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM oauth_tokens WHERE hash = ? AND kind = ? AND used = 1`, parent, OAuthRefresh).Scan(&n); err != nil {
+			return err
+		}
+		if n == 0 {
+			return ErrOAuthTokenReused
+		}
+	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE expires_at <= ?`, now.Unix()); err != nil {
 		return err
 	}
