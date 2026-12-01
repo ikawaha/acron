@@ -829,7 +829,7 @@ function renderLogin() {
   const which = instanceName ? `<b>${esc(instanceName)}</b>${t("、")}${esc(location.host)}` : nonDefaultAddr() ? `<b>${esc(location.host)}</b>` : "";
   $app.innerHTML = `<div class="login">${brand()}
     ${which ? `<p>${t("この daemon（{which}）のダッシュボードを開くには、その daemon のデータディレクトリを ACRON_HOME にして、ターミナルで次のコマンドを実行してください。", { which })}</p>
-    <pre>ACRON_HOME=${t("<データディレクトリ>")} acron ui</pre>
+    <pre>ACRON_HOME=${esc(t("<データディレクトリ>"))} acron ui</pre>
     <p class="muted">${t("既定のデータディレクトリ（~/.acron）の daemon は、acron ui だけで開けます。")}</p>`
     : `<p>${t("ダッシュボードを開くには、ターミナルで次のコマンドを実行してください。")}</p><pre>acron ui</pre>`}</div>`;
   showInstance();
