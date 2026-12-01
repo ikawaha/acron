@@ -99,7 +99,7 @@ func Enabled(endpoint string) bool {
 // Start starts sending to endpoint, the base URL of an OTLP/HTTP receiver
 // (empty for the variables of the environment), as service acron of
 // version. It returns nil, and sends nothing, when not Enabled.
-func Start(ctx context.Context, endpoint, version string, slots Slots) (*Telemetry, error) {
+func Start(ctx context.Context, endpoint, version, instance string, slots Slots) (*Telemetry, error) {
 	if !Enabled(endpoint) {
 		return nil, nil
 	}
@@ -124,7 +124,7 @@ func Start(ctx context.Context, endpoint, version string, slots Slots) (*Telemet
 	if err != nil {
 		return nil, err
 	}
-	res, err := newResource(version)
+	res, err := newResource(version, instance)
 	if err != nil {
 		return nil, err
 	}
@@ -142,9 +142,10 @@ func Start(ctx context.Context, endpoint, version string, slots Slots) (*Telemet
 
 // newResource is the resource of the telemetry of the daemon: the service
 // acron of the version, and the instance that OTEL_RESOURCE_ATTRIBUTES
-// gives as service.instance.id, or else the host name, so that the data of
-// daemons that send to the same place can be told apart.
-func newResource(version string) (*resource.Resource, error) {
+// gives as service.instance.id, or else instance (the name of the daemon in
+// config.yaml), or else the host name, so that the data of daemons that send
+// to the same place can be told apart.
+func newResource(version, instance string) (*resource.Resource, error) {
 	// resource.New, not resource.Default, which reads the environment only
 	// once in the process.
 	base, err := resource.New(context.Background(), resource.WithTelemetrySDK(), resource.WithFromEnv())
@@ -158,6 +159,9 @@ func newResource(version string) (*resource.Resource, error) {
 	}
 	if _, ok := res.Set().Value(semconv.ServiceInstanceIDKey); ok {
 		return res, nil
+	}
+	if instance != "" {
+		return resource.Merge(res, resource.NewSchemaless(semconv.ServiceInstanceID(instance)))
 	}
 	host, err := os.Hostname()
 	if err != nil || host == "" {

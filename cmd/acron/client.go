@@ -1104,6 +1104,7 @@ func loginURL(cfg *config.Config) (string, error) {
 	defer res.Body.Close()
 	var body struct {
 		Code string `json:"code"`
+		URL  string `json:"url"` // the dashboard of the daemon, from a daemon that tells it
 	}
 	if res.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("get a login code: %s", res.Status)
@@ -1111,7 +1112,11 @@ func loginURL(cfg *config.Config) (string, error) {
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil || body.Code == "" {
 		return "", fmt.Errorf("get a login code: %v", err)
 	}
-	return cfg.BaseURL() + "/login?code=" + url.QueryEscape(body.Code), nil
+	base := cfg.BaseURL()
+	if strings.HasPrefix(body.URL, "http://") {
+		base = body.URL
+	}
+	return base + "/login?code=" + url.QueryEscape(body.Code), nil
 }
 
 func oneName(args []string) (string, error) {

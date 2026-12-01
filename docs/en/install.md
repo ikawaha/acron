@@ -26,6 +26,7 @@ On Windows, acron registers a task in Task Scheduler that runs the daemon as you
 The settings of acron as a whole go in `~/.acron/config.yaml`.
 
 ```yaml
+name: staging  # the name of this daemon (optional; tells it apart in the dashboard and the telemetry)
 timezone: Asia/Tokyo
 lang: ja       # the language of the texts the daemon writes (ja / en; if omitted, from the locale)
 history: 100   # how many runs each job keeps with their output (100 if omitted)
@@ -37,6 +38,7 @@ log:
   max_size: 10MiB   # the limit of the output of one run (0 for no limit)
 ```
 
+- `name` is the name of this daemon (up to 64 characters, optional). It tells daemons apart when one machine runs more than one (a daemon for trials, for example): the dashboard shows it after "acron" in the header and in the title of the browser tab (with no name, it shows the address, only when the port is not the default 7319). The page shown before you log in tells the name too, and how to open that daemon (`ACRON_HOME=<data directory> acron ui`). It is also the default instance of the telemetry (`service.instance.id`; see [Telemetry](telemetry.md)). Run `acron restart` after you change it.
 - A schedule without `timezone` runs in this time zone. The API, the CLI and the dashboard show times in this time zone too (not in the time zone of the machine of the CLI or the browser).
 - `lang` is the language of the texts the daemon writes (the schedule in words, why a run waits, the texts of events and notifications). It is `ja` or `en`, and `ACRON_LANG` wins if it is set. A service of the OS (launchd and the like) often gets no locale, and then the language is English, so write `lang: ja` here to have Japanese. Run `acron restart` after you change it.
 - The dashboard shows this `lang` by default too (`lang` of `/api/status`). The button "English / 日本語" in the header switches it, and the browser keeps your choice. The texts the daemon writes (the schedule in words, why a run waits, events) and the descriptions of jobs stay in `lang`, not in the language of the dashboard. The CLI is in English.

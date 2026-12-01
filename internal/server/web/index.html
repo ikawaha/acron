@@ -25,6 +25,9 @@
   header { display: flex; align-items: baseline; gap: 16px; padding: 20px 24px 8px; flex-wrap: wrap; }
   h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
   h1 { display: flex; align-items: center; gap: 6px; }
+  h1 .instance { font-size: 12px; font-weight: 600; letter-spacing: 0; margin-left: 4px; padding: 2px 8px; border-radius: 999px;
+    background: color-mix(in srgb, var(--run) 14%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, var(--run) 40%, transparent);
+    max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* The rabbit runs higher than the line of the name: it may go out of the header a little. */
   h1 .logo { margin: -10px 0 -6px; }
   .c-head h1 .logo { width: 32px; height: 30px; margin: -8px 0 -4px; }

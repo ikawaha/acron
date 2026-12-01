@@ -158,6 +158,10 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err != nil {
 		return fmt.Errorf("lang: %w", err)
 	}
+	name, err := cfg.Name()
+	if err != nil {
+		return fmt.Errorf("name: %w", err)
+	}
 	notifier := &notify.Notifier{Store: st, Log: logger, Repeat: nset.Repeat, Lang: lang, Missed: nset.Missed}
 	if nset.OS {
 		notifier.Show = notify.ShowOS
@@ -220,7 +224,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	// The gauges read the scheduler, which is made below, from the reader of
 	// the metrics.
 	var schedRef atomic.Pointer[scheduler.Scheduler]
-	tel, err := telemetry.Start(ctx, endpoint, version(), func(ctx context.Context) (map[string]int, map[string]int, int, error) {
+	tel, err := telemetry.Start(ctx, endpoint, version(), name, func(ctx context.Context) (map[string]int, map[string]int, int, error) {
 		groups, err := st.ListGroups(ctx)
 		if err != nil {
 			return nil, nil, 0, err
@@ -303,6 +307,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		logger.Info("server mode: the daemon takes the requests of a proxy that ends TLS", "url", public.URL.String(), "addr", cfg.Addr)
 	}
 	srv.SetHealth(svc.Health)
+	srv.SetName(name)
 	srv.SetShutdown(stop) // over the socket only: acron stop on Windows
 	httpSrv := newHTTPServer(srv.Handler())
 	servers := []*http.Server{httpSrv}

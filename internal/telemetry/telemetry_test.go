@@ -145,7 +145,7 @@ func TestStart(t *testing.T) {
 		mu.Unlock()
 	}))
 	defer srv.Close()
-	tel, err := Start(context.Background(), srv.URL, "test", nil)
+	tel, err := Start(context.Background(), srv.URL, "test", "", nil)
 	if err != nil || tel == nil {
 		t.Fatalf("Start = %v, %v", tel, err)
 	}

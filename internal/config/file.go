@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -21,6 +23,7 @@ func (c *Config) FilePath() string { return filepath.Join(c.Home, "config.yaml")
 
 // file is what config.yaml holds.
 type file struct {
+	Name        string        `yaml:"name"`
 	Timezone    string        `yaml:"timezone"`
 	Lang        string        `yaml:"lang"`
 	History     int           `yaml:"history"`
@@ -295,6 +298,24 @@ func (c *Config) Lang() (string, error) {
 	default:
 		return localeLang(), fmt.Errorf("%s: lang %q: give ja or en", c.FilePath(), f.Lang)
 	}
+}
+
+// MaxName is the longest name of a daemon, in characters.
+const MaxName = 64
+
+// Name reads the name of the daemon from config.yaml (name), which the
+// dashboard shows and the telemetry gives as its instance, so that two
+// daemons on one machine are told apart; empty for none.
+func (c *Config) Name() (string, error) {
+	f, err := c.read()
+	if err != nil {
+		return "", err
+	}
+	n := strings.TrimSpace(f.Name)
+	if utf8.RuneCountInString(n) > MaxName || strings.IndexFunc(n, unicode.IsControl) >= 0 || !utf8.ValidString(n) {
+		return "", fmt.Errorf("%s: name %q: give a name of up to %d characters, without control characters", c.FilePath(), f.Name, MaxName)
+	}
+	return n, nil
 }
 
 // read reads config.yaml; an empty file when there is none.

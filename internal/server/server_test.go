@@ -415,6 +415,33 @@ func TestHealthz(t *testing.T) {
 	}
 }
 
+// The name of the daemon is told without the token, on TCP and on the
+// socket, for the dashboard to show which daemon it is before it logs in;
+// the login code tells the URL of the dashboard, for acron ui with only the
+// data directory.
+func TestInstance(t *testing.T) {
+	s, _ := newTestServer()
+	s.SetName("staging")
+	for _, h := range []struct {
+		name string
+		h    http.Handler
+	}{{"tcp", s.Handler()}, {"socket", s.LocalHandler()}} {
+		w := get(h.h, "GET", "/instance", nil, nil)
+		var body map[string]string
+		if err := json.Unmarshal(w.Body.Bytes(), &body); w.Code != http.StatusOK || err != nil || body["name"] != "staging" || len(body) != 1 {
+			t.Errorf("%s: /instance = %d %q", h.name, w.Code, w.Body.String())
+		}
+	}
+	w := httptest.NewRecorder()
+	s.LocalHandler().ServeHTTP(w, httptest.NewRequest("POST", "/local/login-code", nil))
+	var code struct {
+		URL string `json:"url"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &code); err != nil || code.URL != "http://127.0.0.1:7319" {
+		t.Errorf("login code: url %q, %v", code.URL, err)
+	}
+}
+
 // Two daemons on one machine have their sessions under cookies of their own
 // ports, so that a browser logged in to both keeps both: it sends the cookies
 // of a host to all its ports, and a login to one replaced the other's.
