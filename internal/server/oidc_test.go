@@ -313,3 +313,33 @@ func TestOIDCOff(t *testing.T) {
 		t.Errorf("begin: %d", w.Code)
 	}
 }
+
+// With any account (no hosted_domain), a person of server.users logs in
+// with an account outside of Workspace (no hd); one not in it does not.
+func TestOIDCAnyAccount(t *testing.T) {
+	f := newFakeIdP(t)
+	s, roles := newOIDCServer(t, f)
+	s.SetOIDC(f.srv.URL, "acron-client", "secret", "", "https://acron.example.internal")
+	roles.Store("carol@gmail.com", "write")
+	h := s.Handler()
+	login := func(email string) *httptest.ResponseRecorder {
+		t.Helper()
+		q, state := beginLogin(t, h)
+		if q.Has("hd") {
+			t.Errorf("hd asked without a domain: %q", q.Get("hd"))
+		}
+		code := "code-" + q.Get("state")[:8]
+		f.mu.Lock()
+		f.codes[code] = fakeCode{challenge: q.Get("code_challenge"), claims: map[string]any{"iss": f.srv.URL, "aud": "acron-client", "sub": email,
+			"exp": time.Now().Add(time.Hour).Unix(), "iat": time.Now().Unix(), "nonce": q.Get("nonce"), "email": email, "email_verified": true}}
+		f.mu.Unlock()
+		return oidcGet(h, "/login/oidc/callback?state="+q.Get("state")+"&code="+code, state)
+	}
+	w := login("carol@gmail.com")
+	if w.Code != http.StatusOK || cookieOf(w, s.cookie) == nil {
+		t.Errorf("carol: %d %s", w.Code, w.Body)
+	}
+	if w := login("mallory@gmail.com"); w.Code != http.StatusForbidden || cookieOf(w, s.cookie) != nil {
+		t.Errorf("one not in server.users: %d", w.Code)
+	}
+}

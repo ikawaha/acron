@@ -53,6 +53,7 @@ type serverFile struct {
 		ClientID         string `yaml:"client_id"`
 		ClientSecretFile string `yaml:"client_secret_file"`
 		HostedDomain     string `yaml:"hosted_domain"`
+		AnyAccount       bool   `yaml:"any_account"`
 	} `yaml:"oidc"`
 }
 
@@ -83,7 +84,8 @@ type OIDC struct {
 	ClientID     string
 	ClientSecret string // from client_secret_file or ACRON_OIDC_CLIENT_SECRET
 	// HostedDomain is the domain of Google Workspace the people are of: the
-	// hd claim of the ID token must be it.
+	// hd claim of the ID token must be it. Empty with any_account: any
+	// account of the provider, each person of server.users by address.
 	HostedDomain string
 }
 
@@ -154,11 +156,22 @@ func (c *Config) Server() (Server, error) {
 		}
 	}
 	if o := f.Server.OIDC; o != nil {
-		oidc, err := c.oidc(o.Issuer, o.ClientID, o.ClientSecretFile, o.HostedDomain)
+		oidc, err := c.oidc(o.Issuer, o.ClientID, o.ClientSecretFile, o.HostedDomain, o.AnyAccount)
 		if err != nil {
 			return Server{}, err
 		}
 		out.OIDC = oidc
+		// Any account of the provider: anyone may make one with an address
+		// of a domain (one who left keeps theirs), so a domain lets no one in.
+		if oidc.HostedDomain == "" {
+			for key, list := range map[string][]string{"users.write": out.Writers, "users.read": out.Readers, "mcp.write": out.MCPWriters} {
+				for _, v := range list {
+					if strings.HasPrefix(v, "*@") {
+						return Server{}, fmt.Errorf("%s: server.%s %q: with server.oidc.any_account, give each person by address, not *@domain (anyone may make an account of the provider with an address of the domain); or give hosted_domain to take the people of a domain of Google Workspace", c.FilePath(), key, v)
+					}
+				}
+			}
+		}
 	}
 	if (len(out.Writers) > 0 || len(out.Readers) > 0) && out.ALB == nil && out.OIDC == nil {
 		return Server{}, fmt.Errorf("%s: server.users needs server.alb or server.oidc, which tell who the people are", c.FilePath())
@@ -169,7 +182,7 @@ func (c *Config) Server() (Server, error) {
 // oidc checks server.oidc and reads the secret of the client: from the file
 // client_secret_file (which only the user may read, as the token), or else
 // from ACRON_OIDC_CLIENT_SECRET.
-func (c *Config) oidc(issuer, clientID, secretFile, domain string) (*OIDC, error) {
+func (c *Config) oidc(issuer, clientID, secretFile, domain string, anyAccount bool) (*OIDC, error) {
 	issuer, clientID, domain = strings.TrimSpace(issuer), strings.TrimSpace(clientID), strings.ToLower(strings.TrimSpace(domain))
 	if u, err := url.Parse(issuer); err != nil || u.Scheme != "https" || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
 		return nil, fmt.Errorf("%s: server.oidc.issuer %q: give the https URL of the provider, such as https://accounts.google.com", c.FilePath(), issuer)
@@ -177,7 +190,14 @@ func (c *Config) oidc(issuer, clientID, secretFile, domain string) (*OIDC, error
 	if clientID == "" {
 		return nil, fmt.Errorf("%s: server.oidc.client_id: give the ID of the client of acron at the provider", c.FilePath())
 	}
-	if domain == "" || strings.ContainsAny(domain, "@*/ ") || !strings.Contains(domain, ".") {
+	// Who may log in is said, never left out: the people of a domain of
+	// Google Workspace (hosted_domain), or any account (any_account: true).
+	switch {
+	case domain != "" && anyAccount:
+		return nil, fmt.Errorf("%s: server.oidc: give hosted_domain or any_account, not both", c.FilePath())
+	case domain == "" && !anyAccount:
+		return nil, fmt.Errorf("%s: server.oidc: give hosted_domain (the people of a domain of Google Workspace, such as example.com), or any_account: true (any account of the provider, each person in server.users by address)", c.FilePath())
+	case domain != "" && (strings.ContainsAny(domain, "@*/ ") || !strings.Contains(domain, ".")):
 		return nil, fmt.Errorf("%s: server.oidc.hosted_domain %q: give the domain of Google Workspace the people are of, such as example.com", c.FilePath(), domain)
 	}
 	secret := os.Getenv("ACRON_OIDC_CLIENT_SECRET")

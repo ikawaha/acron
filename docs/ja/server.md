@@ -49,14 +49,17 @@ server:
       issuer: https://accounts.google.com
       client_id: 1234-abc.apps.googleusercontent.com
       client_secret_file: google-secret   # データディレクトリからの相対か絶対パス。ACRON_OIDC_CLIENT_SECRET でも可
-      hosted_domain: example.com          # この Google Workspace のドメインの人だけ（必須）
+      hosted_domain: example.com          # この Google Workspace のドメインの人だけ（any_account とどちらかが必須）
     users:
       write: [alice@example.com]
       read: ["*@example.com"]
   ```
 
+  - だれがログインできるかは、どちらかを必ず書いて選びます（どちらもない、両方ある設定では起動しません）
+    - `hosted_domain: example.com`: その Google Workspace のドメインの人だけ（ID トークンの `hd` を確かめる）。`server.users` に `*@example.com` も書けます
+    - `any_account: true`: Workspace に限らず、IdP のどのアカウントでも（個人の Gmail、Google 以外の IdP など）。入れるのは `server.users` に 1 人ずつ書いた人だけで、`*@ドメイン` は書けません（だれでもそのドメインのアドレスで Google アカウントを作れ、辞めた人のアカウントも残るため）
   - Google Cloud Console で OAuth のクライアント（ウェブアプリケーション）を作り、承認済みのリダイレクト URI に `https://<server.url のホスト>/login/oidc/callback` を書きます。同意画面のユーザーの種類を「内部」にすると、そのドメインの人だけがログインできます
-  - ログインしていないダッシュボードに「Google でログイン」のボタンが出ます。acron は state（このブラウザーに結び付けた Cookie）、nonce、PKCE（S256）で IdP へ送り、戻ってきたコードを ID トークンに換えて、署名、発行元、宛先、期限、nonce、`email_verified` が true であること、`hd` が `hosted_domain` であることを確かめます
+  - ログインしていないダッシュボードに「Google でログイン」のボタンが出ます。acron は state（このブラウザーに結び付けた Cookie）、nonce、PKCE（S256）で IdP へ送り、戻ってきたコードを ID トークンに換えて、署名、発行元、宛先、期限、nonce、`email_verified` が true であること、`hosted_domain` のときは `hd` がそのドメインであることを確かめます
   - 権限は ALB の人と同じく `server.users` で決まり、要求のたびに一覧と照らします（一覧から外した人は、ログイン中でも次の要求から 403）。セッションは `acron ui` のログインと同じく 30 日（使うたびに延長）。ヘッダーの「ログアウト」で、そのブラウザーのセッションを終えます（IdP からはログアウトしません）
   - IdP の情報は最初のログインのときに読みます。読めなければ、そのログインは 502 になり、daemon はそのまま動きます
   - `server.alb` と一緒に書けます。ALB の身元（`x-amzn-oidc-data`）があればそれで、なければ acron のセッションで決めます

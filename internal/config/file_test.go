@@ -311,16 +311,34 @@ func TestServerOIDC(t *testing.T) {
 	}
 	t.Setenv("ACRON_OIDC_CLIENT_SECRET", "")
 	for name, bad := range map[string]string{
-		"no secret":          "    issuer: https://accounts.google.com\n    client_id: abc\n    hosted_domain: example.com\n",
-		"no secret file":     "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: nope\n    hosted_domain: example.com\n",
-		"an http issuer":     "    issuer: http://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n    hosted_domain: example.com\n",
-		"no client":          "    issuer: https://accounts.google.com\n    client_secret_file: google-secret\n    hosted_domain: example.com\n",
-		"no domain":          "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n",
-		"a domain with an @": "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n    hosted_domain: a@example.com\n",
+		"no secret":                "    issuer: https://accounts.google.com\n    client_id: abc\n    hosted_domain: example.com\n",
+		"no secret file":           "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: nope\n    hosted_domain: example.com\n",
+		"an http issuer":           "    issuer: http://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n    hosted_domain: example.com\n",
+		"no client":                "    issuer: https://accounts.google.com\n    client_secret_file: google-secret\n    hosted_domain: example.com\n",
+		"no domain":                "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n",
+		"a domain with an @":       "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n    hosted_domain: a@example.com\n",
+		"a domain and any account": "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n    hosted_domain: example.com\n    any_account: true\n",
 	} {
 		write(base + bad)
 		if _, err := c.Server(); err == nil {
 			t.Errorf("%s: taken", name)
+		}
+	}
+
+	// Any account: no domain, and each person by address.
+	const anyOIDC = "  oidc:\n    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n    any_account: true\n"
+	write("server:\n  url: https://acron.example.internal\n  users: {write: [alice@gmail.com], read: [bob@example.com]}\n  mcp: {write: [alice@gmail.com]}\n" + anyOIDC)
+	if s, err := c.Server(); err != nil || s.OIDC == nil || s.OIDC.HostedDomain != "" || s.RoleOf("alice@gmail.com") != "write" {
+		t.Errorf("any account: %+v, %v", s.OIDC, err)
+	}
+	for name, users := range map[string]string{
+		"a domain of readers":        "  users: {read: [\"*@example.com\"]}\n",
+		"a domain of writers":        "  users: {write: [\"*@gmail.com\"]}\n",
+		"a domain of writers of MCP": "  users: {write: [alice@gmail.com]}\n  mcp: {write: [\"*@gmail.com\"]}\n",
+	} {
+		write("server:\n  url: https://acron.example.internal\n" + users + anyOIDC)
+		if _, err := c.Server(); err == nil || !strings.Contains(err.Error(), "any_account") {
+			t.Errorf("%s with any account: %v", name, err)
 		}
 	}
 }
