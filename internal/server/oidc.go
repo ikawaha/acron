@@ -61,7 +61,10 @@ type oidcLogin struct {
 // browser that began it.
 type pendingLogin struct {
 	state, nonce, verifier string
-	exp                    time.Time
+	// next is where the browser goes after the login: an authorization
+	// request of an MCP client, or the dashboard ("").
+	next string
+	exp  time.Time
 }
 
 // SetOIDC makes the dashboard log the people in with the OpenID Connect
@@ -121,7 +124,7 @@ func (o *oidcLogin) config(ctx context.Context) (*oidc.Provider, *oauth2.Config,
 
 // seal is the value of the cookie of a login: its fields and their HMAC.
 func (o *oidcLogin) seal(l pendingLogin) string {
-	body := base64.RawURLEncoding.EncodeToString([]byte(l.state + "." + l.nonce + "." + l.verifier + "." + strconv.FormatInt(l.exp.Unix(), 10)))
+	body := base64.RawURLEncoding.EncodeToString([]byte(l.state + "\n" + l.nonce + "\n" + l.verifier + "\n" + l.next + "\n" + strconv.FormatInt(l.exp.Unix(), 10)))
 	m := hmac.New(sha256.New, o.key)
 	m.Write([]byte(body))
 	return body + "." + base64.RawURLEncoding.EncodeToString(m.Sum(nil))
@@ -143,15 +146,15 @@ func (o *oidcLogin) open(v string) (pendingLogin, bool) {
 	if err != nil {
 		return pendingLogin{}, false
 	}
-	f := strings.Split(string(raw), ".")
-	if len(f) != 4 {
+	f := strings.Split(string(raw), "\n")
+	if len(f) != 5 {
 		return pendingLogin{}, false
 	}
-	exp, err := strconv.ParseInt(f[3], 10, 64)
+	exp, err := strconv.ParseInt(f[4], 10, 64)
 	if err != nil || o.now().Unix() >= exp {
 		return pendingLogin{}, false
 	}
-	return pendingLogin{state: f[0], nonce: f[1], verifier: f[2], exp: time.Unix(exp, 0)}, true
+	return pendingLogin{state: f[0], nonce: f[1], verifier: f[2], next: f[3], exp: time.Unix(exp, 0)}, true
 }
 
 func randomHex(n int) (string, error) {
@@ -165,6 +168,16 @@ func randomHex(n int) (string, error) {
 // stateCookie is the cookie that binds a login to the browser that began
 // it: SameSite=Lax, as the provider sends the browser back from its site.
 func (s *Server) stateCookie() string { return s.cookie + "_oidc" }
+
+// loginNext is where a login goes on to: only an authorization request of
+// this site (an MCP client asked, and the person logs in first), else the
+// dashboard, so that the login is no open redirect.
+func loginNext(v string) string {
+	if strings.HasPrefix(v, "/oauth/authorize?") && len(v) <= 4096 && !strings.ContainsAny(v, "\r\n\\") {
+		return v
+	}
+	return ""
+}
 
 // oidcStart sends the browser to the provider (GET /login/oidc).
 func (s *Server) oidcStart(w http.ResponseWriter, r *http.Request) {
@@ -186,7 +199,7 @@ func (s *Server) oidcStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	verifier := oauth2.GenerateVerifier()
-	l := pendingLogin{state: state, nonce: nonce, verifier: verifier, exp: o.now().Add(oidcLoginTTL)}
+	l := pendingLogin{state: state, nonce: nonce, verifier: verifier, next: loginNext(r.URL.Query().Get("next")), exp: o.now().Add(oidcLoginTTL)}
 	http.SetCookie(w, &http.Cookie{Name: s.stateCookie(), Value: o.seal(l), Path: oidcCallbackPath, MaxAge: int(oidcLoginTTL / time.Second),
 		HttpOnly: true, Secure: s.secure, SameSite: http.SameSiteLaxMode})
 	http.Redirect(w, r, conf.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier),
@@ -303,5 +316,10 @@ func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	// navigation. A page of this site moves on, and its request carries it.
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>acron</title><p>%s <a href="/">acron</a></p>`, html.EscapeString("logged in as "+email+":"))
+	next := loginNext(l.next)
+	if next == "" {
+		next = "/"
+	}
+	fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=%s"><title>acron</title><p>%s <a href="%s">acron</a></p>`,
+		html.EscapeString(next), html.EscapeString("logged in as "+email+":"), html.EscapeString(next))
 }

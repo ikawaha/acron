@@ -60,6 +60,25 @@ server:
   - 権限は ALB の人と同じく `server.users` で決まり、要求のたびに一覧と照らします（一覧から外した人は、ログイン中でも次の要求から 403）。セッションは `acron ui` のログインと同じく 30 日（使うたびに延長）。ヘッダーの「ログアウト」で、そのブラウザーのセッションを終えます（IdP からはログアウトしません）
   - IdP の情報は最初のログインのときに読みます。読めなければ、そのログインは 502 になり、daemon はそのまま動きます
   - `server.alb` と一緒に書けます。ALB の身元（`x-amzn-oidc-data`）があればそれで、なければ acron のセッションで決めます
+- **手元の Claude Code からサーバーの MCP を使う（OAuth）**: `server.oidc` を書くと、acron は自分の MCP の認可サーバーになります（MCP の仕様の OAuth 2.1）。手元の Claude Code に次のように登録すると、最初に使うときにブラウザーが開き、IdP（Google など）でログインして同意すると、その人の権限で MCP を使えます。API キーは要りません
+
+  ```sh
+  claude mcp add --transport http acron https://acron.example.internal/mcp
+  ```
+
+  ```yaml
+  server:
+    mcp:
+      write: [alice@example.com]   # MCP 経由でも書き換えられる人（ほかの人は MCP では見るだけ）
+  ```
+
+  - MCP 経由の権限は、その人の権限（`server.users`）、トークンのスコープ（`acron:read`、`acron:write`）、`server.mcp` のいちばん小さいものです。`server.mcp` を書かなければ、MCP 経由はだれでも見るだけです（Claude が読んだ外部の文に紛れた指示で書き換える道具を呼ぶのを防ぐため）
+  - Claude Code は最初 `acron:read` を求めます。書き換えられる人が書き換える道具を呼ぶと、acron は 403 `insufficient_scope` を返し、Claude Code が「`/mcp` で入り直す」と案内します。入り直すと、同意の画面で書き換えの許可を聞きます
+  - 同意は、人とクライアントごとに覚え、次からは聞きません（書き換えを初めて許すときは聞きます）
+  - クライアントの登録（動的な登録）は、戻り先がループバック（`localhost`、`127.0.0.1`、`[::1]`）の http のものだけを受け付けます。コードはその人のマシンのプログラムにだけ届きます。登録は 1 分に 20 まで、30 日使われないクライアントは消します
+  - トークン: 認可コードは 60 秒で 1 度だけ（PKCE の S256 が必須）、アクセストークンは 1 時間で `/mcp` にだけ使えます。リフレッシュトークンは 30 日で、使うたびに入れ替わります（使い終えたものが再び来たら、その系列のトークンをすべて取り消します）。`claude mcp logout` で取り消し（RFC 7009）。acron はトークンのハッシュだけを保存します
+  - `server.users` から外した人は、次の要求から 403 で、トークンの更新もできません
+  - 入り口: `/.well-known/oauth-protected-resource/mcp`（RFC 9728）、`/.well-known/oauth-authorization-server`（RFC 8414）、`/oauth/register`、`/oauth/authorize`、`/oauth/consent`、`/oauth/token`、`/oauth/revoke`。`/mcp` の 401 は `WWW-Authenticate` で認可サーバーの場所を知らせます
 - **操作の記録（監査）**: 書き換えと実行の操作を、誰が（ALB の人のメールアドレス、API キーの名前、トークン、`acron ui` のログイン、このマシンの CLI）、何を（`run_job`、`pause_job`、`create_key` などの名前）、どれに（`job:<name>`、`group:<name>`、`key:<name>`）、いつ、どう終わったか（HTTP の状態。権限がなく断られた 403 も）で記録します。見るだけの操作は記録しません。直近 10000 件を残し、`acron audit [-job name | -group name] [-n 50]`、ジョブの詳細の「操作の記録」（直近 10 件）、`GET /audit?target=job:<name>&limit=50` で見られます。デーモンのログ（と OTel のログ）にも `audit` の行で書きます。server モードでなくても記録します
 
 ## 権限と出来ること
@@ -73,6 +92,7 @@ server:
 | ALB でログインした人 | TCP、ALB の OIDC（`x-amzn-oidc-data`） | `server.users` の `write` か `read`。どちらにもなければ 403 |
 | Google などでログインした人（`server.oidc`） | TCP、acron のセッションの Cookie | `server.users` の `write` か `read`（要求のたびに照らす）。どちらにもなければ 403 |
 | API キー | TCP、`Authorization: Bearer` | 作ったときの `-role`（`read` か `write`） |
+| MCP のクライアント（Claude Code など）を通した人 | TCP の `/mcp`、acron の OAuth のアクセストークン | `server.users`、トークンのスコープ、`server.mcp` のいちばん小さいもの |
 | 身元のない要求 | TCP | 下の「だれでも」だけ |
 
 ### 出来ること

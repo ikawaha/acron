@@ -24,6 +24,7 @@ const (
 	KindKey     = "key"     // an API key
 	KindSession = "session" // a login of the dashboard (acron ui)
 	KindUser    = "user"    // a person the load balancer logged in (server mode)
+	KindOAuth   = "oauth"   // a person, through an MCP client with an OAuth token of acron
 )
 
 // Identity is who sent a request on the TCP address, and its role
@@ -81,6 +82,11 @@ type guardConfig struct {
 	// tokenRefused is told of a request with the token that the TCP
 	// address does not take.
 	tokenRefused func(r *http.Request)
+	// oauthIdentity is who an access token of acron is of (limited: a person
+	// who could change with a wider scope); nil when acron is no
+	// authorization server. challenge is the WWW-Authenticate of /mcp.
+	oauthIdentity func(ctx context.Context, token string) (Identity, bool, error)
+	challenge     func(errCode, scope string) string
 }
 
 // readOnlyTools are the MCP tools that a role that reads may call: those

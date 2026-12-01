@@ -45,6 +45,9 @@ type serverFile struct {
 		Write []string `yaml:"write"`
 		Read  []string `yaml:"read"`
 	} `yaml:"users"`
+	MCP struct {
+		Write []string `yaml:"write"`
+	} `yaml:"mcp"`
 	OIDC *struct {
 		Issuer           string `yaml:"issuer"`
 		ClientID         string `yaml:"client_id"`
@@ -68,6 +71,9 @@ type Server struct {
 	// Writers and Readers are the people (e-mail addresses, or *@domain)
 	// who may change and run, or only see.
 	Writers, Readers []string
+	// MCPWriters are the people who may change and run over MCP too (with
+	// an OAuth token of acron); the others only see over MCP.
+	MCPWriters []string
 }
 
 // OIDC is a provider of OpenID Connect that acron sends the people to log
@@ -137,12 +143,12 @@ func (c *Config) Server() (Server, error) {
 		key  string
 		in   []string
 		dest *[]string
-	}{{"write", f.Server.Users.Write, &out.Writers}, {"read", f.Server.Users.Read, &out.Readers}} {
+	}{{"users.write", f.Server.Users.Write, &out.Writers}, {"users.read", f.Server.Users.Read, &out.Readers}, {"mcp.write", f.Server.MCP.Write, &out.MCPWriters}} {
 		for _, v := range l.in {
 			v = strings.ToLower(strings.TrimSpace(v))
 			local, domain, ok := strings.Cut(v, "@")
 			if !ok || local == "" || domain == "" || strings.ContainsAny(domain, "@*") || (strings.Contains(local, "*") && local != "*") {
-				return Server{}, fmt.Errorf("%s: server.users.%s %q: give an e-mail address, or *@domain for all of the domain", c.FilePath(), l.key, v)
+				return Server{}, fmt.Errorf("%s: server.%s %q: give an e-mail address, or *@domain for all of the domain", c.FilePath(), l.key, v)
 			}
 			*l.dest = append(*l.dest, v)
 		}
@@ -194,26 +200,38 @@ func (c *Config) oidc(issuer, clientID, secretFile, domain string) (*OIDC, error
 // RoleOf is the role of the person of the e-mail address email: write when
 // Writers has it, else read when Readers has it, else none ("").
 func (s Server) RoleOf(email string) string {
-	email = strings.ToLower(strings.TrimSpace(email))
-	_, domain, ok := strings.Cut(email, "@")
-	if !ok || domain == "" {
-		return ""
-	}
-	match := func(list []string) bool {
-		for _, v := range list {
-			if v == email || v == "*@"+domain {
-				return true
-			}
-		}
-		return false
-	}
 	switch {
-	case match(s.Writers):
+	case matchEmail(s.Writers, email):
 		return "write"
-	case match(s.Readers):
+	case matchEmail(s.Readers, email):
 		return "read"
 	}
 	return ""
+}
+
+// MCPRoleOf is the most a person may do over MCP (server.mcp): write when
+// MCPWriters has them, else read. The role over MCP is the least of it and
+// RoleOf.
+func (s Server) MCPRoleOf(email string) string {
+	if matchEmail(s.MCPWriters, email) {
+		return "write"
+	}
+	return "read"
+}
+
+// matchEmail reports whether list (e-mail addresses, *@domain) has email.
+func matchEmail(list []string, email string) bool {
+	email = strings.ToLower(strings.TrimSpace(email))
+	_, domain, ok := strings.Cut(email, "@")
+	if !ok || domain == "" {
+		return false
+	}
+	for _, v := range list {
+		if v == email || v == "*@"+domain {
+			return true
+		}
+	}
+	return false
 }
 
 type telemetryFile struct {

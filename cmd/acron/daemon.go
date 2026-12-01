@@ -304,6 +304,9 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		}
 		if o := public.OIDC; o != nil {
 			srv.SetOIDC(o.Issuer, o.ClientID, o.ClientSecret, o.HostedDomain, public.Origin())
+			// The people of the provider use the MCP too, through clients
+			// such as Claude Code, with OAuth tokens of acron.
+			srv.SetOAuth(st, public.MCPRoleOf)
 		}
 		if (public.ALB != nil || public.OIDC != nil) && len(public.Writers)+len(public.Readers) == 0 {
 			logger.Warn("server.alb or server.oidc is set but server.users is empty: nobody who logs in may use acron")

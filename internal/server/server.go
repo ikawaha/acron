@@ -117,6 +117,9 @@ type Server struct {
 	// oidc logs the people in with an OpenID Connect provider; nil for
 	// none. See SetOIDC.
 	oidc *oidcLogin
+	// oauth is the authorization server of the MCP; nil for none. See
+	// SetOAuth.
+	oauth *oauthServer
 	// health tells whether the daemon works, for GET /healthz; see SetHealth.
 	health func(context.Context) error
 	// shutdown stops the daemon, for POST /local/shutdown; see SetShutdown.
@@ -231,6 +234,7 @@ func (s *Server) Handler() http.Handler {
 	root.HandleFunc("GET "+oidcCallbackPath, s.oidcCallback)
 	root.HandleFunc("GET /healthz", s.healthz)
 	root.HandleFunc("GET /instance", s.instance)
+	s.handleOAuth(root)
 	root.HandleFunc("POST /logout", s.logout)
 	root.HandleFunc("DELETE /local/sessions", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" { // guard checked the token
@@ -253,7 +257,7 @@ func (s *Server) Handler() http.Handler {
 		}{id.Kind, id.Name, id.Role, id.Session})
 	})
 	s.handleAudit(root)
-	return guard(limitBody(s.audited(root, false)), guardConfig{token: s.token, tcpToken: s.tcpToken(), addr: s.addr,
+	g := guardConfig{token: s.token, tcpToken: s.tcpToken(), addr: s.addr,
 		// The token of the data directory over TCP to /mcp is what a
 		// registration of an older acron sends: tell of it (mcp_over_tcp).
 		tokenRefused: func(r *http.Request) {
@@ -266,7 +270,11 @@ func (s *Server) Handler() http.Handler {
 			if action, target, ok := auditAction(r); ok {
 				s.record(r.Context(), id, action, target, http.StatusForbidden)
 			}
-		}})
+		}}
+	if s.oauth != nil {
+		g.oauthIdentity, g.challenge = s.oauthIdentity, s.oauth.challenge
+	}
+	return guard(limitBody(s.audited(root, false)), g)
 }
 
 // handlePage serves the page of the dashboard and its script: on the TCP
@@ -379,11 +387,14 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			return
 		}
 		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" || r.URL.Path == "/icon.svg" || r.URL.Path == "/logo.svg" || r.URL.Path == "/healthz" || r.URL.Path == "/instance" ||
-			r.URL.Path == oidcPath || r.URL.Path == oidcCallbackPath {
+			r.URL.Path == oidcPath || r.URL.Path == oidcCallbackPath || oauthPath(r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
 		}
 		var id Identity
+		// limited is an OAuth token of a person who could change over MCP
+		// with a wider scope (see oauthIdentity).
+		limited := false
 		// cookie tells that the browser sends the identity by itself (a
 		// cookie of the dashboard or of the load balancer): then a change
 		// needs the csrfHeader, and the origin of the dashboard.
@@ -402,7 +413,24 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			}
 			id = Identity{Kind: KindUser, Name: email, Role: role}
 			cookie = true
-		} else if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+		} else if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && g.oauthIdentity != nil && oauthTokenOf(bearer) {
+			// An access token of acron: for /mcp only (its resource).
+			got, isLimited, err := g.oauthIdentity(r.Context(), bearer)
+			switch {
+			case err != nil:
+				slog.ErrorContext(r.Context(), "read an OAuth token", "error", err)
+				http.Error(w, "cannot read the tokens", http.StatusInternalServerError)
+				return
+			case got.Kind == "" || r.URL.Path != "/mcp":
+				w.Header().Set("WWW-Authenticate", g.challenge("invalid_token", ""))
+				http.Error(w, "invalid token: an access token of acron is for /mcp, and this one is unknown or expired there", http.StatusUnauthorized)
+				return
+			case got.Role == "":
+				http.Error(w, fmt.Sprintf("forbidden: %s is not in server.users of acron", got.Name), http.StatusForbidden)
+				return
+			}
+			id, limited = got, isLimited
+		} else if ok {
 			switch {
 			case equal(bearer, g.token) && !g.tcpToken:
 				// The token is for this machine, over the socket: it is
@@ -447,6 +475,10 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			cookie = true
 		} else {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="acron"`)
+			if g.challenge != nil && r.URL.Path == "/mcp" {
+				// Where an MCP client finds how to log in (RFC 9728).
+				w.Header().Set("WWW-Authenticate", g.challenge("", scopeRead))
+			}
 			http.Error(w, "unauthorized: run `acron ui` to open the dashboard", http.StatusUnauthorized)
 			return
 		}
@@ -475,6 +507,10 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			if write {
 				if g.refused != nil {
 					g.refused(r, id)
+				}
+				if limited {
+					// The person may change over MCP, with a token that asks for it.
+					w.Header().Set("WWW-Authenticate", g.challenge("insufficient_scope", scopeWrite))
 				}
 				http.Error(w, fmt.Sprintf("forbidden: %s %q has the role %s, which only reads", id.Kind, id.Name, id.Role), http.StatusForbidden)
 				return

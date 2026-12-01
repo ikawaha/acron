@@ -60,6 +60,25 @@ server:
   - The role comes from `server.users`, as for the people of the ALB, looked up at each request (a person taken out of the list is refused at the next request, even while logged in). A session lasts 30 days, moved on at each use, as a login of `acron ui`. "Log out" in the header ends the session of that browser (not the login at the provider).
   - acron reads what the provider tells of itself at the first login. If it cannot, that login fails with 502, and the daemon goes on.
   - It may be set with `server.alb`. An identity of the ALB (`x-amzn-oidc-data`) is used when there is one, and else the session of acron.
+- **The MCP of the server from Claude Code on your machine (OAuth)**: with `server.oidc`, acron is the authorization server of its own MCP (OAuth 2.1, as the MCP specification asks). Register it with Claude Code on your machine as below: at the first use a browser opens, you log in with the provider (Google, say) and consent, and you use the MCP as yourself. No API key is needed.
+
+  ```sh
+  claude mcp add --transport http acron https://acron.example.internal/mcp
+  ```
+
+  ```yaml
+  server:
+    mcp:
+      write: [alice@example.com]   # who may change over MCP too (the others only read over MCP)
+  ```
+
+  - The role over MCP is the least of the role of the person (`server.users`), the scope of the token (`acron:read`, `acron:write`) and `server.mcp`. Without `server.mcp`, everyone only reads over MCP (so that an instruction hidden in a text from outside that Claude read cannot make it call a tool that changes).
+  - Claude Code asks for `acron:read` first. When a person who may change calls a tool that changes, acron answers 403 `insufficient_scope`, and Claude Code tells to log in again with `/mcp`; then the page of consent asks whether to let it change.
+  - Consent is kept per person and client, and not asked again (except the first time a client may change).
+  - Client registration (dynamic) takes only clients whose redirect is http on the loopback (`localhost`, `127.0.0.1`, `[::1]`): codes reach only a program on the machine of the person. At most 20 registrations a minute; clients unused for 30 days are dropped.
+  - Tokens: an authorization code is good once for 60 seconds (PKCE with S256 is required); an access token for an hour, on `/mcp` only. A refresh token lasts 30 days and is turned at each use (one used again takes back all the tokens of its line). `claude mcp logout` revokes (RFC 7009). acron keeps only the hashes of tokens.
+  - A person taken out of `server.users` gets 403 at the next request, and no new tokens.
+  - Endpoints: `/.well-known/oauth-protected-resource/mcp` (RFC 9728), `/.well-known/oauth-authorization-server` (RFC 8414), `/oauth/register`, `/oauth/authorize`, `/oauth/consent`, `/oauth/token`, `/oauth/revoke`. A 401 on `/mcp` tells where the authorization server is in `WWW-Authenticate`.
 - **Record of operations (audit)**: acron records operations that change something and operations that run something: who (the e-mail address of a person from the ALB, the name of an API key, the token, the login of `acron ui`, the CLI on this machine), what (a name such as `run_job`, `pause_job` and `create_key`), on which (`job:<name>`, `group:<name>`, `key:<name>`), when, and how it ended (the HTTP status; a 403 refused for lack of permission too). Operations that only view are not recorded. The latest 10000 are kept, and you can see them with `acron audit [-job name | -group name] [-n 50]`, "Operations" in the detail of a job (the latest 10) and `GET /audit?target=job:<name>&limit=50`. They are also written in the log of the daemon (and the log of OTel) as `audit` lines. They are recorded when it is not in server mode too.
 
 ## Roles and what they can do
@@ -73,6 +92,7 @@ server:
 | A person logged in through the ALB | TCP, the OIDC of the ALB (`x-amzn-oidc-data`) | `write` or `read` from `server.users`; 403 if in neither |
 | A person logged in with Google or another provider (`server.oidc`) | TCP, the cookie of a session of acron | `write` or `read` from `server.users`, looked up at each request; 403 if in neither |
 | An API key | TCP, `Authorization: Bearer` | The `-role` it was made with (`read` or `write`) |
+| A person through an MCP client (Claude Code, say) | `/mcp` on TCP, an OAuth access token of acron | The least of `server.users`, the scope of the token and `server.mcp` |
 | A request with no identity | TCP | Only "anyone" below |
 
 ### What they can do
