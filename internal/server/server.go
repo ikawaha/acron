@@ -53,7 +53,8 @@ var iconSVG []byte
 //go:embed web/logo.svg
 var logoSVG []byte
 
-// cookieName is the cookie of the dashboard, holding a session.
+// cookieName is the cookie of the dashboard, holding a session; the port
+// of the daemon follows it (see sessionCookie).
 const cookieName = "acron_session"
 
 // oldCookieName is the cookie of the dashboard of older versions, which held
@@ -105,6 +106,8 @@ type Server struct {
 	addr     string
 	codes    *loginCodes
 	sessions Sessions
+	// cookie is the name of the cookie of a session; see sessionCookie.
+	cookie string
 	// tcpMCP is when an MCP request with the token last came to the TCP
 	// address (Unix nanoseconds, 0 for never).
 	tcpMCP atomic.Int64
@@ -187,7 +190,7 @@ func New(svc genjobs.Service, token, addr string, sessions Sessions) *Server {
 	api.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mux.ServeHTTP(w, r.WithContext(service.WithMCP(r.Context())))
 	}))
-	return &Server{api: api, token: token, addr: addr, codes: newLoginCodes(), sessions: sessions}
+	return &Server{api: api, token: token, addr: addr, codes: newLoginCodes(), sessions: sessions, cookie: sessionCookie(addr)}
 }
 
 // Handler is the handler of the TCP address.
@@ -411,7 +414,7 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 // not expired, and moves the end of the session to sessionTTL later (also
 // in the cookie) when it was set more than sessionRenew ago.
 func (s *Server) session(w http.ResponseWriter, r *http.Request) bool {
-	c, err := r.Cookie(cookieName)
+	c, err := r.Cookie(s.cookie)
 	if err != nil || c.Value == "" {
 		return false
 	}
@@ -484,7 +487,7 @@ func (s *Server) deleteSessions(w http.ResponseWriter, r *http.Request) {
 
 // logout ends the session of the request.
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
-	if c, err := r.Cookie(cookieName); err == nil {
+	if c, err := r.Cookie(s.cookie); err == nil {
 		if err := s.sessions.DeleteSession(r.Context(), sessionHash(c.Value)); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -499,7 +502,7 @@ func (s *Server) setSessionCookie(w http.ResponseWriter, value string, ttl time.
 	if ttl > 0 {
 		maxAge = int(ttl / time.Second)
 	}
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: maxAge, Secure: s.secure})
+	http.SetCookie(w, &http.Cookie{Name: s.cookie, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: maxAge, Secure: s.secure})
 }
 
 // sessionHash is what the store keeps of a session: its SHA-256, so that a
@@ -507,6 +510,18 @@ func (s *Server) setSessionCookie(w http.ResponseWriter, value string, ttl time.
 func sessionHash(value string) string {
 	h := sha256.Sum256([]byte(value))
 	return hex.EncodeToString(h[:])
+}
+
+// sessionCookie is the name of the cookie of a session for the daemon on
+// addr: cookieName and the port. A browser sends a cookie to every port of
+// the host, so two daemons on one machine (each with its data directory and
+// port) would replace each other's session under one name, and a login to
+// one would log out of the other.
+func sessionCookie(addr string) string {
+	if _, port, err := net.SplitHostPort(addr); err == nil && port != "" {
+		return cookieName + "_" + port
+	}
+	return cookieName
 }
 
 func allowedHosts(addr string) map[string]bool {

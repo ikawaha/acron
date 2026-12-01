@@ -170,7 +170,7 @@ func TestServerMode(t *testing.T) {
 	h.ServeHTTP(lw, lr)
 	var session *http.Cookie
 	for _, c := range lw.Result().Cookies() {
-		if c.Name == cookieName && c.Value != "" {
+		if c.Name == s.cookie && c.Value != "" {
 			session = c
 		}
 	}

@@ -131,7 +131,7 @@ func TestClientUsesSocket(t *testing.T) {
 			t.Errorf("login %d: status = %d, want %d", i+1, res.StatusCode, want)
 		}
 		for _, c := range res.Cookies() {
-			if c.Name == "acron_session" {
+			if strings.HasPrefix(c.Name, "acron_session") {
 				session = c
 			}
 		}

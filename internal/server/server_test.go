@@ -122,7 +122,7 @@ func (m *memSessions) DeleteSessions(_ context.Context, now time.Time) (int, err
 
 func newTestServer() (*Server, *memSessions) {
 	m := newMemSessions()
-	s := &Server{api: http.NewServeMux(), token: "secret", addr: "127.0.0.1:7319", codes: newLoginCodes(), sessions: m}
+	s := &Server{api: http.NewServeMux(), token: "secret", addr: "127.0.0.1:7319", codes: newLoginCodes(), sessions: m, cookie: sessionCookie("127.0.0.1:7319")}
 	s.api.HandleFunc("/api/status", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
 	return s, m
 }
@@ -161,7 +161,7 @@ func TestLogin(t *testing.T) {
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" {
 		t.Errorf("status = %d, location = %q", w.Code, w.Header().Get("Location"))
 	}
-	c := cookieOf(w, cookieName)
+	c := cookieOf(w, s.cookie)
 	if c == nil || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.MaxAge != int(sessionTTL/time.Second) {
 		t.Fatalf("cookie = %+v", c)
 	}
@@ -187,7 +187,7 @@ func TestLoginCode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w := get(h, "GET", "/login?code="+code, nil, nil); w.Code != http.StatusSeeOther || cookieOf(w, cookieName) == nil {
+	if w := get(h, "GET", "/login?code="+code, nil, nil); w.Code != http.StatusSeeOther || cookieOf(w, s.cookie) == nil {
 		t.Fatalf("status = %d", w.Code)
 	}
 	if w := get(h, "GET", "/login?code="+code, nil, nil); w.Code != http.StatusUnauthorized {
@@ -212,7 +212,7 @@ func TestSessionLifetime(t *testing.T) {
 	h := s.Handler()
 	login := func() *http.Cookie {
 		t.Helper()
-		c := cookieOf(get(h, "GET", "/login?token=secret", nil, nil), cookieName)
+		c := cookieOf(get(h, "GET", "/login?token=secret", nil, nil), s.cookie)
 		if c == nil {
 			t.Fatal("no cookie")
 		}
@@ -228,10 +228,10 @@ func TestSessionLifetime(t *testing.T) {
 	if w.Code != http.StatusTeapot || time.Until(m.m[hash]) < sessionTTL-time.Minute {
 		t.Errorf("not extended: %d, ends in %s", w.Code, time.Until(m.m[hash]))
 	}
-	if c := cookieOf(w, cookieName); c == nil || c.MaxAge != int(sessionTTL/time.Second) {
+	if c := cookieOf(w, s.cookie); c == nil || c.MaxAge != int(sessionTTL/time.Second) {
 		t.Errorf("cookie not renewed: %+v", c)
 	}
-	if w := get(h, "GET", "/api/status", []*http.Cookie{a}, nil); cookieOf(w, cookieName) != nil {
+	if w := get(h, "GET", "/api/status", []*http.Cookie{a}, nil); cookieOf(w, s.cookie) != nil {
 		t.Error("renewed again within sessionRenew")
 	}
 
@@ -250,7 +250,7 @@ func TestSessionLifetime(t *testing.T) {
 	if w.Code != http.StatusNoContent {
 		t.Errorf("logout: %d", w.Code)
 	}
-	if cl := cookieOf(w, cookieName); cl == nil || cl.MaxAge >= 0 {
+	if cl := cookieOf(w, s.cookie); cl == nil || cl.MaxAge >= 0 {
 		t.Errorf("cookie not cleared: %+v", cl)
 	}
 	if w := get(h, "GET", "/api/status", []*http.Cookie{a}, nil); w.Code != http.StatusUnauthorized {
@@ -412,5 +412,38 @@ func TestHealthz(t *testing.T) {
 	// It is not a way around the token for the rest.
 	if w := get(s.Handler(), "GET", "/api/status", nil, nil); w.Code != http.StatusUnauthorized {
 		t.Errorf("status without the token = %d", w.Code)
+	}
+}
+
+// Two daemons on one machine have their sessions under cookies of their own
+// ports, so that a browser logged in to both keeps both: it sends the cookies
+// of a host to all its ports, and a login to one replaced the other's.
+func TestSessionCookiePerPort(t *testing.T) {
+	for addr, want := range map[string]string{
+		"127.0.0.1:7319": "acron_session_7319",
+		"[::1]:7329":     "acron_session_7329",
+		":8080":          "acron_session_8080",
+		"no port":        "acron_session",
+	} {
+		if got := sessionCookie(addr); got != want {
+			t.Errorf("sessionCookie(%q) = %q, want %q", addr, got, want)
+		}
+	}
+	a := New(nil, "secret", "127.0.0.1:7319", newMemSessions())
+	b := New(nil, "other", "127.0.0.1:7329", newMemSessions())
+	ca := cookieOf(get(a.Handler(), "GET", "/login?token=secret", nil, nil), "acron_session_7319")
+	if ca == nil {
+		t.Fatal("no cookie of the daemon on 7319")
+	}
+	r := httptest.NewRequest("GET", "/login?token=other", nil)
+	r.Host = "127.0.0.1:7329"
+	w := httptest.NewRecorder()
+	b.Handler().ServeHTTP(w, r)
+	cb := cookieOf(w, "acron_session_7329")
+	if cb == nil {
+		t.Fatal("no cookie of the daemon on 7329")
+	}
+	if ca.Name == cb.Name {
+		t.Errorf("both daemons use the cookie %s", ca.Name)
 	}
 }
