@@ -57,6 +57,15 @@ let compact = null;
 let cstate = null, cjobs = null, navDepth = 0;
 // The span of the timeline before now, in hours, kept in the browser.
 let timelineHours = 24;
+// When the timeline was last read, and how often it is read again.
+let timelineAt = 0;
+// The texts over the bars of the timeline, made when the pointer comes on one.
+let tlTips = [];
+const timelineEvery = () => (timelineHours <= 1 ? 5 : timelineHours <= 3 ? 10 : timelineHours <= 6 ? 15 : timelineHours <= 24 ? 30 : 60) * 1000;
+let pointerDown = false;
+addEventListener("pointerdown", () => { pointerDown = true; }, true);
+addEventListener("pointerup", () => { pointerDown = false; }, true);
+addEventListener("pointercancel", () => { pointerDown = false; }, true);
 try { timelineHours = Number(localStorage.getItem("acron.timelineHours")) || 24; } catch {}
 function readHash() {
   let h = location.hash.slice(1);
@@ -138,13 +147,22 @@ let defaultHistoryDays = 7;
 // The runs a job may ask to be told of besides its failures (notify_on).
 const notifyOnLabel = { started: "始まったとき", finished: "終わったとき" };
 // wall is the date and time of d in the time zone z as YYYY-MM-DDTHH:MM.
-const wall = (d, z) => d.toLocaleString("sv-SE", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(" ", "T");
+// dtf keeps the date formats: making one takes a tenth of a millisecond, and
+// the timeline formats thousands of times.
+const dtfs = new Map();
+const dtf = (loc, opts) => {
+  const k = loc + JSON.stringify(opts);
+  let f = dtfs.get(k);
+  if (!f) dtfs.set(k, f = new Intl.DateTimeFormat(loc, opts));
+  return f;
+};
+const wall = (d, z) => dtf("sv-SE", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d).replace(" ", "T");
 const fmtTime = s => {
   if (!s) return "—";
   const d = new Date(s);
   const sameDay = wall(d, tz).slice(0, 10) === wall(new Date(), tz).slice(0, 10);
-  const hm = d.toLocaleTimeString(locale(), { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  return sameDay ? hm : d.toLocaleDateString(locale(), { timeZone: tz, month: "numeric", day: "numeric" }) + " " + hm;
+  const hm = dtf(locale(), { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+  return sameDay ? hm : dtf(locale(), { timeZone: tz, month: "numeric", day: "numeric" }).format(d) + " " + hm;
 };
 const rel = s => {
   if (!s) return "";
@@ -278,7 +296,7 @@ async function bulkAct(action) {
   await refresh();
 }
 
-async function refresh() {
+async function refresh({ auto = false } = {}) {
   // Rendering would replace the form being filled in.
   if (editing) return;
   try {
@@ -320,6 +338,10 @@ async function refresh() {
       return render();
     }
     if (view === "timeline") {
+      // A day or a week of runs is much to read and draw: read it less often,
+      // not while the page is hidden, and not while a button is pressed.
+      if (auto && timeline && (document.hidden || pointerDown || Date.now() - timelineAt < timelineEvery())) return;
+      timelineAt = Date.now();
       const [tl, res, [st, ev]] = await Promise.all([api(`/api/timeline?hours=${timelineHours}`), api(`/api/jobs?${listQuery(1, 0)}`), common]);
       timeline = tl;
       counts = res.counts; fileErrors = res.file_errors || []; tagCounts = res.tags || [];
@@ -662,36 +684,48 @@ function renderTimelinePage() {
   const tickLabel = t => timelineHours > 24 ? wall(new Date(t), tz).slice(5, 10).replace("-", "/") : wall(new Date(t), tz).slice(11, 16);
   const nowLine = `<line x1="${pct(now)}%" x2="${pct(now)}%" y1="0" y2="100%" class="tl-now"/>`;
   const gridLines = ticks.map(t => `<line x1="${pct(t)}%" x2="${pct(t)}%" y1="0" y2="100%" class="tl-grid"/>`).join("");
+  // The text over a bar is made when the pointer comes on it (tip): making it
+  // for each of thousands of runs at each refresh took most of the time.
+  tlTips = [];
+  const tip = f => `data-tip="${tlTips.push(f) - 1}"`;
   const runBars = j => j.runs.map(r => {
     const start = Date.parse(r.started_at), end = r.finished_at ? Date.parse(r.finished_at) : now;
-    const label = `#${r.id} ${statusLabel[r.status] || r.status} ${fmtTime(r.started_at)}${r.finished_at ? ` – ${fmtTime(r.finished_at)}` : ""}${r.duration_note === "long" ? t("（ふだんより長い）") : r.duration_note === "short" ? t("（ふだんより短い）") : ""}`;
+    const label = () => `#${r.id} ${statusLabel[r.status] || r.status} ${fmtTime(r.started_at)}${r.finished_at ? ` – ${fmtTime(r.finished_at)}` : ""}${r.duration_note === "long" ? t("（ふだんより長い）") : r.duration_note === "short" ? t("（ふだんより短い）") : ""}`;
     const attrs = `data-tl-job="${esc(j.name)}" data-tl-run="${r.id}"`;
     if (r.status === "skipped" || r.status === "no_items") {
-      return `<circle cx="${pct(start)}%" cy="11" r="3" class="tl-dot tl-${r.status}" ${attrs}><title>${esc(label)}</title></circle>`;
+      return `<circle cx="${pct(start)}%" cy="11" r="3" class="tl-dot tl-${r.status}" ${attrs} ${tip(label)}/>`;
     }
     let out = "";
     if (r.queued_at) {
       const [x, w] = span(Date.parse(r.queued_at), r.status === "queued" ? now : start);
-      out += `<rect x="${x}%" y="6" width="${w}%" height="10" class="tl-wait" ${attrs}><title>${esc(`#${r.id} ` + t("待ち行列 {at} から", { at: fmtTime(r.queued_at) }))}</title></rect>`;
+      out += `<rect x="${x}%" y="6" width="${w}%" height="10" class="tl-wait" ${attrs} ${tip(() => `#${r.id} ` + t("待ち行列 {at} から", { at: fmtTime(r.queued_at) }))}/>`;
     }
     if (r.status !== "queued") {
       const [x, w] = span(start, end);
-      out += `<rect x="${x}%" y="4" width="${w}%" height="14" rx="2" class="tl-run tl-${r.status}${r.duration_note ? " tl-note" : ""}" ${attrs}><title>${esc(label)}</title></rect>`;
+      out += `<rect x="${x}%" y="4" width="${w}%" height="14" rx="2" class="tl-run tl-${r.status}${r.duration_note ? " tl-note" : ""}" ${attrs} ${tip(label)}/>`;
     }
     return out;
+  }).join("");
+  // The runs of a busy job come in bins (a bar of runs close in time); a bin
+  // of failures is drawn over the successes next to it.
+  const binOrder = ["skipped", "no_items", "success", "stopped", "aborted", "denied", "timeout", "failed"];
+  const binBars = j => (j.bins || []).slice().sort((a, b) => binOrder.indexOf(a.status) - binOrder.indexOf(b.status)).map(b => {
+    const [x, w] = span(Date.parse(b.from), Date.parse(b.to));
+    const label = () => t("{n} 回 {from} – {to}", { n: b.runs, from: fmtTime(b.from), to: fmtTime(b.to) }) + (b.failed ? t("（失敗 {n} 回）", { n: b.failed }) : "");
+    return `<rect x="${x}%" y="4" width="${w}%" height="14" rx="2" class="tl-run tl-bin tl-${b.status}" data-tl-job="${esc(j.name)}" data-tl-run="${b.run_id}" ${tip(label)}/>`;
   }).join("");
   const planBars = j => j.planned.map(p => {
     const at = Date.parse(p.at);
     if (p.deadline) {
       const [x, w] = span(at, Math.min(Date.parse(p.deadline), to));
-      return `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-window"><title>${esc(t("{from} – {to} のどこかで実行（期限内に実行）", { from: fmtTime(p.at), to: fmtTime(p.deadline) }))}</title></rect>`;
+      return `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-window" ${tip(() => t("{from} – {to} のどこかで実行（期限内に実行）", { from: fmtTime(p.at), to: fmtTime(p.deadline) }))}/>`;
     }
     const [x, w] = span(at, at + (j.median_seconds || 0) * 1000);
-    return `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-plan"><title>${esc(t("予定 {at}", { at: fmtTime(p.at) }) + (j.median_seconds ? t("（ふだん {d}）", { d: dur(j.median_seconds) }) : ""))}</title></rect>`;
+    return `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-plan" ${tip(() => t("予定 {at}", { at: fmtTime(p.at) }) + (j.median_seconds ? t("（ふだん {d}）", { d: dur(j.median_seconds) }) : ""))}/>`;
   }).join("");
   const row = j => `<div class="tl-row">
       <button class="tl-name" data-tl-job="${esc(j.name)}" title="${esc(stateLabel[j.state] || j.state)}"><span class="state s-${j.state}"><span class="dot"></span></span>${esc(j.name)}</button>
-      <svg class="tl-track" height="22" role="img" aria-label="${esc(t("{name} の実行", { name: j.name }))}">${gridLines}${planBars(j)}${runBars(j)}${nowLine}</svg>
+      <svg class="tl-track" height="22" role="img" aria-label="${esc(t("{name} の実行", { name: j.name }))}">${gridLines}${planBars(j)}${binBars(j)}${runBars(j)}${nowLine}</svg>
     </div>`;
   // Under the groups, as the grouped list: a job in two groups is under both.
   const sections = [];
@@ -951,6 +985,7 @@ function viewerBadge() {
 
 function render() {
   document.body.classList.toggle("ro", viewer?.role === "read");
+  hideTip();
   if (view === "compact") {
     $app.innerHTML = renderCompact();
     const lb = document.getElementById("lang");
@@ -1119,9 +1154,6 @@ function render() {
   $app.querySelectorAll("[data-qjob]").forEach(el => el.onclick = e => {
     e.stopPropagation();
     location.hash = "#jobs/" + encodeURIComponent(el.dataset.qjob);
-  });
-  $app.querySelectorAll("[data-tl-job]").forEach(el => el.onclick = () => {
-    location.hash = "#jobs/" + encodeURIComponent(el.dataset.tlJob) + (el.dataset.tlRun ? "/" + el.dataset.tlRun : "");
   });
   $app.querySelectorAll("button[data-tl-hours]").forEach(b => b.onclick = () => {
     timelineHours = Number(b.dataset.tlHours);
@@ -1576,5 +1608,30 @@ window.addEventListener("hashchange", () => {
   if (editing && !confirm(t("編集中の内容を破棄します。"))) { history.replaceState(null, "", "#jobs"); return; }
   editing = null; readHash(); refresh();
 });
+// The timeline: one handler for the clicks and one tip for all its bars, not
+// one each for thousands of bars at each refresh.
+$app.addEventListener("click", e => {
+  const el = e.target.closest?.("[data-tl-job]");
+  if (!el || !$app.contains(el)) return;
+  location.hash = "#jobs/" + encodeURIComponent(el.dataset.tlJob) + (el.dataset.tlRun ? "/" + el.dataset.tlRun : "");
+});
+const $tip = document.createElement("div");
+$tip.id = "tl-tip"; $tip.setAttribute("role", "tooltip"); $tip.hidden = true;
+document.body.append($tip);
+function hideTip() { $tip.hidden = true; }
+$app.addEventListener("pointerover", e => {
+  const el = e.target.closest?.("[data-tip]");
+  const f = el && tlTips[Number(el.dataset.tip)];
+  if (!f) return hideTip();
+  $tip.textContent = f(); $tip.hidden = false; moveTip(e);
+});
+$app.addEventListener("pointermove", e => { if (!$tip.hidden) moveTip(e); });
+$app.addEventListener("pointerleave", hideTip);
+function moveTip(e) {
+  const w = $tip.offsetWidth, h = $tip.offsetHeight;
+  $tip.style.left = `${Math.max(4, Math.min(e.clientX + 12, innerWidth - w - 4))}px`;
+  $tip.style.top = `${e.clientY + 16 + h > innerHeight ? e.clientY - h - 8 : e.clientY + 16}px`;
+}
+
 refresh();
-setInterval(refresh, 5000);
+setInterval(() => refresh({ auto: true }), 5000);

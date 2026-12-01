@@ -1434,6 +1434,22 @@ type Timeline struct {
 	Jobs []*TimelineJob
 }
 
+type TimelineBin struct {
+	// When the first of the runs started
+	From string
+	// When the last of the runs finished
+	To string
+	// How many runs it holds
+	Runs int
+	// How many of them failed, timed out, were denied or were aborted
+	Failed int
+	// The worst status among them: failed, timeout, denied, aborted, stopped,
+	// success, no_items, then skipped
+	Status string
+	// A run to open from it: the last that failed, or else the last
+	RunID int64
+}
+
 type TimelineJob struct {
 	// Job name
 	Name string
@@ -1441,8 +1457,13 @@ type TimelineJob struct {
 	Groups []string
 	// The state of the job, as list_jobs tells it
 	State string
-	// Its runs kept that overlap the span, oldest first
+	// Its runs kept that overlap the span, oldest first; when it has more finished
+	// runs in the span than the timeline draws one by one, its finished runs are
+	// in bins instead and runs holds only those that run or wait
 	Runs []*TimelineRun
+	// Its finished runs gathered by time, oldest first, when it has too many in
+	// the span to draw one by one (a job every minute over a day); empty otherwise
+	Bins []*TimelineBin
 	// Its runs planned before the end of the span, from its schedule; none while
 	// paused
 	Planned []*TimelinePlan
@@ -4280,6 +4301,55 @@ func validatejsonTagCountTransport(value *jsonTagCountTransport) (err error) {
 	return err
 }
 
+// jsonTimelineBinTransport stores JSON fields until they have been validated.
+type jsonTimelineBinTransport struct {
+	// When the first of the runs started
+	From *string `json:"from"`
+	// When the last of the runs finished
+	To *string `json:"to"`
+	// How many runs it holds
+	Runs *timelineIntTransport `json:"runs"`
+	// How many of them failed, timed out, were denied or were aborted
+	Failed *timelineIntTransport `json:"failed"`
+	// The worst status among them: failed, timeout, denied, aborted, stopped,
+	// success, no_items, then skipped
+	Status *string `json:"status"`
+	// A run to open from it: the last that failed, or else the last
+	RunID *timelineInt64Transport `json:"run_id"`
+}
+
+// validatejsonTimelineBinTransport checks decoded JSON before it becomes a service value.
+func validatejsonTimelineBinTransport(value *jsonTimelineBinTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.From == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("from", "body"))
+	}
+	if value.To == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("to", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Failed == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("failed", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.From != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.from", *value.From, goa.FormatDateTime))
+	}
+	if value.To != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.to", *value.To, goa.FormatDateTime))
+	}
+	return err
+}
+
 // jsonTimelineJobTransport stores JSON fields until they have been validated.
 type jsonTimelineJobTransport struct {
 	// Job name
@@ -4288,8 +4358,13 @@ type jsonTimelineJobTransport struct {
 	Groups []string `json:"groups"`
 	// The state of the job, as list_jobs tells it
 	State *string `json:"state"`
-	// Its runs kept that overlap the span, oldest first
+	// Its runs kept that overlap the span, oldest first; when it has more finished
+	// runs in the span than the timeline draws one by one, its finished runs are
+	// in bins instead and runs holds only those that run or wait
 	Runs []*jsonTimelineRunTransport `json:"runs"`
+	// Its finished runs gathered by time, oldest first, when it has too many in
+	// the span to draw one by one (a job every minute over a day); empty otherwise
+	Bins []*jsonTimelineBinTransport `json:"bins"`
 	// Its runs planned before the end of the span, from its schedule; none while
 	// paused
 	Planned []*jsonTimelinePlanTransport `json:"planned"`
@@ -4315,6 +4390,9 @@ func validatejsonTimelineJobTransport(value *jsonTimelineJobTransport) (err erro
 	if value.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
 	}
+	if value.Bins == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("bins", "body"))
+	}
 	if value.Planned == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("planned", "body"))
 	}
@@ -4326,6 +4404,13 @@ func validatejsonTimelineJobTransport(value *jsonTimelineJobTransport) (err erro
 	for _, e := range value.Runs {
 		if e != nil {
 			if err2 := validatejsonTimelineRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range value.Bins {
+		if e != nil {
+			if err2 := validatejsonTimelineBinTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -5376,6 +5461,9 @@ func validateTimelineJobOriginal(value *TimelineJob) (err error) {
 	if value.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "value"))
 	}
+	if value.Bins == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("bins", "value"))
+	}
 	if value.Planned == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("planned", "value"))
 	}
@@ -5385,6 +5473,13 @@ func validateTimelineJobOriginal(value *TimelineJob) (err error) {
 	for _, e := range value.Runs {
 		if e != nil {
 			if err2 := validateTimelineRunOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range value.Bins {
+		if e != nil {
+			if err2 := validateTimelineBinOriginal(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -5413,6 +5508,13 @@ func validateTimelineRunOriginal(value *TimelineRun) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
 	}
+	return err
+}
+
+// validateTimelineBinOriginal checks the original typed value before JSON conversion.
+func validateTimelineBinOriginal(value *TimelineBin) (err error) {
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.from", value.From, goa.FormatDateTime))
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.to", value.To, goa.FormatDateTime))
 	return err
 }
 
@@ -10747,6 +10849,110 @@ func DecodeTimeline(data []byte) (out *Timeline, err error) {
 	return out, nil
 }
 
+// EncodeTimelineBin turns a service value into JSON using the field names in the Goa design.
+func EncodeTimelineBin(in *TimelineBin) ([]byte, error) {
+	if err := checkTimelineBinValue(in); err != nil {
+		return nil, fmt.Errorf("encode TimelineBin JSON: %w", err)
+	}
+	if err := validateTimelineBinOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate TimelineBin value: %w", err)
+	}
+	var body *jsonTimelineBinTransport
+	{
+		body = &jsonTimelineBinTransport{
+			From:   &in.From,
+			To:     &in.To,
+			Status: &in.Status,
+		}
+		runs := timelineIntTransport(in.Runs)
+		body.Runs = &runs
+		failed := timelineIntTransport(in.Failed)
+		body.Failed = &failed
+		runID := timelineInt64Transport(in.RunID)
+		body.RunID = &runID
+	}
+	if err := validatejsonTimelineBinTransport(body); err != nil {
+		return nil, fmt.Errorf("validate TimelineBin JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode TimelineBin JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateTimelineBinValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateTimelineBinValue(in *TimelineBin) error {
+	if err := checkTimelineBinValue(in); err != nil {
+		return fmt.Errorf("validate TimelineBin value: %w", err)
+	}
+	if err := validateTimelineBinOriginal(in); err != nil {
+		return fmt.Errorf("validate TimelineBin value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "TimelineBin")
+	}
+
+	var body *jsonTimelineBinTransport
+	{
+		body = &jsonTimelineBinTransport{
+			From:   &in.From,
+			To:     &in.To,
+			Status: &in.Status,
+		}
+		runs := timelineIntTransport(in.Runs)
+		body.Runs = &runs
+		failed := timelineIntTransport(in.Failed)
+		body.Failed = &failed
+		runID := timelineInt64Transport(in.RunID)
+		body.RunID = &runID
+	}
+	if err := validatejsonTimelineBinTransport(body); err != nil {
+		return fmt.Errorf("validate TimelineBin value: %w", err)
+	}
+	return nil
+}
+
+// DecodeTimelineBin checks JSON field names from the Goa design and returns a service value.
+func DecodeTimelineBin(data []byte) (out *TimelineBin, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode TimelineBin JSON: %w", err)
+	}
+	if err := validateTimelineJSONValue5("", root, ""); err != nil {
+		return out, fmt.Errorf("decode TimelineBin JSON: %w", err)
+	}
+	var body *jsonTimelineBinTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode TimelineBin JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode TimelineBin JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode TimelineBin JSON after first value: %w", err)
+	}
+	if err := validatejsonTimelineBinTransport(body); err != nil {
+		return out, fmt.Errorf("validate TimelineBin JSON: %w", err)
+	}
+	{
+		out = &TimelineBin{
+			From:   *body.From,
+			To:     *body.To,
+			Runs:   int(*body.Runs),
+			Failed: int(*body.Failed),
+			Status: *body.Status,
+			RunID:  int64(*body.RunID),
+		}
+	}
+	return out, nil
+}
+
 // EncodeTimelineJob turns a service value into JSON using the field names in the Goa design.
 func EncodeTimelineJob(in *TimelineJob) ([]byte, error) {
 	if err := checkTimelineJobValue(in); err != nil {
@@ -10776,6 +10982,14 @@ func EncodeTimelineJob(in *TimelineJob) ([]byte, error) {
 				continue
 			}
 			body.Runs[i] = encodeTimelineRunToTimelineRunTransport(val)
+		}
+		body.Bins = make([]*jsonTimelineBinTransport, len(in.Bins))
+		for i, val := range in.Bins {
+			if val == nil {
+				body.Bins[i] = nil
+				continue
+			}
+			body.Bins[i] = encodeTimelineBinToTimelineBinTransport(val)
 		}
 		body.Planned = make([]*jsonTimelinePlanTransport, len(in.Planned))
 		for i, val := range in.Planned {
@@ -10832,6 +11046,14 @@ func ValidateTimelineJobValue(in *TimelineJob) error {
 				continue
 			}
 			body.Runs[i] = encodeTimelineRunToTimelineRunTransport(val)
+		}
+		body.Bins = make([]*jsonTimelineBinTransport, len(in.Bins))
+		for i, val := range in.Bins {
+			if val == nil {
+				body.Bins[i] = nil
+				continue
+			}
+			body.Bins[i] = encodeTimelineBinToTimelineBinTransport(val)
 		}
 		body.Planned = make([]*jsonTimelinePlanTransport, len(in.Planned))
 		for i, val := range in.Planned {
@@ -10892,6 +11114,14 @@ func DecodeTimelineJob(data []byte) (out *TimelineJob, err error) {
 				continue
 			}
 			out.Runs[i] = decodeTimelineRunTransportToTimelineRun(val)
+		}
+		out.Bins = make([]*TimelineBin, len(body.Bins))
+		for i, val := range body.Bins {
+			if val == nil {
+				out.Bins[i] = nil
+				continue
+			}
+			out.Bins[i] = decodeTimelineBinTransportToTimelineBin(val)
 		}
 		out.Planned = make([]*TimelinePlan, len(body.Planned))
 		for i, val := range body.Planned {
@@ -10964,7 +11194,7 @@ func DecodeTimelinePlan(data []byte) (out *TimelinePlan, err error) {
 	if err != nil {
 		return out, fmt.Errorf("decode TimelinePlan JSON: %w", err)
 	}
-	if err := validateTimelineJSONValue6("", root, ""); err != nil {
+	if err := validateTimelineJSONValue8("", root, ""); err != nil {
 		return out, fmt.Errorf("decode TimelinePlan JSON: %w", err)
 	}
 	var body *jsonTimelinePlanTransport
@@ -11062,7 +11292,7 @@ func DecodeTimelineRun(data []byte) (out *TimelineRun, err error) {
 	if err != nil {
 		return out, fmt.Errorf("decode TimelineRun JSON: %w", err)
 	}
-	if err := validateTimelineJSONValue8("", root, ""); err != nil {
+	if err := validateTimelineJSONValue10("", root, ""); err != nil {
 		return out, fmt.Errorf("decode TimelineRun JSON: %w", err)
 	}
 	var body *jsonTimelineRunTransport
@@ -11687,6 +11917,19 @@ func decodeTagCountTransportToTagCount(v *jsonTagCountTransport) *TagCount {
 	return res
 }
 
+func decodeTimelineBinTransportToTimelineBin(v *jsonTimelineBinTransport) *TimelineBin {
+	res := &TimelineBin{
+		From:   *v.From,
+		To:     *v.To,
+		Runs:   int(*v.Runs),
+		Failed: int(*v.Failed),
+		Status: *v.Status,
+		RunID:  int64(*v.RunID),
+	}
+
+	return res
+}
+
 func decodeTimelineJobTransportToTimelineJob(v *jsonTimelineJobTransport) *TimelineJob {
 	res := &TimelineJob{
 		Name:  *v.Name,
@@ -11707,6 +11950,14 @@ func decodeTimelineJobTransportToTimelineJob(v *jsonTimelineJobTransport) *Timel
 			continue
 		}
 		res.Runs[i] = decodeTimelineRunTransportToTimelineRun(val)
+	}
+	res.Bins = make([]*TimelineBin, len(v.Bins))
+	for i, val := range v.Bins {
+		if val == nil {
+			res.Bins[i] = nil
+			continue
+		}
+		res.Bins[i] = decodeTimelineBinTransportToTimelineBin(val)
 	}
 	res.Planned = make([]*TimelinePlan, len(v.Planned))
 	for i, val := range v.Planned {
@@ -12927,6 +13178,22 @@ func encodeTagCountToTagCountTransport(v *TagCount) *jsonTagCountTransport {
 	return res
 }
 
+func encodeTimelineBinToTimelineBinTransport(v *TimelineBin) *jsonTimelineBinTransport {
+	res := &jsonTimelineBinTransport{
+		From:   &v.From,
+		To:     &v.To,
+		Status: &v.Status,
+	}
+	runs := timelineIntTransport(v.Runs)
+	res.Runs = &runs
+	failed := timelineIntTransport(v.Failed)
+	res.Failed = &failed
+	runID := timelineInt64Transport(v.RunID)
+	res.RunID = &runID
+
+	return res
+}
+
 func encodeTimelineJobToTimelineJobTransport(v *TimelineJob) *jsonTimelineJobTransport {
 	res := &jsonTimelineJobTransport{
 		Name:  &v.Name,
@@ -12947,6 +13214,14 @@ func encodeTimelineJobToTimelineJobTransport(v *TimelineJob) *jsonTimelineJobTra
 			continue
 		}
 		res.Runs[i] = encodeTimelineRunToTimelineRunTransport(val)
+	}
+	res.Bins = make([]*jsonTimelineBinTransport, len(v.Bins))
+	for i, val := range v.Bins {
+		if val == nil {
+			res.Bins[i] = nil
+			continue
+		}
+		res.Bins[i] = encodeTimelineBinToTimelineBinTransport(val)
 	}
 	res.Planned = make([]*jsonTimelinePlanTransport, len(v.Planned))
 	for i, val := range v.Planned {
@@ -18111,8 +18386,15 @@ func validateTimelineJSONValue3(path string, value any, description string) erro
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
-		case "groups":
+		case "bins":
 			if err := validateTimelineJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Its finished runs gathered by time, oldest first, when it has too many in the span to draw one by one (a job every minute over a day); empty otherwise",
+			); err != nil {
+				return err
+			}
+		case "groups":
+			if err := validateTimelineJSONValue6(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Groups of the job",
 			); err != nil {
@@ -18133,16 +18415,16 @@ func validateTimelineJSONValue3(path string, value any, description string) erro
 				return err
 			}
 		case "planned":
-			if err := validateTimelineJSONValue5(
+			if err := validateTimelineJSONValue7(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Its runs planned before the end of the span, from its schedule; none while paused",
 			); err != nil {
 				return err
 			}
 		case "runs":
-			if err := validateTimelineJSONValue7(
+			if err := validateTimelineJSONValue9(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Its runs kept that overlap the span, oldest first",
+				typed[key], "Its runs kept that overlap the span, oldest first; when it has more finished runs in the span than the timeline draws one by one, its finished runs are in bins instead and runs holds only those that run or wait",
 			); err != nil {
 				return err
 			}
@@ -18155,6 +18437,7 @@ func validateTimelineJSONValue3(path string, value any, description string) erro
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"bins",
 				"groups",
 				"median_seconds",
 				"name",
@@ -18181,7 +18464,10 @@ func validateTimelineJSONValue4(path string, value any, description string) erro
 		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
 	}
 	for index, item := range typed {
-		if err := validateBlockedRunJSONValue2(
+		if item == nil {
+			continue
+		}
+		if err := validateTimelineJSONValue5(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -18198,6 +18484,106 @@ func validateTimelineJSONValue5(path string, value any, description string) erro
 		field = "$payload"
 	}
 	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "failed":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many of them failed, timed out, were denied or were aborted",
+			); err != nil {
+				return err
+			}
+		case "from":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the first of the runs started",
+			); err != nil {
+				return err
+			}
+		case "run_id":
+			if err := validateBlockedRunJSONValue3(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "A run to open from it: the last that failed, or else the last",
+			); err != nil {
+				return err
+			}
+		case "runs":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many runs it holds",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The worst status among them: failed, timeout, denied, aborted, stopped, success, no_items, then skipped",
+			); err != nil {
+				return err
+			}
+		case "to":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the last of the runs finished",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"failed",
+				"from",
+				"run_id",
+				"runs",
+				"status",
+				"to",
+			})
+		}
+	}
+	return nil
+}
+
+// validateTimelineJSONValue6 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue6(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBlockedRunJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateTimelineJSONValue7 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue7(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
 		return invalidGeneratedFieldTypeError(field, "array", "null", description)
 	}
 	typed, ok := value.([]any)
@@ -18208,7 +18594,7 @@ func validateTimelineJSONValue5(path string, value any, description string) erro
 		if item == nil {
 			continue
 		}
-		if err := validateTimelineJSONValue6(
+		if err := validateTimelineJSONValue8(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -18218,8 +18604,8 @@ func validateTimelineJSONValue5(path string, value any, description string) erro
 	return nil
 }
 
-// validateTimelineJSONValue6 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateTimelineJSONValue6(path string, value any, description string) error {
+// validateTimelineJSONValue8 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue8(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -18262,8 +18648,8 @@ func validateTimelineJSONValue6(path string, value any, description string) erro
 	return nil
 }
 
-// validateTimelineJSONValue7 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateTimelineJSONValue7(path string, value any, description string) error {
+// validateTimelineJSONValue9 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue9(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -18279,7 +18665,7 @@ func validateTimelineJSONValue7(path string, value any, description string) erro
 		if item == nil {
 			continue
 		}
-		if err := validateTimelineJSONValue8(
+		if err := validateTimelineJSONValue10(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -18289,8 +18675,8 @@ func validateTimelineJSONValue7(path string, value any, description string) erro
 	return nil
 }
 
-// validateTimelineJSONValue8 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateTimelineJSONValue8(path string, value any, description string) error {
+// validateTimelineJSONValue10 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue10(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -20629,6 +21015,13 @@ func checkTimelineTimelineJobValue(in *TimelineJob, field string, active map[any
 				return err
 			}
 		}
+		for index1, item1 := range in.Bins {
+			_ = index1
+			_ = item1
+			if err := checkTimelineTimelineBinValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "bins", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
+			}
+		}
 		for index1, item1 := range in.Planned {
 			_ = index1
 			_ = item1
@@ -20679,6 +21072,30 @@ func checkTimelineTimelineRunValue(in *TimelineRun, field string, active map[any
 	return nil
 }
 
+// checkTimelineTimelineBinValue checks one generated value on the active path.
+func checkTimelineTimelineBinValue(in *TimelineBin, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.From)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "from", false))
+		}
+		if !utf8.ValidString(string(in.To)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "to", false))
+		}
+		if !utf8.ValidString(string(in.Status)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "status", false))
+		}
+	}
+	return nil
+}
+
 // checkTimelineTimelinePlanValue checks one generated value on the active path.
 func checkTimelineTimelinePlanValue(in *TimelinePlan, field string, active map[any]bool) error {
 	if in == nil {
@@ -20698,6 +21115,18 @@ func checkTimelineTimelinePlanValue(in *TimelinePlan, field string, active map[a
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "deadline", false))
 			}
 		}
+	}
+	return nil
+}
+
+// checkTimelineBinValue checks text and cycles before conversion.
+func checkTimelineBinValue(in *TimelineBin) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkTimelineTimelineBinValue(in, "$", active); err != nil {
+		return err
 	}
 	return nil
 }

@@ -2714,6 +2714,18 @@ func marshalJobsTimelineJobToTimelineJobResponseBody(v *jobs.TimelineJob) *Timel
 	} else {
 		res.Runs = []*TimelineRunResponseBody{}
 	}
+	if v.Bins != nil {
+		res.Bins = make([]*TimelineBinResponseBody, len(v.Bins))
+		for i, val := range v.Bins {
+			if val == nil {
+				res.Bins[i] = nil
+				continue
+			}
+			res.Bins[i] = marshalJobsTimelineBinToTimelineBinResponseBody(val)
+		}
+	} else {
+		res.Bins = []*TimelineBinResponseBody{}
+	}
 	if v.Planned != nil {
 		res.Planned = make([]*TimelinePlanResponseBody, len(v.Planned))
 		for i, val := range v.Planned {
@@ -2741,6 +2753,21 @@ func marshalJobsTimelineRunToTimelineRunResponseBody(v *jobs.TimelineRun) *Timel
 		StartedAt:    v.StartedAt,
 		FinishedAt:   v.FinishedAt,
 		DurationNote: v.DurationNote,
+	}
+
+	return res
+}
+
+// marshalJobsTimelineBinToTimelineBinResponseBody builds a value of type
+// *TimelineBinResponseBody from a value of type *jobs.TimelineBin.
+func marshalJobsTimelineBinToTimelineBinResponseBody(v *jobs.TimelineBin) *TimelineBinResponseBody {
+	res := &TimelineBinResponseBody{
+		From:   v.From,
+		To:     v.To,
+		Runs:   v.Runs,
+		Failed: v.Failed,
+		Status: v.Status,
+		RunID:  v.RunID,
 	}
 
 	return res

@@ -3080,8 +3080,13 @@ type TimelineJobResponseBody struct {
 	Groups []string `form:"groups" json:"groups" xml:"groups"`
 	// The state of the job, as list_jobs tells it
 	State string `form:"state" json:"state" xml:"state"`
-	// Its runs kept that overlap the span, oldest first
+	// Its runs kept that overlap the span, oldest first; when it has more finished
+	// runs in the span than the timeline draws one by one, its finished runs are
+	// in bins instead and runs holds only those that run or wait
 	Runs []*TimelineRunResponseBody `form:"runs" json:"runs" xml:"runs"`
+	// Its finished runs gathered by time, oldest first, when it has too many in
+	// the span to draw one by one (a job every minute over a day); empty otherwise
+	Bins []*TimelineBinResponseBody `form:"bins" json:"bins" xml:"bins"`
 	// Its runs planned before the end of the span, from its schedule; none while
 	// paused
 	Planned []*TimelinePlanResponseBody `form:"planned" json:"planned" xml:"planned"`
@@ -3106,6 +3111,23 @@ type TimelineRunResponseBody struct {
 	FinishedAt *string `form:"finished_at,omitempty" json:"finished_at,omitempty" xml:"finished_at,omitempty"`
 	// long or short, as for a run
 	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
+}
+
+// TimelineBinResponseBody is used to define fields on response body types.
+type TimelineBinResponseBody struct {
+	// When the first of the runs started
+	From string `form:"from" json:"from" xml:"from"`
+	// When the last of the runs finished
+	To string `form:"to" json:"to" xml:"to"`
+	// How many runs it holds
+	Runs int `form:"runs" json:"runs" xml:"runs"`
+	// How many of them failed, timed out, were denied or were aborted
+	Failed int `form:"failed" json:"failed" xml:"failed"`
+	// The worst status among them: failed, timeout, denied, aborted, stopped,
+	// success, no_items, then skipped
+	Status string `form:"status" json:"status" xml:"status"`
+	// A run to open from it: the last that failed, or else the last
+	RunID int64 `form:"run_id" json:"run_id" xml:"run_id"`
 }
 
 // TimelinePlanResponseBody is used to define fields on response body types.

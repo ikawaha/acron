@@ -3080,8 +3080,13 @@ type TimelineJobResponseBody struct {
 	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// The state of the job, as list_jobs tells it
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
-	// Its runs kept that overlap the span, oldest first
+	// Its runs kept that overlap the span, oldest first; when it has more finished
+	// runs in the span than the timeline draws one by one, its finished runs are
+	// in bins instead and runs holds only those that run or wait
 	Runs []*TimelineRunResponseBody `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
+	// Its finished runs gathered by time, oldest first, when it has too many in
+	// the span to draw one by one (a job every minute over a day); empty otherwise
+	Bins []*TimelineBinResponseBody `form:"bins,omitempty" json:"bins,omitempty" xml:"bins,omitempty"`
 	// Its runs planned before the end of the span, from its schedule; none while
 	// paused
 	Planned []*TimelinePlanResponseBody `form:"planned,omitempty" json:"planned,omitempty" xml:"planned,omitempty"`
@@ -3106,6 +3111,23 @@ type TimelineRunResponseBody struct {
 	FinishedAt *string `form:"finished_at,omitempty" json:"finished_at,omitempty" xml:"finished_at,omitempty"`
 	// long or short, as for a run
 	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
+}
+
+// TimelineBinResponseBody is used to define fields on response body types.
+type TimelineBinResponseBody struct {
+	// When the first of the runs started
+	From *string `form:"from,omitempty" json:"from,omitempty" xml:"from,omitempty"`
+	// When the last of the runs finished
+	To *string `form:"to,omitempty" json:"to,omitempty" xml:"to,omitempty"`
+	// How many runs it holds
+	Runs *int `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
+	// How many of them failed, timed out, were denied or were aborted
+	Failed *int `form:"failed,omitempty" json:"failed,omitempty" xml:"failed,omitempty"`
+	// The worst status among them: failed, timeout, denied, aborted, stopped,
+	// success, no_items, then skipped
+	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// A run to open from it: the last that failed, or else the last
+	RunID *int64 `form:"run_id,omitempty" json:"run_id,omitempty" xml:"run_id,omitempty"`
 }
 
 // TimelinePlanResponseBody is used to define fields on response body types.
@@ -8565,6 +8587,9 @@ func ValidateTimelineJobResponseBody(body *TimelineJobResponseBody) (err error) 
 	if body.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
 	}
+	if body.Bins == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("bins", "body"))
+	}
 	if body.Planned == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("planned", "body"))
 	}
@@ -8576,6 +8601,13 @@ func ValidateTimelineJobResponseBody(body *TimelineJobResponseBody) (err error) 
 	for _, e := range body.Runs {
 		if e != nil {
 			if err2 := validateTimelineRunResponseBody(e, "body.runs[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Bins {
+		if e != nil {
+			if err2 := validateTimelineBinResponseBody(e, "body.bins[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -8605,6 +8637,9 @@ func validateTimelineJobResponseBody(body *TimelineJobResponseBody, path string)
 	if body.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", path))
 	}
+	if body.Bins == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("bins", path))
+	}
 	if body.Planned == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("planned", path))
 	}
@@ -8616,6 +8651,13 @@ func validateTimelineJobResponseBody(body *TimelineJobResponseBody, path string)
 	for _, e := range body.Runs {
 		if e != nil {
 			if err2 := validateTimelineRunResponseBody(e, path+".runs[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Bins {
+		if e != nil {
+			if err2 := validateTimelineBinResponseBody(e, path+".bins[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -8689,6 +8731,65 @@ func validateTimelineRunResponseBody(body *TimelineRunResponseBody, path string)
 		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".duration_note", *body.DurationNote, []any{"long", "short"}))
 		}
+	}
+	return
+}
+
+// ValidateTimelineBinResponseBody runs the validations defined on TimelineBin
+func ValidateTimelineBinResponseBody(body *TimelineBinResponseBody) (err error) {
+	if body.From == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("from", "body"))
+	}
+	if body.To == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("to", "body"))
+	}
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if body.Failed == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("failed", "body"))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if body.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if body.From != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.from", *body.From, goa.FormatDateTime))
+	}
+	if body.To != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.to", *body.To, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateTimelineBinResponseBody checks TimelineBin and reports errors using
+// the path supplied by its caller
+func validateTimelineBinResponseBody(body *TimelineBinResponseBody, path string) (err error) {
+	if body.From == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("from", path))
+	}
+	if body.To == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("to", path))
+	}
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", path))
+	}
+	if body.Failed == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("failed", path))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", path))
+	}
+	if body.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", path))
+	}
+	if body.From != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".from", *body.From, goa.FormatDateTime))
+	}
+	if body.To != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".to", *body.To, goa.FormatDateTime))
 	}
 	return
 }
