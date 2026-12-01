@@ -103,9 +103,9 @@ acron mcp -add  # register acron with Claude Code as an MCP server
 acron ui        # open the dashboard
 ```
 
-`acron mcp -add` registers a relay that Claude Code starts, which talks to the daemon: start the daemon first, or Claude Code cannot reach acron. Other MCP clients (Codex, Cursor and the like) can use acron too: [MCP tools](docs/ja/mcp.md#claude-code-以外のクライアント) tells how to register it.
+`acron mcp -add` registers a relay that Claude Code starts, which talks to the daemon: start the daemon first, or Claude Code cannot reach acron. Other MCP clients (Codex, Cursor and the like) can use acron too: [MCP tools](docs/en/mcp.md#clients-other-than-claude-code) tells how to register it.
 
-[Install and settings](docs/ja/install.md) (in Japanese) tells more, and [the app](docs/ja/app.md) how to build the app for macOS.
+[Install and settings](docs/en/install.md) tells more, and [the app](docs/en/app.md) how to build the app for macOS.
 
 ## Getting started
 
@@ -126,14 +126,14 @@ acron logs backup     # see its output
 
 ## Documentation
 
-[The documentation](docs/ja/README.md) tells the features in detail. It is in Japanese for now. For example:
+[The documentation](docs/en/README.md) tells the features in detail ([in Japanese](docs/ja/README.md)). For example:
 
-- [Jobs](docs/ja/jobs.md) (job files, prompt jobs, retries, runs)
-- [Schedules](docs/ja/schedules.md) and [checks](docs/ja/check.md)
-- [Groups and the queue](docs/ja/groups.md)
-- [Notifications](docs/ja/notify.md)
-- [MCP tools](docs/ja/mcp.md) and [the CLI](docs/ja/cli.md)
-- [On a server](docs/ja/server.md) and [security](docs/ja/security.md)
+- [Jobs](docs/en/jobs.md) (job files, prompt jobs, retries, runs)
+- [Schedules](docs/en/schedules.md) and [checks](docs/en/check.md)
+- [Groups and the queue](docs/en/groups.md)
+- [Notifications](docs/en/notify.md)
+- [MCP tools](docs/en/mcp.md) and [the CLI](docs/en/cli.md)
+- [On a server](docs/en/server.md) and [security](docs/en/security.md)
 
 ## License
 
