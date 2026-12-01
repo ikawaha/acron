@@ -69,7 +69,8 @@ type pendingLogin struct {
 
 // SetOIDC makes the dashboard log the people in with the OpenID Connect
 // provider of issuer, with acron as the client clientID (secret); the ID
-// token must tell a verified address of the domain of Workspace domain.
+// token must tell a verified address, of the domain of Workspace domain
+// unless domain is "" (any account, each person of SetRoles by address).
 // base is the URL the people reach acron at (server.url); the provider sends
 // them back to base/login/oidc/callback. The role of each comes from the
 // roles of SetRoles.
@@ -202,8 +203,12 @@ func (s *Server) oidcStart(w http.ResponseWriter, r *http.Request) {
 	l := pendingLogin{state: state, nonce: nonce, verifier: verifier, next: loginNext(r.URL.Query().Get("next")), exp: o.now().Add(oidcLoginTTL)}
 	http.SetCookie(w, &http.Cookie{Name: s.stateCookie(), Value: o.seal(l), Path: oidcCallbackPath, MaxAge: int(oidcLoginTTL / time.Second),
 		HttpOnly: true, Secure: s.secure, SameSite: http.SameSiteLaxMode})
-	http.Redirect(w, r, conf.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier),
-		oauth2.SetAuthURLParam("hd", o.domain), oauth2.SetAuthURLParam("prompt", "select_account")), http.StatusFound)
+	opts := []oauth2.AuthCodeOption{oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("prompt", "select_account")}
+	if o.domain != "" {
+		// Google shows the accounts of the domain only; the ID token is checked anyway.
+		opts = append(opts, oauth2.SetAuthURLParam("hd", o.domain))
+	}
+	http.Redirect(w, r, conf.AuthCodeURL(state, opts...), http.StatusFound)
 }
 
 // idClaims are the claims of the ID token that acron reads.
@@ -291,7 +296,7 @@ func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	case !claims.EmailVerified:
 		fail(http.StatusUnauthorized, "the provider did not verify the e-mail address "+email)
 		return
-	case strings.ToLower(claims.HostedDomain) != o.domain:
+	case o.domain != "" && strings.ToLower(claims.HostedDomain) != o.domain:
 		fail(http.StatusForbidden, fmt.Sprintf("%s is not of the domain %s", email, o.domain))
 		return
 	}

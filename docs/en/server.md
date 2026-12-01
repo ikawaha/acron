@@ -49,14 +49,17 @@ server:
       issuer: https://accounts.google.com
       client_id: 1234-abc.apps.googleusercontent.com
       client_secret_file: google-secret   # relative to the data directory, or absolute; or ACRON_OIDC_CLIENT_SECRET
-      hosted_domain: example.com          # only the people of this Google Workspace domain (required)
+      hosted_domain: example.com          # only the people of this Google Workspace domain (this or any_account is required)
     users:
       write: [alice@example.com]
       read: ["*@example.com"]
   ```
 
+  - Say who may log in with one of these (the daemon does not start with neither or both):
+    - `hosted_domain: example.com`: only the people of that Google Workspace domain (the `hd` of the ID token is checked). `server.users` may have `*@example.com`.
+    - `any_account: true`: any account of the provider, not only of Workspace (a personal Gmail, a provider other than Google). Only the people written one by one in `server.users` get in; `*@domain` is refused there (anyone may make a Google account with an address of the domain, and one who left keeps theirs).
   - In Google Cloud Console, make an OAuth client (web application) and give `https://<host of server.url>/login/oidc/callback` as an authorized redirect URI. With the user type of the consent screen set to "Internal", only the people of the domain can log in.
-  - The dashboard shows "Log in with Google" before the login. acron sends the browser to the provider with a state (bound to the browser by a cookie), a nonce and PKCE (S256), exchanges the code that comes back for an ID token, and checks its signature, issuer, audience, expiry and nonce, that `email_verified` is true, and that `hd` is `hosted_domain`.
+  - The dashboard shows "Log in with Google" before the login. acron sends the browser to the provider with a state (bound to the browser by a cookie), a nonce and PKCE (S256), exchanges the code that comes back for an ID token, and checks its signature, issuer, audience, expiry and nonce, that `email_verified` is true, and with `hosted_domain` that `hd` is that domain.
   - The role comes from `server.users`, as for the people of the ALB, looked up at each request (a person taken out of the list is refused at the next request, even while logged in). A session lasts 30 days, moved on at each use, as a login of `acron ui`. "Log out" in the header ends the session of that browser (not the login at the provider).
   - acron reads what the provider tells of itself at the first login. If it cannot, that login fails with 502, and the daemon goes on.
   - It may be set with `server.alb`. An identity of the ALB (`x-amzn-oidc-data`) is used when there is one, and else the session of acron.
