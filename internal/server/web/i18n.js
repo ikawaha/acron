@@ -71,6 +71,8 @@ const EN = {
   "{from} – {to} のどこかで実行（期限内に実行）": "runs some time from {from} to {to} (within)",
   "予定 {at}": "planned {at}",
   "（ふだん {d}）": " (usually {d})",
+  "{n} 回 {from} – {to}": "{n} runs {from} – {to}",
+  "（失敗 {n} 回）": " ({n} failed)",
   "{name} の実行": "runs of {name}",
   "ジョブはまだありません。": "No jobs yet.",
   "グループ {name}": "Group {name}",

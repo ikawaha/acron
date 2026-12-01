@@ -111,3 +111,126 @@ func TestListTimeline(t *testing.T) {
 		}
 	}
 }
+
+func TestTimelineBins(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().Truncate(time.Minute)
+	s, st := newTestService(t, now)
+	sp := onceSpec(t, "daily 09:00")
+	sp.Name, sp.Schedule = "busy", apiSchedule("every 5m")
+	if _, err := s.Create(ctx, sp); err != nil {
+		t.Fatal(err)
+	}
+	sp = onceSpec(t, "daily 09:00")
+	sp.Name, sp.Schedule = "calm", apiSchedule("every 1h")
+	if _, err := s.Create(ctx, sp); err != nil {
+		t.Fatal(err)
+	}
+	busy, calm := mustJob(t, st, "busy").ID, mustJob(t, st, "calm").ID
+	add := func(id int64, status string, start time.Time, finished bool) int64 {
+		t.Helper()
+		r := &store.Run{JobID: id, Trigger: store.TriggerSchedule, Status: status, StartedAt: start}
+		if finished {
+			end := start.Add(30 * time.Second)
+			r.FinishedAt = &end
+		}
+		if err := st.CreateRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+		return r.ID
+	}
+	// busy: every 5 minutes over 24 hours (288 runs, more than maxRuns), one
+	// of them failed 10 hours ago, and one running now.
+	var failed int64
+	finished := 0
+	for at := now.Add(-24 * time.Hour).Add(time.Minute); at.Before(now.Add(-time.Minute)); at = at.Add(5 * time.Minute) {
+		finished++
+		if failed == 0 && at.After(now.Add(-10*time.Hour)) {
+			failed = add(busy, store.StatusFailed, at, true)
+			continue
+		}
+		add(busy, store.StatusSuccess, at, true)
+	}
+	running := add(busy, store.StatusRunning, now.Add(-30*time.Second), false)
+	// calm: every hour (24 runs), drawn one by one.
+	for at := now.Add(-24 * time.Hour).Add(2 * time.Minute); at.Before(now); at = at.Add(time.Hour) {
+		add(calm, store.StatusSuccess, at, true)
+	}
+
+	tl, err := s.ListTimeline(ctx, &genjobs.ListTimelinePayload{Hours: 24})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, j := range tl.Jobs {
+		switch j.Name {
+		case "busy":
+			if len(j.Runs) != 1 || j.Runs[0].ID != running {
+				t.Errorf("busy: runs %d, want the running one", len(j.Runs))
+			}
+			var statuses []string
+			runs, nfailed := 0, 0
+			for _, b := range j.Bins {
+				statuses = append(statuses, b.Status)
+				runs += b.Runs
+				nfailed += b.Failed
+				if b.Status == store.StatusFailed && b.RunID != failed {
+					t.Errorf("failed bin opens run %d, want %d", b.RunID, failed)
+				}
+			}
+			if len(statuses) != 3 || statuses[0] != "success" || statuses[1] != "failed" || statuses[2] != "success" {
+				t.Errorf("busy: bins %v, want success, failed, success", statuses)
+			}
+			if runs != finished || nfailed != 1 {
+				t.Errorf("busy: %d runs, %d failed in bins, want %d and 1", runs, nfailed, finished)
+			}
+		case "calm":
+			if len(j.Bins) != 0 || len(j.Runs) != 24 {
+				t.Errorf("calm: %d bins, %d runs, want 0 and 24", len(j.Bins), len(j.Runs))
+			}
+		}
+	}
+}
+
+func TestBinRuns(t *testing.T) {
+	to := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
+	from := to.Add(-7 * 24 * time.Hour)
+	run := func(id int64, status string, start time.Time, took time.Duration) *store.Run {
+		end := start.Add(took)
+		return &store.Run{ID: id, Status: status, StartedAt: start, FinishedAt: &end}
+	}
+	// Every 30 minutes over 7 days, all successes: the gaps (29 minutes) are
+	// shorter than the gap a bin bridges (50 minutes), so one bar.
+	var runs []*store.Run
+	id := int64(0)
+	for at := from; at.Before(to); at = at.Add(30 * time.Minute) {
+		id++
+		runs = append(runs, run(id, store.StatusSuccess, at, time.Minute))
+	}
+	if bins := binRuns(runs, from, to); len(bins) != 1 || bins[0].Runs != len(runs) || bins[0].RunID != id {
+		t.Errorf("every 30m over 7 days: %d bins, want 1 of %d runs", len(bins), len(runs))
+	}
+	// A day without runs in the middle splits the bar.
+	var split []*store.Run
+	for _, r := range runs {
+		if d := r.StartedAt.Sub(from); d < 3*24*time.Hour || d >= 4*24*time.Hour {
+			split = append(split, r)
+		}
+	}
+	if bins := binRuns(split, from, to); len(bins) != 2 {
+		t.Errorf("with a day without runs: %d bins, want 2", len(bins))
+	}
+	// A skipped run and a success in one slice show as the success; a timeout
+	// and a failure as the failure, counted as two failed runs.
+	at := from.Add(time.Hour)
+	bins := binRuns([]*store.Run{
+		run(1, store.StatusSkipped, at, 0), run(2, store.StatusSuccess, at.Add(time.Second), time.Second),
+		run(3, store.StatusTimeout, at.Add(5*time.Hour), time.Second), run(4, store.StatusFailed, at.Add(5*time.Hour+time.Second), time.Second),
+	}, from, to)
+	if len(bins) != 2 || bins[0].Status != "success" || bins[0].Runs != 2 || bins[1].Status != "failed" || bins[1].Failed != 2 || bins[1].RunID != 4 {
+		t.Errorf("bins = %+v %+v", bins[0], bins[len(bins)-1])
+	}
+	// A run that started before the span goes in the first slice.
+	if bins := binRuns([]*store.Run{run(1, store.StatusSuccess, from.Add(-time.Hour), 2*time.Hour)}, from, to); len(bins) != 1 || bins[0].From != formatTime(from.Add(-time.Hour)) {
+		t.Errorf("run before the span: %+v", bins)
+	}
+}

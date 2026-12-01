@@ -107,6 +107,8 @@
   .tl-running, .tl-pending { fill: var(--run); } .tl-stopped { fill: var(--pause); }
   .tl-skipped, .tl-no_items { fill: var(--muted); }
   .tl-note { stroke: var(--fail); stroke-width: 2; }
+  #tl-tip { position: fixed; z-index: 50; pointer-events: none; max-width: 360px; padding: 4px 8px; border-radius: 6px; font-size: 12px; background: var(--text); color: var(--panel); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  #tl-tip[hidden] { display: none; }
   .tl-wait { fill: color-mix(in srgb, var(--queue) 35%, transparent); }
   .tl-plan { fill: color-mix(in srgb, var(--run) 18%, transparent); stroke: color-mix(in srgb, var(--run) 50%, transparent); stroke-dasharray: 3 2; }
   .tl-window { fill: color-mix(in srgb, var(--queue) 12%, transparent); stroke: color-mix(in srgb, var(--queue) 55%, transparent); stroke-dasharray: 3 2; }

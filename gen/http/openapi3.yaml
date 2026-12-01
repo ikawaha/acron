@@ -6090,7 +6090,32 @@ paths:
                             example:
                                 from: "2026-11-26T09:00:00+09:00"
                                 jobs:
-                                    - groups:
+                                    - bins:
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                      groups:
                                         - Laudantium omnis temporibus nobis accusamus.
                                         - Cupiditate eum quis eum.
                                       median_seconds: 7081247616907163807
@@ -6134,7 +6159,32 @@ paths:
                                           status: Nobis neque provident aut quis fugit dolor.
                                           trigger: Consequatur voluptatibus.
                                       state: overdue
-                                    - groups:
+                                    - bins:
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                      groups:
                                         - Laudantium omnis temporibus nobis accusamus.
                                         - Cupiditate eum quis eum.
                                       median_seconds: 7081247616907163807
@@ -6178,7 +6228,32 @@ paths:
                                           status: Nobis neque provident aut quis fugit dolor.
                                           trigger: Consequatur voluptatibus.
                                       state: overdue
-                                    - groups:
+                                    - bins:
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                        - failed: 256781374922381021
+                                          from: "2026-11-26T09:00:00+09:00"
+                                          run_id: 4244011463281256988
+                                          runs: 5533648480594925720
+                                          status: Enim explicabo eius.
+                                          to: "2026-11-26T09:00:00+09:00"
+                                      groups:
                                         - Laudantium omnis temporibus nobis accusamus.
                                         - Cupiditate eum quis eum.
                                       median_seconds: 7081247616907163807
@@ -14157,7 +14232,32 @@ components:
                         $ref: '#/components/schemas/TimelineJob'
                     description: The jobs, by name
                     example:
-                        - groups:
+                        - bins:
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                          groups:
                             - Laudantium omnis temporibus nobis accusamus.
                             - Cupiditate eum quis eum.
                           median_seconds: 7081247616907163807
@@ -14201,7 +14301,32 @@ components:
                               status: Nobis neque provident aut quis fugit dolor.
                               trigger: Consequatur voluptatibus.
                           state: overdue
-                        - groups:
+                        - bins:
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                          groups:
                             - Laudantium omnis temporibus nobis accusamus.
                             - Cupiditate eum quis eum.
                           median_seconds: 7081247616907163807
@@ -14245,7 +14370,32 @@ components:
                               status: Nobis neque provident aut quis fugit dolor.
                               trigger: Consequatur voluptatibus.
                           state: overdue
-                        - groups:
+                        - bins:
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                            - failed: 256781374922381021
+                              from: "2026-11-26T09:00:00+09:00"
+                              run_id: 4244011463281256988
+                              runs: 5533648480594925720
+                              status: Enim explicabo eius.
+                              to: "2026-11-26T09:00:00+09:00"
+                          groups:
                             - Laudantium omnis temporibus nobis accusamus.
                             - Cupiditate eum quis eum.
                           median_seconds: 7081247616907163807
@@ -14302,7 +14452,32 @@ components:
             example:
                 from: "2026-11-26T09:00:00+09:00"
                 jobs:
-                    - groups:
+                    - bins:
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                      groups:
                         - Laudantium omnis temporibus nobis accusamus.
                         - Cupiditate eum quis eum.
                       median_seconds: 7081247616907163807
@@ -14346,7 +14521,32 @@ components:
                           status: Nobis neque provident aut quis fugit dolor.
                           trigger: Consequatur voluptatibus.
                       state: overdue
-                    - groups:
+                    - bins:
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                      groups:
                         - Laudantium omnis temporibus nobis accusamus.
                         - Cupiditate eum quis eum.
                       median_seconds: 7081247616907163807
@@ -14390,7 +14590,32 @@ components:
                           status: Nobis neque provident aut quis fugit dolor.
                           trigger: Consequatur voluptatibus.
                       state: overdue
-                    - groups:
+                    - bins:
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                      groups:
                         - Laudantium omnis temporibus nobis accusamus.
                         - Cupiditate eum quis eum.
                       median_seconds: 7081247616907163807
@@ -14441,9 +14666,85 @@ components:
                 - now
                 - to
                 - jobs
+        TimelineBin:
+            type: object
+            properties:
+                failed:
+                    type: integer
+                    description: How many of them failed, timed out, were denied or were aborted
+                    example: 256781374922381021
+                    format: int64
+                from:
+                    type: string
+                    description: When the first of the runs started
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                run_id:
+                    type: integer
+                    description: 'A run to open from it: the last that failed, or else the last'
+                    example: 4244011463281256988
+                    format: int64
+                runs:
+                    type: integer
+                    description: How many runs it holds
+                    example: 5533648480594925720
+                    format: int64
+                status:
+                    type: string
+                    description: 'The worst status among them: failed, timeout, denied, aborted, stopped, success, no_items, then skipped'
+                    example: Enim explicabo eius.
+                to:
+                    type: string
+                    description: When the last of the runs finished
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+            example:
+                failed: 256781374922381021
+                from: "2026-11-26T09:00:00+09:00"
+                run_id: 4244011463281256988
+                runs: 5533648480594925720
+                status: Enim explicabo eius.
+                to: "2026-11-26T09:00:00+09:00"
+            required:
+                - from
+                - to
+                - runs
+                - failed
+                - status
+                - run_id
         TimelineJob:
             type: object
             properties:
+                bins:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/TimelineBin'
+                    description: Its finished runs gathered by time, oldest first, when it has too many in the span to draw one by one (a job every minute over a day); empty otherwise
+                    example:
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
+                        - failed: 256781374922381021
+                          from: "2026-11-26T09:00:00+09:00"
+                          run_id: 4244011463281256988
+                          runs: 5533648480594925720
+                          status: Enim explicabo eius.
+                          to: "2026-11-26T09:00:00+09:00"
                 groups:
                     type: array
                     items:
@@ -14480,7 +14781,7 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/TimelineRun'
-                    description: Its runs kept that overlap the span, oldest first
+                    description: Its runs kept that overlap the span, oldest first; when it has more finished runs in the span than the timeline draws one by one, its finished runs are in bins instead and runs holds only those that run or wait
                     example:
                         - duration_note: short
                           finished_at: "2026-11-26T09:00:00+09:00"
@@ -14526,6 +14827,31 @@ components:
                         - paused
                         - done
             example:
+                bins:
+                    - failed: 256781374922381021
+                      from: "2026-11-26T09:00:00+09:00"
+                      run_id: 4244011463281256988
+                      runs: 5533648480594925720
+                      status: Enim explicabo eius.
+                      to: "2026-11-26T09:00:00+09:00"
+                    - failed: 256781374922381021
+                      from: "2026-11-26T09:00:00+09:00"
+                      run_id: 4244011463281256988
+                      runs: 5533648480594925720
+                      status: Enim explicabo eius.
+                      to: "2026-11-26T09:00:00+09:00"
+                    - failed: 256781374922381021
+                      from: "2026-11-26T09:00:00+09:00"
+                      run_id: 4244011463281256988
+                      runs: 5533648480594925720
+                      status: Enim explicabo eius.
+                      to: "2026-11-26T09:00:00+09:00"
+                    - failed: 256781374922381021
+                      from: "2026-11-26T09:00:00+09:00"
+                      run_id: 4244011463281256988
+                      runs: 5533648480594925720
+                      status: Enim explicabo eius.
+                      to: "2026-11-26T09:00:00+09:00"
                 groups:
                     - Laudantium omnis temporibus nobis accusamus.
                     - Cupiditate eum quis eum.
@@ -14575,6 +14901,7 @@ components:
                 - groups
                 - state
                 - runs
+                - bins
                 - planned
         TimelinePlan:
             type: object

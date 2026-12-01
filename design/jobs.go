@@ -129,7 +129,8 @@ var TimelineJob = Type("TimelineJob", func() {
 	RequiredAttribute("name", String, "Job name")
 	RequiredAttribute("groups", ArrayOf(String), "Groups of the job")
 	RequiredAttribute("state", String, "The state of the job, as list_jobs tells it", stateDSL)
-	RequiredAttribute("runs", ArrayOf(TimelineRun), "Its runs kept that overlap the span, oldest first")
+	RequiredAttribute("runs", ArrayOf(TimelineRun), "Its runs kept that overlap the span, oldest first; when it has more finished runs in the span than the timeline draws one by one, its finished runs are in bins instead and runs holds only those that run or wait")
+	RequiredAttribute("bins", ArrayOf(TimelineBin), "Its finished runs gathered by time, oldest first, when it has too many in the span to draw one by one (a job every minute over a day); empty otherwise")
 	RequiredAttribute("planned", ArrayOf(TimelinePlan), "Its runs planned before the end of the span, from its schedule; none while paused")
 	Attribute("median_seconds", Int, "How long its runs usually take (the median of its latest successful runs), for the length of the planned runs; absent until a run succeeded")
 })
@@ -142,6 +143,16 @@ var TimelineRun = Type("TimelineRun", func() {
 	RequiredAttribute("started_at", String, "When it started, or for a queued run when it was queued", timeDSL)
 	Attribute("finished_at", String, "When it finished; absent while it runs or waits", timeDSL)
 	Attribute("duration_note", String, "long or short, as for a run", func() { Enum("long", "short") })
+})
+
+// TimelineBin is finished runs of a job close in time, drawn as one bar.
+var TimelineBin = Type("TimelineBin", func() {
+	RequiredAttribute("from", String, "When the first of the runs started", timeDSL)
+	RequiredAttribute("to", String, "When the last of the runs finished", timeDSL)
+	RequiredAttribute("runs", Int, "How many runs it holds")
+	RequiredAttribute("failed", Int, "How many of them failed, timed out, were denied or were aborted")
+	RequiredAttribute("status", String, "The worst status among them: failed, timeout, denied, aborted, stopped, success, no_items, then skipped")
+	RequiredAttribute("run_id", Int64, "A run to open from it: the last that failed, or else the last")
 })
 
 var TimelinePlan = Type("TimelinePlan", func() {
