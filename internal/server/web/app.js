@@ -804,9 +804,35 @@ function renderQueuePage() {
 // logo is the icon of acron before the name in the headers.
 const logo = `<img class="logo" src="/logo.svg" alt="" width="40" height="38">`;
 
+// Which daemon this is: the name it has in config.yaml (GET /instance, told
+// before the login), or else the address when it is not the default one, so
+// that the pages of two daemons on one machine are told apart.
+let instanceName = "";
+fetch("/instance", { cache: "no-store" }).then(r => r.ok ? r.json() : {}).then(b => {
+  instanceName = (b && b.name) || "";
+  if ($app.querySelector(".login")) renderLogin(); else showInstance();
+}).catch(() => {});
+const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+const nonDefaultAddr = () => loopback && location.port && location.port !== "7319" ? location.host : "";
+const instanceLabel = () => instanceName || nonDefaultAddr();
+// brand is acron in the header, with the label of the daemon after it.
+const brand = () => `<h1>${logo}acron${instanceLabel() ? `<span class="instance" title="${esc(t("この daemon の名前（config.yaml の name）。名前がなければアドレス"))}">${esc(instanceLabel())}</span>` : ""}</h1>`;
+function showInstance() {
+  document.title = instanceLabel() ? `${instanceLabel()} · acron` : "acron";
+  $app.querySelectorAll("h1").forEach(h => { const tmp = document.createElement("div"); tmp.innerHTML = brand(); h.replaceWith(tmp.firstChild); });
+}
+
 function renderLogin() {
-  $app.innerHTML = `<div class="login"><h1>${logo}acron</h1>
-    <p>${t("ダッシュボードを開くには、ターミナルで次のコマンドを実行してください。")}</p><pre>acron ui</pre></div>`;
+  // With more than one daemon, tell which one this is and how to open it:
+  // acron ui of its data directory. The directory is not told before the
+  // login (it names the user); only the name and the address.
+  const which = instanceName ? `<b>${esc(instanceName)}</b>${t("、")}${esc(location.host)}` : nonDefaultAddr() ? `<b>${esc(location.host)}</b>` : "";
+  $app.innerHTML = `<div class="login">${brand()}
+    ${which ? `<p>${t("この daemon（{which}）のダッシュボードを開くには、その daemon のデータディレクトリを ACRON_HOME にして、ターミナルで次のコマンドを実行してください。", { which })}</p>
+    <pre>ACRON_HOME=${t("<データディレクトリ>")} acron ui</pre>
+    <p class="muted">${t("既定のデータディレクトリ（~/.acron）の daemon は、acron ui だけで開けます。")}</p>`
+    : `<p>${t("ダッシュボードを開くには、ターミナルで次のコマンドを実行してください。")}</p><pre>acron ui</pre>`}</div>`;
+  showInstance();
 }
 
 // recentRuns shows the latest runs of a job as marks, oldest first: each
@@ -845,7 +871,7 @@ function browserHash() {
 // compactHead is the header of the summary page and its pages: a way back
 // on these, and a way to the full dashboard in the browser.
 function compactHead(back) {
-  return `<header class="c-head">${back ? `<button class="c-back" data-back>${t("← まとめ")}</button>` : `<h1>${logo}acron</h1>`}
+  return `<header class="c-head">${back ? `<button class="c-back" data-back>${t("← まとめ")}</button>` : brand()}
       <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit" })}</div>
       ${viewerBadge()}
       <button id="lang" class="logout" title="${t("表示の言語を切り替えます（このブラウザーに覚えます）")}">${uiLang === "en" ? "日本語" : "EN"}</button>
@@ -1050,7 +1076,7 @@ function render() {
   if (view === "cjob" || view === "cstate") $app.innerHTML = renderCompactPage();
   else $app.innerHTML = `
     <header>
-      <h1>${logo}acron</h1>
+      ${brand()}
       <nav class="tabs" aria-label="${t("ページ")}">
         <a href="#overview" class="${view === "overview" ? "on" : ""}" ${view === "overview" ? 'aria-current="page"' : ""}>${t("概要")}</a>
         <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>${t("ジョブ")}${attention ? ` <b class="tab-alert" title="${esc([count("failing") && `${stateLabel.failing} ${count("failing")}`, count("blocked") && `${stateLabel.blocked} ${count("blocked")}`].filter(Boolean).join(" · "))}">${attention}</b>` : ""}</a>

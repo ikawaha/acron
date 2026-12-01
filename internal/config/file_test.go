@@ -204,6 +204,28 @@ func TestLang(t *testing.T) {
 	}
 }
 
+func TestName(t *testing.T) {
+	for _, tc := range []struct {
+		file, want string
+		bad        bool
+	}{
+		{"", "", false},
+		{"name: staging\n", "staging", false},
+		{"name: '  デモ  '\n", "デモ", false},
+		{"name: \"a\\tb\"\n", "", true},
+		{"name: " + strings.Repeat("x", MaxName+1) + "\n", "", true},
+	} {
+		c := &Config{Home: t.TempDir()}
+		if err := os.WriteFile(c.FilePath(), []byte(tc.file), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		got, err := c.Name()
+		if got != tc.want || (err != nil) != tc.bad {
+			t.Errorf("%q: Name() = %q, %v; want %q, error %v", tc.file, got, err, tc.want, tc.bad)
+		}
+	}
+}
+
 func TestMaxOutput(t *testing.T) {
 	for _, tc := range []struct {
 		file string

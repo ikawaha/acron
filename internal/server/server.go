@@ -111,6 +111,8 @@ type Server struct {
 	// tcpMCP is when an MCP request with the token last came to the TCP
 	// address (Unix nanoseconds, 0 for never).
 	tcpMCP atomic.Int64
+	// name is the name of the daemon, for GET /instance; see SetName.
+	name string
 	// health tells whether the daemon works, for GET /healthz; see SetHealth.
 	health func(context.Context) error
 	// shutdown stops the daemon, for POST /local/shutdown; see SetShutdown.
@@ -155,6 +157,19 @@ func (s *Server) SetShutdown(f func()) { s.shutdown = f }
 // SetHealth sets what GET /healthz asks: f returns nil when the daemon
 // works, or an error of one word that tells why not.
 func (s *Server) SetHealth(f func(context.Context) error) { s.health = f }
+
+// SetName sets the name of the daemon (name in config.yaml), which GET
+// /instance tells the dashboard before it logs in.
+func (s *Server) SetName(name string) { s.name = name }
+
+// instance tells which daemon this is, without authentication, for the
+// dashboard to show (also on the page that tells how to log in): only the
+// name the user gave it, nothing of its data.
+func (s *Server) instance(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(map[string]string{"name": s.name})
+}
 
 // healthz answers 200 ok when the daemon works, or 503 with one word that
 // tells why not. It asks for no token, so it tells nothing else.
@@ -207,6 +222,7 @@ func (s *Server) Handler() http.Handler {
 	}))
 	root.HandleFunc("GET /login", s.login)
 	root.HandleFunc("GET /healthz", s.healthz)
+	root.HandleFunc("GET /instance", s.instance)
 	root.HandleFunc("POST /logout", s.logout)
 	root.HandleFunc("DELETE /local/sessions", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" { // guard checked the token
@@ -286,7 +302,9 @@ func (s *Server) LocalHandler() http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"code": code, "expires_in": int(loginCodeTTL / time.Second)})
+		// The URL of the dashboard too, for acron ui: the client knows the
+		// data directory (the socket), not always the address.
+		json.NewEncoder(w).Encode(map[string]any{"code": code, "expires_in": int(loginCodeTTL / time.Second), "url": "http://" + s.addr})
 	})
 	root.HandleFunc("DELETE /local/sessions", s.deleteSessions)
 	s.handleKeys(root)
@@ -299,6 +317,7 @@ func (s *Server) LocalHandler() http.Handler {
 		s.shutdown()
 	})
 	root.HandleFunc("GET /healthz", s.healthz)
+	root.HandleFunc("GET /instance", s.instance)
 	s.handleAudit(root)
 	return limitBody(s.audited(root, true))
 }
@@ -332,7 +351,7 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
-		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" || r.URL.Path == "/icon.svg" || r.URL.Path == "/logo.svg" || r.URL.Path == "/healthz" {
+		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" || r.URL.Path == "/icon.svg" || r.URL.Path == "/logo.svg" || r.URL.Path == "/healthz" || r.URL.Path == "/instance" {
 			next.ServeHTTP(w, r)
 			return
 		}
