@@ -53,6 +53,12 @@ const (
 	authRequestTTL = 10 * time.Minute
 	// clientIdleTTL is how long an unused client is kept.
 	clientIdleTTL = 30 * 24 * time.Hour
+	// clientUnletTTL is how long a client that no person let in (no
+	// consent, no token) is kept: longer than a login with the consent
+	// takes, and short enough that registrationsPerMinute*clientUnletTTL
+	// stays far below maxClients, so that the registrations anyone may send
+	// cannot fill the room of the clients people use.
+	clientUnletTTL = 30 * time.Minute
 	// maxClients bounds the clients kept; registrations past it are refused.
 	maxClients = 1000
 	// registrationsPerMinute bounds the registrations, which anyone may send.
@@ -69,10 +75,11 @@ type OAuthStore interface {
 	CreateOAuthClient(ctx context.Context, c store.OAuthClient) error
 	OAuthClientByID(ctx context.Context, id string) (store.OAuthClient, bool, error)
 	TouchOAuthClient(ctx context.Context, id string, now time.Time) error
-	PruneOAuthClients(ctx context.Context, before time.Time) (int, error)
+	PruneOAuthClients(ctx context.Context, before, unusedBefore time.Time) (int, error)
 	OAuthConsent(ctx context.Context, email, clientID string) (string, bool, error)
 	SaveOAuthConsent(ctx context.Context, email, clientID, scope string, now time.Time) error
 	CreateOAuthTokens(ctx context.Context, now time.Time, ts ...store.OAuthToken) error
+	RotateOAuthTokens(ctx context.Context, now time.Time, parent string, ts ...store.OAuthToken) error
 	OAuthAccessToken(ctx context.Context, hash string, now time.Time) (store.OAuthToken, bool, error)
 	UseOAuthRefreshToken(ctx context.Context, hash string, now time.Time) (store.OAuthToken, bool, error)
 	RevokeOAuthToken(ctx context.Context, hash string) error
@@ -255,18 +262,6 @@ func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	now := o.now()
-	o.mu.Lock()
-	if now.Sub(o.regWindow) >= time.Minute {
-		o.regWindow, o.regCount = now, 0
-	}
-	o.regCount++
-	over := o.regCount > registrationsPerMinute
-	o.mu.Unlock()
-	if over {
-		oauthError(w, http.StatusTooManyRequests, "temporarily_unavailable", "too many registrations; try again in a minute")
-		return
-	}
 	var in struct {
 		RedirectURIs            []string `json:"redirect_uris"`
 		ClientName              string   `json:"client_name"`
@@ -304,7 +299,21 @@ func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	n, err := o.st.PruneOAuthClients(r.Context(), now.Add(-clientIdleTTL))
+	// Count the registrations that would be kept, so that requests that are
+	// refused do not use the room of the minute.
+	now := o.now()
+	o.mu.Lock()
+	if now.Sub(o.regWindow) >= time.Minute {
+		o.regWindow, o.regCount = now, 0
+	}
+	o.regCount++
+	over := o.regCount > registrationsPerMinute
+	o.mu.Unlock()
+	if over {
+		oauthError(w, http.StatusTooManyRequests, "temporarily_unavailable", "too many registrations; try again in a minute")
+		return
+	}
+	n, err := o.st.PruneOAuthClients(r.Context(), now.Add(-clientIdleTTL), now.Add(-clientUnletTTL))
 	if err != nil {
 		oauthError(w, http.StatusInternalServerError, "server_error", "cannot read the clients")
 		return
@@ -623,8 +632,9 @@ func (s *Server) giveCode(w http.ResponseWriter, r *http.Request, a authRequest,
 	s.redirectBack(w, r, a, url.Values{"code": {code}})
 }
 
-// tokenPair gives an access token and a refresh token of family.
-func (s *Server) tokenPair(ctx context.Context, w http.ResponseWriter, family, email, clientID, scope string) {
+// tokenPair gives an access token and a refresh token of family: of a new
+// authorization when parent is "", or for the refresh token of parent.
+func (s *Server) tokenPair(ctx context.Context, w http.ResponseWriter, parent, family, email, clientID, scope string) {
 	o := s.oauth
 	now := o.now()
 	a, err1 := randomHex(32)
@@ -634,10 +644,24 @@ func (s *Server) tokenPair(ctx context.Context, w http.ResponseWriter, family, e
 		return
 	}
 	access, refresh := accessTokenPrefix+a, refreshTokenPrefix+rt
-	if err := o.st.CreateOAuthTokens(ctx, now,
-		store.OAuthToken{Hash: sessionHash(access), Kind: store.OAuthAccess, Family: family, Email: email, ClientID: clientID, Scope: scope, CreatedAt: now, ExpiresAt: now.Add(accessTokenTTL)},
-		store.OAuthToken{Hash: sessionHash(refresh), Kind: store.OAuthRefresh, Family: family, Email: email, ClientID: clientID, Scope: scope, CreatedAt: now, ExpiresAt: now.Add(refreshTokenTTL)},
-	); err != nil {
+	ts := []store.OAuthToken{
+		{Hash: sessionHash(access), Kind: store.OAuthAccess, Family: family, Email: email, ClientID: clientID, Scope: scope, CreatedAt: now, ExpiresAt: now.Add(accessTokenTTL)},
+		{Hash: sessionHash(refresh), Kind: store.OAuthRefresh, Family: family, Email: email, ClientID: clientID, Scope: scope, CreatedAt: now, ExpiresAt: now.Add(refreshTokenTTL)},
+	}
+	var err error
+	if parent == "" {
+		err = o.st.CreateOAuthTokens(ctx, now, ts...)
+	} else {
+		// The family may have been taken back since the refresh token was
+		// used (another use of it, a revocation): then give nothing.
+		err = o.st.RotateOAuthTokens(ctx, now, parent, ts...)
+	}
+	switch {
+	case errors.Is(err, store.ErrOAuthTokenReused):
+		slog.WarnContext(ctx, "the tokens of an MCP client were taken back during a refresh; none are given", "client", clientID)
+		oauthError(w, http.StatusBadRequest, "invalid_grant", "the refresh token was taken back")
+		return
+	case err != nil:
 		oauthError(w, http.StatusInternalServerError, "server_error", "cannot keep the tokens")
 		return
 	}
@@ -684,7 +708,7 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
 				oauthError(w, http.StatusInternalServerError, "server_error", err.Error())
 				return
 			}
-			s.tokenPair(r.Context(), w, family, c.email, c.clientID, c.scope)
+			s.tokenPair(r.Context(), w, "", family, c.email, c.clientID, c.scope)
 		}
 	case "refresh_token":
 		t, ok, err := o.st.UseOAuthRefreshToken(r.Context(), sessionHash(f.Get("refresh_token")), o.now())
@@ -713,7 +737,7 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 			}
-			s.tokenPair(r.Context(), w, t.Family, t.Email, t.ClientID, scope)
+			s.tokenPair(r.Context(), w, t.Hash, t.Family, t.Email, t.ClientID, scope)
 		}
 	default:
 		oauthError(w, http.StatusBadRequest, "unsupported_grant_type", "give authorization_code or refresh_token")
