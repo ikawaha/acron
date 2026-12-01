@@ -45,6 +45,12 @@ type serverFile struct {
 		Write []string `yaml:"write"`
 		Read  []string `yaml:"read"`
 	} `yaml:"users"`
+	OIDC *struct {
+		Issuer           string `yaml:"issuer"`
+		ClientID         string `yaml:"client_id"`
+		ClientSecretFile string `yaml:"client_secret_file"`
+		HostedDomain     string `yaml:"hosted_domain"`
+	} `yaml:"oidc"`
 }
 
 // Server is how the daemon serves a team from a server (server mode): the
@@ -56,9 +62,23 @@ type Server struct {
 	// ALB is the load balancer of AWS that logs the people in (OIDC) and
 	// tells who they are, signed; nil for none.
 	ALB *ALB
+	// OIDC is the provider the people log in with to the dashboard (Google,
+	// say), with acron as its client; nil for none.
+	OIDC *OIDC
 	// Writers and Readers are the people (e-mail addresses, or *@domain)
 	// who may change and run, or only see.
 	Writers, Readers []string
+}
+
+// OIDC is a provider of OpenID Connect that acron sends the people to log
+// in with, and the client acron is of it.
+type OIDC struct {
+	Issuer       string // such as https://accounts.google.com
+	ClientID     string
+	ClientSecret string // from client_secret_file or ACRON_OIDC_CLIENT_SECRET
+	// HostedDomain is the domain of Google Workspace the people are of: the
+	// hd claim of the ID token must be it.
+	HostedDomain string
 }
 
 // ALB is a load balancer of AWS whose OIDC authentication tells the daemon
@@ -127,10 +147,48 @@ func (c *Config) Server() (Server, error) {
 			*l.dest = append(*l.dest, v)
 		}
 	}
-	if (len(out.Writers) > 0 || len(out.Readers) > 0) && out.ALB == nil {
-		return Server{}, fmt.Errorf("%s: server.users needs server.alb, which tells who the people are", c.FilePath())
+	if o := f.Server.OIDC; o != nil {
+		oidc, err := c.oidc(o.Issuer, o.ClientID, o.ClientSecretFile, o.HostedDomain)
+		if err != nil {
+			return Server{}, err
+		}
+		out.OIDC = oidc
+	}
+	if (len(out.Writers) > 0 || len(out.Readers) > 0) && out.ALB == nil && out.OIDC == nil {
+		return Server{}, fmt.Errorf("%s: server.users needs server.alb or server.oidc, which tell who the people are", c.FilePath())
 	}
 	return out, nil
+}
+
+// oidc checks server.oidc and reads the secret of the client: from the file
+// client_secret_file (which only the user may read, as the token), or else
+// from ACRON_OIDC_CLIENT_SECRET.
+func (c *Config) oidc(issuer, clientID, secretFile, domain string) (*OIDC, error) {
+	issuer, clientID, domain = strings.TrimSpace(issuer), strings.TrimSpace(clientID), strings.ToLower(strings.TrimSpace(domain))
+	if u, err := url.Parse(issuer); err != nil || u.Scheme != "https" || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+		return nil, fmt.Errorf("%s: server.oidc.issuer %q: give the https URL of the provider, such as https://accounts.google.com", c.FilePath(), issuer)
+	}
+	if clientID == "" {
+		return nil, fmt.Errorf("%s: server.oidc.client_id: give the ID of the client of acron at the provider", c.FilePath())
+	}
+	if domain == "" || strings.ContainsAny(domain, "@*/ ") || !strings.Contains(domain, ".") {
+		return nil, fmt.Errorf("%s: server.oidc.hosted_domain %q: give the domain of Google Workspace the people are of, such as example.com", c.FilePath(), domain)
+	}
+	secret := os.Getenv("ACRON_OIDC_CLIENT_SECRET")
+	if secretFile = strings.TrimSpace(secretFile); secretFile != "" {
+		if !filepath.IsAbs(secretFile) {
+			secretFile = filepath.Join(c.Home, secretFile)
+		}
+		b, err := os.ReadFile(secretFile)
+		if err != nil {
+			return nil, fmt.Errorf("%s: server.oidc.client_secret_file: %w", c.FilePath(), err)
+		}
+		secret = string(b)
+	}
+	if secret = strings.TrimSpace(secret); secret == "" {
+		return nil, fmt.Errorf("%s: server.oidc: give the secret of the client in client_secret_file, or in ACRON_OIDC_CLIENT_SECRET", c.FilePath())
+	}
+	return &OIDC{Issuer: strings.TrimRight(issuer, "/"), ClientID: clientID, ClientSecret: secret, HostedDomain: domain}, nil
 }
 
 // RoleOf is the role of the person of the e-mail address email: write when

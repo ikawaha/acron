@@ -283,6 +283,48 @@ func TestServer(t *testing.T) {
 	}
 }
 
+func TestServerOIDC(t *testing.T) {
+	c := &Config{Home: t.TempDir()}
+	write := func(s string) {
+		t.Helper()
+		if err := os.WriteFile(c.FilePath(), []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(c.Home, "google-secret"), []byte("s3cret\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const base = "server:\n  url: https://acron.example.internal\n  users: {write: [alice@example.com]}\n  oidc:\n"
+	write(base + "    issuer: https://accounts.google.com/\n    client_id: abc.apps.googleusercontent.com\n    client_secret_file: google-secret\n    hosted_domain: Example.com\n")
+	s, err := c.Server()
+	if err != nil || s.OIDC == nil {
+		t.Fatalf("%+v, %v", s, err)
+	}
+	if o := *s.OIDC; o.Issuer != "https://accounts.google.com" || o.ClientID != "abc.apps.googleusercontent.com" || o.ClientSecret != "s3cret" || o.HostedDomain != "example.com" {
+		t.Errorf("%+v", o)
+	}
+	// The secret may come from the environment instead.
+	t.Setenv("ACRON_OIDC_CLIENT_SECRET", "from-env")
+	write(base + "    issuer: https://accounts.google.com\n    client_id: abc\n    hosted_domain: example.com\n")
+	if s, err := c.Server(); err != nil || s.OIDC.ClientSecret != "from-env" {
+		t.Errorf("secret from the environment: %+v, %v", s.OIDC, err)
+	}
+	t.Setenv("ACRON_OIDC_CLIENT_SECRET", "")
+	for name, bad := range map[string]string{
+		"no secret":          "    issuer: https://accounts.google.com\n    client_id: abc\n    hosted_domain: example.com\n",
+		"no secret file":     "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: nope\n    hosted_domain: example.com\n",
+		"an http issuer":     "    issuer: http://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n    hosted_domain: example.com\n",
+		"no client":          "    issuer: https://accounts.google.com\n    client_secret_file: google-secret\n    hosted_domain: example.com\n",
+		"no domain":          "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n",
+		"a domain with an @": "    issuer: https://accounts.google.com\n    client_id: abc\n    client_secret_file: google-secret\n    hosted_domain: a@example.com\n",
+	} {
+		write(base + bad)
+		if _, err := c.Server(); err == nil {
+			t.Errorf("%s: taken", name)
+		}
+	}
+}
+
 func TestServerUsers(t *testing.T) {
 	c := &Config{Home: t.TempDir()}
 	write := func(s string) {
@@ -314,7 +356,7 @@ func TestServerUsers(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{
-		"server:\n  url: https://x\n  users:\n    read: [a@x]\n", // no alb
+		"server:\n  url: https://x\n  users:\n    read: [a@x]\n", // no alb nor oidc
 		"server:\n  url: https://x\n  alb: {region: tokyo, signer: arn:aws:elasticloadbalancing:x}\n",
 		"server:\n  url: https://x\n  alb: {region: ap-northeast-1, signer: abc}\n",
 		"server:\n  url: https://x\n  alb: {region: ap-northeast-1, signer: arn:aws:elasticloadbalancing:x}\n  users: {read: [a*@x]}\n",

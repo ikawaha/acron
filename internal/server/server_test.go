@@ -16,9 +16,9 @@ import (
 func TestGuard(t *testing.T) {
 	const token = "secret"
 	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
-	session := func(w http.ResponseWriter, r *http.Request) bool {
+	session := func(w http.ResponseWriter, r *http.Request) (string, bool) {
 		c, err := r.Cookie(cookieName)
-		return err == nil && c.Value == "session"
+		return "", err == nil && c.Value == "session"
 	}
 	h := guard(ok, guardConfig{token: token, addr: "127.0.0.1:7319", session: session})
 
@@ -76,24 +76,28 @@ func TestGuard(t *testing.T) {
 
 // memSessions keeps sessions in memory, as the store does in the database.
 type memSessions struct {
-	mu sync.Mutex
-	m  map[string]time.Time
+	mu    sync.Mutex
+	m     map[string]time.Time
+	email map[string]string
 }
 
-func newMemSessions() *memSessions { return &memSessions{m: map[string]time.Time{}} }
+func newMemSessions() *memSessions {
+	return &memSessions{m: map[string]time.Time{}, email: map[string]string{}}
+}
 
-func (m *memSessions) CreateSession(_ context.Context, hash string, now, exp time.Time) error {
+func (m *memSessions) CreateSession(_ context.Context, hash, email string, now, exp time.Time) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.m[hash] = exp
+	m.email[hash] = email
 	return nil
 }
 
-func (m *memSessions) Session(_ context.Context, hash string, now time.Time) (time.Time, bool, error) {
+func (m *memSessions) Session(_ context.Context, hash string, now time.Time) (time.Time, string, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	exp, ok := m.m[hash]
-	return exp, ok && now.Before(exp), nil
+	return exp, m.email[hash], ok && now.Before(exp), nil
 }
 
 func (m *memSessions) ExtendSession(_ context.Context, hash string, exp time.Time) error {
@@ -438,7 +442,7 @@ func TestInstance(t *testing.T) {
 	}{{"tcp", s.Handler()}, {"socket", s.LocalHandler()}} {
 		w := get(h.h, "GET", "/instance", nil, nil)
 		var body map[string]string
-		if err := json.Unmarshal(w.Body.Bytes(), &body); w.Code != http.StatusOK || err != nil || body["name"] != "staging" || len(body) != 1 {
+		if err := json.Unmarshal(w.Body.Bytes(), &body); w.Code != http.StatusOK || err != nil || body["name"] != "staging" || body["oidc"] != "" || len(body) != 2 {
 			t.Errorf("%s: /instance = %d %q", h.name, w.Code, w.Body.String())
 		}
 	}

@@ -12,26 +12,28 @@ import (
 
 // CreateSession saves a session that expires at exp, and forgets the sessions
 // that expired.
-func (s *Store) CreateSession(ctx context.Context, hash string, now, exp time.Time) error {
+func (s *Store) CreateSession(ctx context.Context, hash, email string, now, exp time.Time) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM sessions WHERE expires_at <= ?`, now.Unix()); err != nil {
 		return err
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO sessions (hash, created_at, expires_at) VALUES (?, ?, ?)`, hash, now.Unix(), exp.Unix())
+	_, err := s.db.ExecContext(ctx, `INSERT INTO sessions (hash, created_at, expires_at, email) VALUES (?, ?, ?, ?)`, hash, now.Unix(), exp.Unix(), email)
 	return err
 }
 
-// Session reports whether the session is saved and not expired at now, and
-// when it expires.
-func (s *Store) Session(ctx context.Context, hash string, now time.Time) (time.Time, bool, error) {
+// Session reports whether the session is saved and not expired at now,
+// when it expires, and whose it is: the e-mail address of a person who
+// logged in with the OIDC provider, or "" for a login of `acron ui`.
+func (s *Store) Session(ctx context.Context, hash string, now time.Time) (time.Time, string, bool, error) {
 	var exp int64
-	err := s.db.QueryRowContext(ctx, `SELECT expires_at FROM sessions WHERE hash = ? AND expires_at > ?`, hash, now.Unix()).Scan(&exp)
+	var email string
+	err := s.db.QueryRowContext(ctx, `SELECT expires_at, email FROM sessions WHERE hash = ? AND expires_at > ?`, hash, now.Unix()).Scan(&exp, &email)
 	if errors.Is(err, sql.ErrNoRows) {
-		return time.Time{}, false, nil
+		return time.Time{}, "", false, nil
 	}
 	if err != nil {
-		return time.Time{}, false, err
+		return time.Time{}, "", false, err
 	}
-	return time.Unix(exp, 0), true, nil
+	return time.Unix(exp, 0), email, true, nil
 }
 
 // ExtendSession moves when the session expires to exp.

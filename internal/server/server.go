@@ -71,8 +71,8 @@ const (
 
 // Sessions keeps the sessions of the dashboard, by the hash of their value.
 type Sessions interface {
-	CreateSession(ctx context.Context, hash string, now, exp time.Time) error
-	Session(ctx context.Context, hash string, now time.Time) (time.Time, bool, error)
+	CreateSession(ctx context.Context, hash, email string, now, exp time.Time) error
+	Session(ctx context.Context, hash string, now time.Time) (exp time.Time, email string, ok bool, err error)
 	ExtendSession(ctx context.Context, hash string, exp time.Time) error
 	DeleteSession(ctx context.Context, hash string) error
 	DeleteSessions(ctx context.Context, now time.Time) (int, error)
@@ -114,6 +114,9 @@ type Server struct {
 	tcpMCP atomic.Int64
 	// name is the name of the daemon, for GET /instance; see SetName.
 	name string
+	// oidc logs the people in with an OpenID Connect provider; nil for
+	// none. See SetOIDC.
+	oidc *oidcLogin
 	// health tells whether the daemon works, for GET /healthz; see SetHealth.
 	health func(context.Context) error
 	// shutdown stops the daemon, for POST /local/shutdown; see SetShutdown.
@@ -138,6 +141,11 @@ type Server struct {
 func (s *Server) SetUsers(region, signer string, roleOf func(email string) string) {
 	s.alb, s.roleOf = newALBVerifier(region, signer), roleOf
 }
+
+// SetRoles sets the role of the people by their e-mail address (none, "",
+// keeps them out), however they log in: through the load balancer or with
+// the OIDC provider (SetOIDC).
+func (s *Server) SetRoles(roleOf func(email string) string) { s.roleOf = roleOf }
 
 // SetAPIKeys sets the API keys the TCP address takes besides the token, with
 // their roles, and that the socket manages (/local/keys).
@@ -169,7 +177,9 @@ func (s *Server) SetName(name string) { s.name = name }
 func (s *Server) instance(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(map[string]string{"name": s.name})
+	// oidc names the provider the people log in with ("" for none), for the
+	// button of the page before the login.
+	json.NewEncoder(w).Encode(map[string]string{"name": s.name, "oidc": s.oidcName()})
 }
 
 // healthz answers 200 ok when the daemon works, or 503 with one word that
@@ -217,6 +227,8 @@ func (s *Server) Handler() http.Handler {
 		s.api.ServeHTTP(w, r)
 	}))
 	root.HandleFunc("GET /login", s.login)
+	root.HandleFunc("GET "+oidcPath, s.oidcStart)
+	root.HandleFunc("GET "+oidcCallbackPath, s.oidcCallback)
 	root.HandleFunc("GET /healthz", s.healthz)
 	root.HandleFunc("GET /instance", s.instance)
 	root.HandleFunc("POST /logout", s.logout)
@@ -233,7 +245,12 @@ func (s *Server) Handler() http.Handler {
 		id := IdentityFrom(r.Context())
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		json.NewEncoder(w).Encode(map[string]string{"kind": id.Kind, "name": id.Name, "role": id.Role})
+		json.NewEncoder(w).Encode(struct {
+			Kind    string `json:"kind"`
+			Name    string `json:"name"`
+			Role    string `json:"role"`
+			Session bool   `json:"session,omitempty"` // logs out at acron
+		}{id.Kind, id.Name, id.Role, id.Session})
 	})
 	s.handleAudit(root)
 	return guard(limitBody(s.audited(root, false)), guardConfig{token: s.token, tcpToken: s.tcpToken(), addr: s.addr,
@@ -361,7 +378,8 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
-		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" || r.URL.Path == "/icon.svg" || r.URL.Path == "/logo.svg" || r.URL.Path == "/healthz" || r.URL.Path == "/instance" {
+		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" || r.URL.Path == "/icon.svg" || r.URL.Path == "/logo.svg" || r.URL.Path == "/healthz" || r.URL.Path == "/instance" ||
+			r.URL.Path == oidcPath || r.URL.Path == oidcCallbackPath {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -411,8 +429,21 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 				http.Error(w, "invalid token", http.StatusUnauthorized)
 				return
 			}
-		} else if g.session(w, r) {
+		} else if email, ok := g.session(w, r); ok {
 			id = Identity{Kind: KindSession, Name: "dashboard", Role: store.RoleWrite}
+			if email != "" {
+				// A person of the OIDC provider: the role is looked up at
+				// each request, so that one taken out of server.users is out.
+				role := ""
+				if g.roleOf != nil {
+					role = g.roleOf(email)
+				}
+				if role == "" {
+					http.Error(w, fmt.Sprintf("forbidden: %s is not in server.users of acron", email), http.StatusForbidden)
+					return
+				}
+				id = Identity{Kind: KindUser, Name: email, Role: role, Session: true}
+			}
 			cookie = true
 		} else {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="acron"`)
@@ -456,20 +487,20 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 // session reports whether the request has the cookie of a session that is
 // not expired, and moves the end of the session to sessionTTL later (also
 // in the cookie) when it was set more than sessionRenew ago.
-func (s *Server) session(w http.ResponseWriter, r *http.Request) bool {
+func (s *Server) session(w http.ResponseWriter, r *http.Request) (string, bool) {
 	c, err := r.Cookie(s.cookie)
 	if err != nil || c.Value == "" {
-		return false
+		return "", false
 	}
 	now := time.Now()
 	hash := sessionHash(c.Value)
-	exp, ok, err := s.sessions.Session(r.Context(), hash, now)
+	exp, email, ok, err := s.sessions.Session(r.Context(), hash, now)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "read a session", "error", err)
-		return false
+		return "", false
 	}
 	if !ok {
-		return false
+		return "", false
 	}
 	if next := now.Add(sessionTTL); next.Sub(exp) >= sessionRenew {
 		if err := s.sessions.ExtendSession(r.Context(), hash, next); err != nil {
@@ -478,7 +509,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) bool {
 			s.setSessionCookie(w, c.Value, sessionTTL)
 		}
 	}
-	return true
+	return email, true
 }
 
 // login starts a session of the dashboard from the code (or the token) in
@@ -506,7 +537,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	value := hex.EncodeToString(b)
 	now := time.Now()
-	if err := s.sessions.CreateSession(r.Context(), sessionHash(value), now, now.Add(sessionTTL)); err != nil {
+	if err := s.sessions.CreateSession(r.Context(), sessionHash(value), "", now, now.Add(sessionTTL)); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
