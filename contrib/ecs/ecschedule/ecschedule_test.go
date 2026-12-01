@@ -23,6 +23,9 @@ func TestConvertCron(t *testing.T) {
 		"cron(0 6-2 * * ? *)":      {"0 6-23,0-2 * * ?", "UTC"},
 		"cron(0/15 * * * ? *)":     {"0/15 * * * ?", "UTC"},
 		"cron(0 12 ? * 6-2 *)":     {"0 12 ? * 5-6,0-1", "UTC"}, // FRI-MON past SAT
+		"cron(30 23-11 * * ? *)":   {"30 23,0-11 * * ?", "UTC"}, // 23 alone, not 23-23
+		"cron(0 22-0 * * ? *)":     {"0 22-23,0 * * ?", "UTC"},  // 0 alone, not 0-0
+		"cron(0 9 ? * 7-1 *)":      {"0 9 ? * 6,0", "UTC"},      // SAT-SUN
 	} {
 		got, err := ConvertCron(in)
 		if err != nil || got != want {
