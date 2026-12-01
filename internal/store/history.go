@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"errors"
-	"strings"
 	"time"
 )
 
@@ -31,12 +30,12 @@ type RunSummary struct {
 
 // RunSummaries returns the summary of the runs of each job, by job ID.
 func (s *Store) RunSummaries(ctx context.Context) (map[int64]*RunSummary, error) {
-	return s.runSummaries(ctx, "", nil)
+	return s.runSummaries(ctx, 0)
 }
 
 // JobRunSummary is RunSummaries for one job.
 func (s *Store) JobRunSummary(ctx context.Context, jobID int64) (*RunSummary, error) {
-	m, err := s.runSummaries(ctx, "AND job_id=?", []any{jobID})
+	m, err := s.runSummaries(ctx, jobID)
 	if err != nil {
 		return nil, err
 	}
@@ -46,9 +45,18 @@ func (s *Store) JobRunSummary(ctx context.Context, jobID int64) (*RunSummary, er
 	return &RunSummary{}, nil
 }
 
-// runSummaries computes the summaries of the jobs that cond (an AND clause
-// on runs, with its args) picks.
-func (s *Store) runSummaries(ctx context.Context, cond string, args []any) (map[int64]*RunSummary, error) {
+// runSummaries computes the summaries of all jobs, or of the job jobID when
+// it is not 0.
+//
+// It looks up the latest runs job by job, by the index on job_id and id:
+// with a week of runs of jobs every minute (a hundred thousand and more),
+// picking them from all runs took most of a second at each refresh of the
+// dashboard.
+func (s *Store) runSummaries(ctx context.Context, jobID int64) (map[int64]*RunSummary, error) {
+	cond, args := "", []any{}
+	if jobID != 0 {
+		cond, args = "AND j.id=?", []any{jobID}
+	}
 	m := map[int64]*RunSummary{}
 	sum := func(id int64) *RunSummary {
 		if m[id] == nil {
@@ -72,15 +80,16 @@ func (s *Store) runSummaries(ctx context.Context, cond string, args []any) (map[
 		return rows.Err()
 	}
 
-	err := scanRuns(`SELECT `+runColumns+` FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY job_id ORDER BY id DESC) AS n
-		FROM runs WHERE status NOT IN (?, ?, ?) `+cond+`) WHERE n <= ? ORDER BY job_id, id`,
-		append(append([]any{StatusSkipped, StatusQueued, StatusNoItems}, args...), RecentRuns),
+	err := scanRuns(`SELECT `+runColumns+` FROM runs WHERE id IN (SELECT r.id FROM job_state j JOIN runs r ON r.id IN
+		(SELECT id FROM runs WHERE job_id=j.id AND status NOT IN (?, ?, ?) ORDER BY id DESC LIMIT ?) WHERE 1=1 `+cond+`)
+		ORDER BY job_id, id`,
+		append([]any{StatusSkipped, StatusQueued, StatusNoItems, RecentRuns}, args...),
 		func(r *Run) { sum(r.JobID).Recent = append(sum(r.JobID).Recent, r) })
 	if err != nil {
 		return nil, err
 	}
-	err = scanRuns(`SELECT `+runColumns+` FROM runs WHERE id IN
-		(SELECT MAX(id) FROM runs WHERE status=? `+cond+` GROUP BY job_id)`,
+	err = scanRuns(`SELECT `+runColumns+` FROM runs WHERE id IN (SELECT
+		(SELECT id FROM runs WHERE job_id=j.id AND status=? ORDER BY id DESC LIMIT 1) FROM job_state j WHERE 1=1 `+cond+`)`,
 		append([]any{StatusSuccess}, args...),
 		func(r *Run) { sum(r.JobID).LastSuccess = r })
 	if err != nil {
@@ -88,8 +97,7 @@ func (s *Store) runSummaries(ctx context.Context, cond string, args []any) (map[
 	}
 	// The failures in a row are counted as runs finish (countResult): the
 	// runs left may not tell them all, once the old ones are pruned.
-	fcond := strings.Replace(cond, "job_id", "id", 1)
-	rows, err := s.db.QueryContext(ctx, `SELECT id, failures FROM job_state WHERE failures > 0 `+fcond, args...)
+	rows, err := s.db.QueryContext(ctx, `SELECT j.id, j.failures FROM job_state j WHERE j.failures > 0 `+cond, args...)
 	if err != nil {
 		return nil, err
 	}
