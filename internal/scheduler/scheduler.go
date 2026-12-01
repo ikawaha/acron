@@ -69,6 +69,7 @@ type Scheduler struct {
 	// job before it; see WithFinished.
 	finished func(j *store.Job, run *store.Run, before store.FailureState)
 	ended    func(j *store.Job, run *store.Run) // see WithEnded
+	started  func(j *store.Job, run *store.Run) // see WithStarted
 	// runContext gives the context of the records of the log about a run;
 	// see WithRunContext.
 	runContext func(ctx context.Context, runID int64) context.Context
@@ -180,6 +181,13 @@ func WithLang(lang string) Option {
 // failures. f runs in the goroutine of the run.
 func WithFinished(f func(j *store.Job, run *store.Run, before store.FailureState)) Option {
 	return func(s *Scheduler) { s.finished = f }
+}
+
+// WithStarted makes the scheduler call f when a run it executes starts its
+// process (once for a run of per_item), each attempt of a retry too, such as
+// to tell of it. f runs in the goroutine of the run, and must not hold it up.
+func WithStarted(f func(j *store.Job, run *store.Run)) Option {
+	return func(s *Scheduler) { s.started = f }
 }
 
 // WithEnded makes the scheduler call f after each run it executed is
@@ -1221,7 +1229,13 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 			s.runner.Run(runCtx, runJob, run, func() error {
 				// Mark the run running before the process starts: a run left
 				// pending is then known to have done nothing.
-				return s.store.SetRunStatus(context.Background(), run.ID, store.StatusRunning)
+				if err := s.store.SetRunStatus(context.Background(), run.ID, store.StatusRunning); err != nil {
+					return err
+				}
+				if s.started != nil {
+					s.started(j, run)
+				}
+				return nil
 			})
 		}
 		before, err := s.store.JobFailureState(context.Background(), j.ID)

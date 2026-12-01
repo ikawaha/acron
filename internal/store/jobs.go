@@ -30,26 +30,29 @@ type Job struct {
 	// none. A nil Tools leaves the default set.
 	DisallowedTools []string
 	Tools           []string
-	Quiet           bool     // do not tell of its failures (the file says notify: false)
-	NotifyCommand   string   // runs on its events, instead of the notify.command of config.yaml
-	Retry           *Retry   // runs it again when a run fails; nil for never
-	Blackout        []string // windows in which no run of it starts, in the time zone of its schedule
-	Check           *Check   // finds what to do before a run; nil for none
-	Sandbox         *Sandbox // a prompt job runs its commands in the sandbox of Claude Code; nil for none
-	PermissionMode  string
-	Model           string
-	TimeoutSec      int
-	CatchUp         string
-	Groups          []string      // the groups the job takes slots of
-	Tags            []string      // labels to find the job by
-	Weight          int           // the number of slots it takes in each of its groups
-	MaxWait         time.Duration // how long a run may wait in the queue; 0 for no limit
-	Interruptible   bool          // a pause may stop its running run
-	StopGrace       time.Duration // how long a stopped run has from SIGTERM to SIGKILL; 0 for DefaultStopGrace
-	Spread          time.Duration // its runs come up to this much after the times of its schedule (see Offset); 0 for none
-	History         int           // runs to keep; 0 for the default of acron
-	HistoryDays     int           // days to keep the runs older than History, without their output; 0 for the default of acron
-	FileHash        string        // SHA-256 of the content of the file, as indexed: the version of the definition
+	Quiet           bool   // do not tell of its failures (the file says notify: false)
+	NotifyCommand   string // runs on its events, instead of the notify.command of config.yaml
+	// NotifyOn are the runs it tells of besides its failures: EventStarted
+	// when a run starts, EventFinished when it ends.
+	NotifyOn       []string
+	Retry          *Retry   // runs it again when a run fails; nil for never
+	Blackout       []string // windows in which no run of it starts, in the time zone of its schedule
+	Check          *Check   // finds what to do before a run; nil for none
+	Sandbox        *Sandbox // a prompt job runs its commands in the sandbox of Claude Code; nil for none
+	PermissionMode string
+	Model          string
+	TimeoutSec     int
+	CatchUp        string
+	Groups         []string      // the groups the job takes slots of
+	Tags           []string      // labels to find the job by
+	Weight         int           // the number of slots it takes in each of its groups
+	MaxWait        time.Duration // how long a run may wait in the queue; 0 for no limit
+	Interruptible  bool          // a pause may stop its running run
+	StopGrace      time.Duration // how long a stopped run has from SIGTERM to SIGKILL; 0 for DefaultStopGrace
+	Spread         time.Duration // its runs come up to this much after the times of its schedule (see Offset); 0 for none
+	History        int           // runs to keep; 0 for the default of acron
+	HistoryDays    int           // days to keep the runs older than History, without their output; 0 for the default of acron
+	FileHash       string        // SHA-256 of the content of the file, as indexed: the version of the definition
 
 	// State, which the file does not hold.
 	Enabled   bool
@@ -121,7 +124,7 @@ type IndexedFile struct {
 }
 
 const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
-	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.spread_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.check_spec, j.sandbox, j.history_days, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.spread_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.check_spec, j.sandbox, j.history_days, j.notify_on, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
 
@@ -141,6 +144,7 @@ func scanJob(row scanner) (*Job, error) {
 		blackout   string
 		check      string
 		sandbox    string
+		notifyOn   string
 		intr       int
 		sched      string
 		enabled    int
@@ -149,7 +153,7 @@ func scanJob(row scanner) (*Job, error) {
 		updated    int64
 	)
 	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
-		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &spread, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &check, &sandbox, &j.HistoryDays, &j.FileHash, &enabled, &next, &created, &updated)
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &spread, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &check, &sandbox, &j.HistoryDays, &notifyOn, &j.FileHash, &enabled, &next, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -176,6 +180,11 @@ func scanJob(row scanner) (*Job, error) {
 		return nil, fmt.Errorf("job %s: disallowed_tools: %w", j.Name, err)
 	}
 	j.Quiet = notify == 0
+	if notifyOn != "" {
+		if err := json.Unmarshal([]byte(notifyOn), &j.NotifyOn); err != nil {
+			return nil, fmt.Errorf("job %s: notify_on: %w", j.Name, err)
+		}
+	}
 	if err := json.Unmarshal([]byte(retry), &j.Retry); err != nil { // null for nil
 		return nil, fmt.Errorf("job %s: retry: %w", j.Name, err)
 	}
@@ -299,14 +308,20 @@ func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) er
 	if err != nil {
 		return err
 	}
+	var notifyOn []byte // '' for none
+	if len(j.NotifyOn) > 0 {
+		if notifyOn, err = json.Marshal(j.NotifyOn); err != nil {
+			return err
+		}
+	}
 	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, schedule_source, kind,
 		prompt, command, workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up, groups, tags, weight, max_wait_sec,
-		interruptible, stop_grace_sec, spread_sec, history, disallowed_tools, tools, notify, notify_command, retry, blackout, check_spec, sandbox, history_days, file_path, file_hash, file_size, file_mtime, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		interruptible, stop_grace_sec, spread_sec, history, disallowed_tools, tools, notify, notify_command, retry, blackout, check_spec, sandbox, history_days, notify_on, file_path, file_hash, file_size, file_mtime, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Description, string(sched), j.ScheduleSource, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
 		j.PermissionMode, j.Model, j.TimeoutSec, j.CatchUp, string(groups), string(tags), max(j.Weight, 1), int64(j.MaxWait/time.Second),
 		boolInt(j.Interruptible), int64(j.StopGrace/time.Second), int64(j.Spread/time.Second), j.History,
-		string(disallowed), string(builtin), boolInt(!j.Quiet), j.NotifyCommand, string(retry), string(blackout), string(check), string(sandbox), j.HistoryDays, f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
+		string(disallowed), string(builtin), boolInt(!j.Quiet), j.NotifyCommand, string(retry), string(blackout), string(check), string(sandbox), j.HistoryDays, string(notifyOn), f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
 	if err != nil {
 		return err
 	}

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -125,5 +126,24 @@ func TestGroupWarnings(t *testing.T) {
 				t.Errorf("ja = %q", ja)
 			}
 		})
+	}
+}
+
+// A job that tells of each run is warned when it runs often.
+func TestNotifyOnWarning(t *testing.T) {
+	for sched, want := range map[string]bool{"every 2m": true, "every 1h": false, "daily 09:00": false} {
+		j := &store.Job{Kind: store.KindCommand, Schedule: schedule.MustParse(sched), NotifyOn: []string{store.EventFinished}}
+		w := warningsOf(j, "en")
+		if got := len(w) == 1 && strings.Contains(w[0], "notify_on"); got != want {
+			t.Errorf("%s: %q", sched, w)
+		}
+	}
+	j := &store.Job{Kind: store.KindCommand, Schedule: schedule.MustParse("every 2m")}
+	if w := warningsOf(j, "en"); w != nil {
+		t.Errorf("no notify_on: %q", w)
+	}
+	j.NotifyOn = []string{store.EventStarted}
+	if w := warningsOf(j, "ja"); len(w) != 1 || !strings.Contains(w[0], "2 分ほどごと") {
+		t.Errorf("ja: %q", w)
 	}
 }

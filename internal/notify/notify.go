@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -84,6 +85,30 @@ func (n *Notifier) RunFinished(ctx context.Context, j *store.Job, run *store.Run
 	}
 }
 
+// RunStarted tells of a run that started its process, when its job asks for
+// it (notify_on: started). It is told of, not recorded as an event.
+func (n *Notifier) RunStarted(j *store.Job, run *store.Run) {
+	if j.Quiet || !slices.Contains(j.NotifyOn, store.EventStarted) {
+		return
+	}
+	n.Notify(store.Event{Kind: store.EventStarted, JobID: j.ID, JobName: j.Name, RunID: run.ID, Status: store.StatusRunning, Attempt: run.Attempt, LogPath: run.LogPath, At: n.now()})
+}
+
+// RunEnded tells of a run that ended, each attempt of a retry, when its job
+// asks for it (notify_on: finished). A run that did not run its process
+// (skipped, no items) and one the daemon stopped (aborted) are not told of.
+// It is told of, not recorded as an event.
+func (n *Notifier) RunEnded(j *store.Job, run *store.Run) {
+	if j.Quiet || !slices.Contains(j.NotifyOn, store.EventFinished) {
+		return
+	}
+	switch run.Status {
+	case store.StatusSkipped, store.StatusNoItems, store.StatusAborted, store.StatusPending, store.StatusRunning:
+		return
+	}
+	n.Notify(store.Event{Kind: store.EventFinished, JobID: j.ID, JobName: j.Name, RunID: run.ID, Status: run.Status, ErrorKind: run.ErrorKind, Attempt: run.Attempt, At: n.now()})
+}
+
 // Notify shows an event as a notification of the OS, and has the notify
 // command run on it, once Start started them. It is the listener of the
 // store's events (store.OnEvent).
@@ -140,6 +165,17 @@ func Text(e store.Event, lang string) string {
 		return e.Error
 	case store.EventFileError:
 		return pick("ファイルを使えません", "the file cannot be used")
+	case store.EventStarted:
+		if e.Attempt > 1 {
+			return pick(fmt.Sprintf("始まりました（%d 回目の試行）", e.Attempt), fmt.Sprintf("started (attempt %d)", e.Attempt))
+		}
+		return pick("始まりました", "started")
+	case store.EventFinished:
+		t := pick("終わりました: "+statusText(e.Status, ja), "ended: "+statusText(e.Status, ja))
+		if e.Attempt > 1 {
+			t += pick(fmt.Sprintf("（%d 回目の試行）", e.Attempt), fmt.Sprintf(" (attempt %d)", e.Attempt))
+		}
+		return t
 	case store.EventMissed:
 		if e.Missed != nil {
 			return missedText(*e.Missed, e.At, ja)
@@ -200,6 +236,8 @@ func statusText(status string, ja bool) string {
 		store.StatusFailed:  {"失敗", "failed"},
 		store.StatusTimeout: {"タイムアウト", "timed out"},
 		store.StatusDenied:  {"ツールが拒否されました", "a tool was denied"},
+		store.StatusSuccess: {"成功", "succeeded"},
+		store.StatusStopped: {"中止", "stopped"},
 	}
 	t, ok := m[status]
 	if !ok {

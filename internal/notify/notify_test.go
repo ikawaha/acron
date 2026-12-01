@@ -124,6 +124,10 @@ func TestText(t *testing.T) {
 		{store.Event{Kind: store.EventFailed, Status: store.StatusFailed, Failures: 1}, "失敗", "failed"},
 		{store.Event{Kind: store.EventFailed, Status: store.StatusTimeout, Failures: 3}, "タイムアウト（3 回連続）", "timed out (3 in a row)"},
 		{store.Event{Kind: store.EventFileError, Error: "secret text"}, "ファイルを使えません", "the file cannot be used"},
+		{store.Event{Kind: store.EventStarted, Attempt: 1}, "始まりました", "started"},
+		{store.Event{Kind: store.EventStarted, Attempt: 2}, "始まりました（2 回目の試行）", "started (attempt 2)"},
+		{store.Event{Kind: store.EventFinished, Status: store.StatusSuccess, Attempt: 1}, "終わりました: 成功", "ended: succeeded"},
+		{store.Event{Kind: store.EventFinished, Status: store.StatusStopped, Attempt: 3}, "終わりました: 中止（3 回目の試行）", "ended: stopped (attempt 3)"},
 	} {
 		if got := Text(c.e, "ja"); got != c.ja {
 			t.Errorf("ja: %q, want %q", got, c.ja)
@@ -191,5 +195,63 @@ func TestNotifyMissed(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Error("missed times not shown with notify.missed")
+	}
+}
+
+// A job tells of its runs as they start and end when its notify_on says so;
+// they are shown, not recorded as events.
+func TestRunStartedEnded(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "acron.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	shown := make(chan string, 10)
+	n := &Notifier{Store: st, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Lang: "en",
+		Show: func(title, sub, msg string) error { shown <- sub + ": " + msg; return nil }}
+	next := func() string {
+		t.Helper()
+		select {
+		case got := <-shown:
+			return got
+		case <-time.After(200 * time.Millisecond):
+			return ""
+		}
+	}
+	both := &store.Job{ID: 1, Name: "both", NotifyOn: []string{store.EventStarted, store.EventFinished}}
+	run := &store.Run{ID: 7, Attempt: 1, Status: store.StatusSuccess}
+	n.RunStarted(both, run)
+	if got := next(); got != "both: started" {
+		t.Errorf("started: %q", got)
+	}
+	n.RunEnded(both, run)
+	if got := next(); got != "both: ended: succeeded" {
+		t.Errorf("finished: %q", got)
+	}
+	n.RunEnded(both, &store.Run{ID: 8, Attempt: 2, Status: store.StatusTimeout})
+	if got := next(); got != "both: ended: timed out (attempt 2)" {
+		t.Errorf("finished, attempt 2: %q", got)
+	}
+	// Not the runs that did not run, nor the ones the daemon stopped.
+	for _, status := range []string{store.StatusSkipped, store.StatusNoItems, store.StatusAborted} {
+		n.RunEnded(both, &store.Run{ID: 9, Status: status})
+		if got := next(); got != "" {
+			t.Errorf("told of a run %s: %q", status, got)
+		}
+	}
+	// Only what the job asks for, and nothing for a quiet job.
+	started := &store.Job{ID: 2, Name: "started", NotifyOn: []string{store.EventStarted}}
+	n.RunEnded(started, run)
+	none := &store.Job{ID: 3, Name: "none"}
+	n.RunStarted(none, run)
+	n.RunEnded(none, run)
+	quiet := &store.Job{ID: 4, Name: "quiet", Quiet: true, NotifyOn: []string{store.EventStarted, store.EventFinished}}
+	n.RunStarted(quiet, run)
+	n.RunEnded(quiet, run)
+	if got := next(); got != "" {
+		t.Errorf("told of %q", got)
+	}
+	if es, err := st.Events(context.Background(), 0, time.Time{}, 100); err != nil || len(es) != 0 {
+		t.Errorf("recorded %v, %v", es, err)
 	}
 }

@@ -1451,7 +1451,17 @@ var createJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
@@ -1791,7 +1801,17 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -2956,7 +2976,17 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_text")},
@@ -4681,7 +4711,17 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_text")},
@@ -6326,7 +6366,17 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -7311,7 +7361,17 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
@@ -8406,7 +8466,17 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -9386,7 +9456,17 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
@@ -10496,7 +10576,17 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false. Replaces the list; an empty list clears it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false. Replaces the list; an empty list clears it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("retry")},
@@ -10946,7 +11036,17 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
-		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on")},
+		JSONType:    "array",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -13989,6 +14089,12 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 	if in.Sandbox != nil {
 		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
 	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
+	}
 	return json.Marshal(out)
 }
 
@@ -14087,6 +14193,12 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 	}
 	if in.Sandbox != nil {
 		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
+	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
 	}
 	if in.TimeoutMinutes == nil {
 		out.TimeoutMinutes = 30
@@ -14191,6 +14303,12 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 	}
 	if in.Sandbox != nil {
 		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
+	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -14327,6 +14445,12 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 	}
 	if in.Sandbox != nil {
 		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
+	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -15787,6 +15911,12 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 	if in.Sandbox != nil {
 		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
 	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -15922,6 +16052,12 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 	}
 	if in.Sandbox != nil {
 		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
+	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -16468,6 +16604,12 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 	if in.Sandbox != nil {
 		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
 	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -16603,6 +16745,12 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 	}
 	if in.Sandbox != nil {
 		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
+	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -17143,6 +17291,12 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 			out.Tags[i] = val
 		}
 	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
+	}
 	if in.Retry != nil {
 		out.Retry = encodeRetryToRetryTransport(in.Retry)
 	}
@@ -17237,6 +17391,12 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		out.Tags = make([]string, len(in.Tags))
 		for i, val := range in.Tags {
 			out.Tags[i] = val
+		}
+	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
 		}
 	}
 	if in.Retry != nil {
@@ -17345,6 +17505,12 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 	}
 	if in.Sandbox != nil {
 		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
+	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -17481,6 +17647,12 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 	}
 	if in.Sandbox != nil {
 		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
+	}
+	if in.NotifyOn != nil {
+		out.NotifyOn = make([]string, len(in.NotifyOn))
+		for i, val := range in.NotifyOn {
+			out.NotifyOn[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -18611,7 +18783,14 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "notify_command":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+			); err != nil {
+				return err
+			}
+		case "notify_on":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 			); err != nil {
 				return err
 			}
@@ -18805,6 +18984,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"next_runs",
 				"notify",
 				"notify_command",
+				"notify_on",
 				"permission_mode",
 				"prompt",
 				"queue_deadline",
@@ -19968,7 +20148,14 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 		case "notify_command":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
+			); err != nil {
+				return err
+			}
+		case "notify_on":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
 			); err != nil {
 				return err
 			}
@@ -20082,6 +20269,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"name",
 				"notify",
 				"notify_command",
+				"notify_on",
 				"paused",
 				"permission_mode",
 				"prompt",
@@ -20257,7 +20445,14 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 		case "notify_command":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear",
+				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear",
+			); err != nil {
+				return err
+			}
+		case "notify_on":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false. Replaces the list; an empty list clears it",
 			); err != nil {
 				return err
 			}
@@ -20374,6 +20569,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"no_sandbox",
 				"notify",
 				"notify_command",
+				"notify_on",
 				"permission_mode",
 				"prompt",
 				"retry",
@@ -23409,6 +23605,12 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 	if v.Sandbox != nil {
 		res.Sandbox = decodeSandboxTransportToSandbox(v.Sandbox)
 	}
+	if v.NotifyOn != nil {
+		res.NotifyOn = make([]string, len(v.NotifyOn))
+		for i, val := range v.NotifyOn {
+			res.NotifyOn[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -23535,6 +23737,12 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	}
 	if v.Sandbox != nil {
 		res.Sandbox = encodeSandboxToSandboxTransport(v.Sandbox)
+	}
+	if v.NotifyOn != nil {
+		res.NotifyOn = make([]string, len(v.NotifyOn))
+		for i, val := range v.NotifyOn {
+			res.NotifyOn[i] = val
+		}
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))

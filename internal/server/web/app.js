@@ -135,6 +135,8 @@ let tz;
 // How many runs each job keeps unless it says otherwise, from /api/status.
 let defaultHistory = 100;
 let defaultHistoryDays = 7;
+// The runs a job may ask to be told of besides its failures (notify_on).
+const notifyOnLabel = { started: "始まったとき", finished: "終わったとき" };
 // wall is the date and time of d in the time zone z as YYYY-MM-DDTHH:MM.
 const wall = (d, z) => d.toLocaleString("sv-SE", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(" ", "T");
 const fmtTime = s => {
@@ -1252,6 +1254,9 @@ function renderDetail() {
       <dt>${t("履歴")}</dt><dd>${t("{n} 件まで残す", { n: j.history ?? defaultHistory })}${j.history ? "" : t("（acron の既定）")}<div class="desc">${t("最後の成功と、連続した失敗の最初の回は、それより古くても残します")}</div>${(j.history_days ?? defaultHistoryDays) ? `<div class="desc">${t("それより古い回も {d} 日間は、出力と入力を消して記録だけを残します（history_days）", { d: j.history_days ?? defaultHistoryDays })}${j.history_days ? "" : t("（acron の既定）")}</div>` : ""}</dd>
       <dt>${t("再試行")}</dt><dd>${j.retry ? `${t("失敗したら最大 {n} 回まで（{d} から倍々に待つ）", { n: j.retry.max_attempts, d: esc(j.retry.backoff) })}<div class="desc">${t("対象: {on}。知らせるのは最後の回だけ", { on: (j.retry.on || []).map(o => statusLabel[o] || o).join(t("、")) })}</div>` : t("しない")}</dd>
       <dt>${t("取りこぼし")}</dt><dd>${j.catch_up === "once" ? t("復帰時に1回実行") : t("スキップ")}</dd>
+      <dt>${t("知らせ")}</dt><dd>${j.notify === false ? t("失敗を知らせない") : (j.notify_on || []).length
+        ? t("失敗のほか、{on}も知らせる", { on: j.notify_on.length > 1 ? t("始まったときと終わったとき") : t(notifyOnLabel[j.notify_on[0]] || j.notify_on[0]) })
+        : t("失敗を知らせる")}</dd>
     </dl>
     <h3>${j.kind === "prompt" ? t("プロンプト") : t("コマンド")}</h3>
     <pre>${esc(j.kind === "prompt" ? j.prompt : j.command)}</pre>
@@ -1434,6 +1439,8 @@ function renderEdit() {
       </div>
       <div class="days">${[["failed", "失敗"], ["timeout", "タイムアウト"], ["aborted", "中断（途中まで動いたかもしれない）"]].map(([v, l]) =>
         `<label><input type="checkbox" name="retry_on" value="${v}" ${(j.retry ? j.retry.on : ["failed"]).includes(v) ? "checked" : ""}>${t(l)}</label>`).join("")}</div>`}
+      <div class="days" title="${j.notify === false ? t("このジョブは notify: false で、知らせません") : t("知らせ方は acron の設定（OS の通知、通知のコマンド）のとおりです")}">${t("失敗のほかに知らせる")}${Object.entries(notifyOnLabel).map(([v, l]) =>
+        `<label><input type="checkbox" name="notify_on" value="${v}" ${(j.notify_on || []).includes(v) ? "checked" : ""} ${j.notify === false ? "disabled" : ""}>${t(l)}</label>`).join("")}</div>
       ${e.error ? `<div class="error" role="alert">${esc(e.error)}</div>` : ""}
       <div class="actions">
         <button type="submit" class="primary" ${e.saving ? "disabled" : ""}>${t("保存")}</button>
@@ -1519,6 +1526,7 @@ function bindEdit() {
       history_days: Number(f.elements.history_days.value) || 0,
       blackout: f.elements.blackout.value.split("\n").map(x => x.trim()).filter(Boolean),
     };
+    if (j.notify !== false) body.notify_on = [...f.querySelectorAll("input[name=notify_on]:checked")].map(c => c.value);
     if (f.elements.retry_attempts) {
       const n = Number(f.elements.retry_attempts.value);
       if (!n) body.no_retry = true;

@@ -164,3 +164,17 @@ func TestHeadWriter(t *testing.T) {
 		t.Errorf("%q", w.String())
 	}
 }
+
+// A run told of is not an event: it has no ID, and tells its attempt.
+func TestCommandEnvOfRun(t *testing.T) {
+	e := store.Event{Kind: store.EventFinished, JobName: "j", RunID: 3, Status: store.StatusSuccess, Attempt: 2, At: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)}
+	env := CommandEnv(e, "/logs/3.log", "http://h", "en")
+	for _, v := range []string{"ACRON_EVENT=finished", "ACRON_EVENT_ID=", "ACRON_STATUS=success", "ACRON_ATTEMPT=2", "ACRON_RUN_ID=3", "ACRON_LOG=/logs/3.log", "ACRON_TEXT=ended: succeeded (attempt 2)"} {
+		if !slices.Contains(env, v) {
+			t.Errorf("%s is not in %q", v, env)
+		}
+	}
+	if env := CommandEnv(store.Event{ID: 5, Kind: store.EventFailed, JobName: "j"}, "", "http://h", "en"); slices.ContainsFunc(env, func(v string) bool { return strings.HasPrefix(v, "ACRON_ATTEMPT=") }) {
+		t.Errorf("a failure tells an attempt: %q", env)
+	}
+}

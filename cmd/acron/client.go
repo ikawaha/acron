@@ -477,6 +477,12 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if j.HistoryDays != nil {
 		fmt.Fprintf(w, "history_days\tkeeps the older runs for %d days, without their output\n", *j.HistoryDays)
 	}
+	switch {
+	case j.Notify != nil && !*j.Notify:
+		fmt.Fprintln(w, "notify\tdoes not tell of its failures")
+	case len(j.NotifyOn) > 0:
+		fmt.Fprintf(w, "notify_on\ttells of the runs %s, besides the failures\n", strings.Join(j.NotifyOn, " and "))
+	}
 	fmt.Fprintf(w, "kind\t%s\n", j.Kind)
 	fmt.Fprintf(w, "workdir\t%s\n", j.Workdir)
 	if len(j.AllowedTools) > 0 {

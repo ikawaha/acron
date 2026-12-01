@@ -750,6 +750,9 @@ paths:
                                         - "2026-11-26T09:00:00+09:00"
                                       notify: false
                                       notify_command: ~/bin/notify-slack.sh
+                                      notify_on:
+                                        - started
+                                        - finished
                                       permission_mode: Expedita est ipsa in ut qui.
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1002,6 +1005,9 @@ paths:
                                         - "2026-11-26T09:00:00+09:00"
                                       notify: false
                                       notify_command: ~/bin/notify-slack.sh
+                                      notify_on:
+                                        - started
+                                        - finished
                                       permission_mode: Expedita est ipsa in ut qui.
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1211,6 +1217,9 @@ paths:
                             name: daily-report
                             notify: true
                             notify_command: ~/bin/notify-slack.sh
+                            notify_on:
+                                - started
+                                - finished
                             paused: true
                             permission_mode: Neque quis veritatis aut at.
                             prompt: Aperiam eius iusto et tempore.
@@ -1367,6 +1376,9 @@ paths:
                                     - "2026-11-26T09:00:00+09:00"
                                 notify: false
                                 notify_command: ~/bin/notify-slack.sh
+                                notify_on:
+                                    - started
+                                    - finished
                                 permission_mode: Iure at possimus distinctio facere consectetur.
                                 prompt: Harum pariatur dicta.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1750,6 +1762,9 @@ paths:
                                         - "2026-11-26T09:00:00+09:00"
                                     notify: false
                                     notify_command: ~/bin/notify-slack.sh
+                                    notify_on:
+                                        - started
+                                        - finished
                                     permission_mode: Expedita est ipsa in ut qui.
                                     prompt: Ducimus velit minus omnis.
                                     queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -2085,6 +2100,9 @@ paths:
                             no_sandbox: true
                             notify: true
                             notify_command: ~/bin/notify-slack.sh
+                            notify_on:
+                                - started
+                                - finished
                             permission_mode: Vero suscipit corrupti.
                             prompt: Distinctio dolor similique laborum ab.
                             retry:
@@ -2241,6 +2259,9 @@ paths:
                                     - "2026-11-26T09:00:00+09:00"
                                 notify: false
                                 notify_command: ~/bin/notify-slack.sh
+                                notify_on:
+                                    - started
+                                    - finished
                                 permission_mode: Vero eum.
                                 prompt: Officiis quaerat non id impedit.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -2908,6 +2929,9 @@ paths:
                                     - "2026-11-26T09:00:00+09:00"
                                 notify: false
                                 notify_command: ~/bin/notify-slack.sh
+                                notify_on:
+                                    - started
+                                    - finished
                                 permission_mode: Vel earum qui omnis et repellendus.
                                 prompt: Aut et et aspernatur culpa quasi accusantium.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3177,6 +3201,9 @@ paths:
                                     - "2026-11-26T09:00:00+09:00"
                                 notify: true
                                 notify_command: ~/bin/notify-slack.sh
+                                notify_on:
+                                    - started
+                                    - finished
                                 permission_mode: Velit officia aspernatur sequi qui eaque.
                                 prompt: Ut id sed.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3817,6 +3844,9 @@ paths:
                                             - "2026-11-26T09:00:00+09:00"
                                         notify: false
                                         notify_command: ~/bin/notify-slack.sh
+                                        notify_on:
+                                            - started
+                                            - finished
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4074,6 +4104,9 @@ paths:
                                             - "2026-11-26T09:00:00+09:00"
                                         notify: false
                                         notify_command: ~/bin/notify-slack.sh
+                                        notify_on:
+                                            - started
+                                            - finished
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4331,6 +4364,9 @@ paths:
                                             - "2026-11-26T09:00:00+09:00"
                                         notify: false
                                         notify_command: ~/bin/notify-slack.sh
+                                        notify_on:
+                                            - started
+                                            - finished
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4588,6 +4624,9 @@ paths:
                                             - "2026-11-26T09:00:00+09:00"
                                         notify: false
                                         notify_command: ~/bin/notify-slack.sh
+                                        notify_on:
+                                            - started
+                                            - finished
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4899,6 +4938,9 @@ paths:
                                             - "2026-11-26T09:00:00+09:00"
                                         notify: false
                                         notify_command: ~/bin/notify-slack.sh
+                                        notify_on:
+                                            - started
+                                            - finished
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -5156,6 +5198,9 @@ paths:
                                             - "2026-11-26T09:00:00+09:00"
                                         notify: false
                                         notify_command: ~/bin/notify-slack.sh
+                                        notify_on:
+                                            - started
+                                            - finished
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -5413,6 +5458,9 @@ paths:
                                             - "2026-11-26T09:00:00+09:00"
                                         notify: false
                                         notify_command: ~/bin/notify-slack.sh
+                                        notify_on:
+                                            - started
+                                            - finished
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -6353,6 +6401,9 @@ components:
                         - "2026-11-26T09:00:00+09:00"
                     notify: false
                     notify_command: ~/bin/notify-slack.sh
+                    notify_on:
+                        - started
+                        - finished
                     permission_mode: Expedita est ipsa in ut qui.
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -6623,6 +6674,9 @@ components:
                                 - "2026-11-26T09:00:00+09:00"
                             notify: false
                             notify_command: ~/bin/notify-slack.sh
+                            notify_on:
+                                - started
+                                - finished
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -6880,6 +6934,9 @@ components:
                                 - "2026-11-26T09:00:00+09:00"
                             notify: false
                             notify_command: ~/bin/notify-slack.sh
+                            notify_on:
+                                - started
+                                - finished
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -7137,6 +7194,9 @@ components:
                                 - "2026-11-26T09:00:00+09:00"
                             notify: false
                             notify_command: ~/bin/notify-slack.sh
+                            notify_on:
+                                - started
+                                - finished
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -7394,6 +7454,9 @@ components:
                                 - "2026-11-26T09:00:00+09:00"
                             notify: false
                             notify_command: ~/bin/notify-slack.sh
+                            notify_on:
+                                - started
+                                - finished
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -7653,6 +7716,9 @@ components:
                             - "2026-11-26T09:00:00+09:00"
                         notify: false
                         notify_command: ~/bin/notify-slack.sh
+                        notify_on:
+                            - started
+                            - finished
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -7910,6 +7976,9 @@ components:
                             - "2026-11-26T09:00:00+09:00"
                         notify: false
                         notify_command: ~/bin/notify-slack.sh
+                        notify_on:
+                            - started
+                            - finished
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -8167,6 +8236,9 @@ components:
                             - "2026-11-26T09:00:00+09:00"
                         notify: false
                         notify_command: ~/bin/notify-slack.sh
+                        notify_on:
+                            - started
+                            - finished
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -8424,6 +8496,9 @@ components:
                             - "2026-11-26T09:00:00+09:00"
                         notify: false
                         notify_command: ~/bin/notify-slack.sh
+                        notify_on:
+                            - started
+                            - finished
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -9582,8 +9657,20 @@ components:
                     example: false
                 notify_command:
                     type: string
-                    description: A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
+                    description: A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
                     example: ~/bin/notify-slack.sh
+                notify_on:
+                    type: array
+                    items:
+                        type: string
+                        example: started
+                        enum:
+                            - started
+                            - finished
+                    description: 'The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false'
+                    example:
+                        - started
+                        - finished
                 permission_mode:
                     type: string
                     description: 'kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default'
@@ -9876,6 +9963,9 @@ components:
                     - "2026-11-26T09:00:00+09:00"
                 notify: false
                 notify_command: ~/bin/notify-slack.sh
+                notify_on:
+                    - started
+                    - finished
                 permission_mode: Expedita est ipsa in ut qui.
                 prompt: Ducimus velit minus omnis.
                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -10268,6 +10358,9 @@ components:
                         - "2026-11-26T09:00:00+09:00"
                     notify: false
                     notify_command: ~/bin/notify-slack.sh
+                    notify_on:
+                        - started
+                        - finished
                     permission_mode: Expedita est ipsa in ut qui.
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -10685,6 +10778,9 @@ components:
                             - "2026-11-26T09:00:00+09:00"
                           notify: false
                           notify_command: ~/bin/notify-slack.sh
+                          notify_on:
+                            - started
+                            - finished
                           permission_mode: Expedita est ipsa in ut qui.
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -10937,6 +11033,9 @@ components:
                             - "2026-11-26T09:00:00+09:00"
                           notify: false
                           notify_command: ~/bin/notify-slack.sh
+                          notify_on:
+                            - started
+                            - finished
                           permission_mode: Expedita est ipsa in ut qui.
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -11226,6 +11325,9 @@ components:
                         - "2026-11-26T09:00:00+09:00"
                       notify: false
                       notify_command: ~/bin/notify-slack.sh
+                      notify_on:
+                        - started
+                        - finished
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -11478,6 +11580,9 @@ components:
                         - "2026-11-26T09:00:00+09:00"
                       notify: false
                       notify_command: ~/bin/notify-slack.sh
+                      notify_on:
+                        - started
+                        - finished
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -11825,8 +11930,20 @@ components:
                     example: true
                 notify_command:
                     type: string
-                    description: A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
+                    description: A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
                     example: ~/bin/notify-slack.sh
+                notify_on:
+                    type: array
+                    items:
+                        type: string
+                        example: finished
+                        enum:
+                            - started
+                            - finished
+                    description: 'The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false'
+                    example:
+                        - started
+                        - finished
                 paused:
                     type: boolean
                     description: Create the job paused
@@ -11928,6 +12045,9 @@ components:
                 name: daily-report
                 notify: true
                 notify_command: ~/bin/notify-slack.sh
+                notify_on:
+                    - started
+                    - finished
                 paused: true
                 permission_mode: Neque quis veritatis aut at.
                 prompt: Aperiam eius iusto et tempore.
@@ -14693,8 +14813,20 @@ components:
                     example: true
                 notify_command:
                     type: string
-                    description: A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
+                    description: A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, and on the runs of notify_on, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
                     example: ~/bin/notify-slack.sh
+                notify_on:
+                    type: array
+                    items:
+                        type: string
+                        example: finished
+                        enum:
+                            - started
+                            - finished
+                    description: 'The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false. Replaces the list; an empty list clears it'
+                    example:
+                        - started
+                        - finished
                 permission_mode:
                     type: string
                     description: 'kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear'
@@ -14794,6 +14926,9 @@ components:
                 no_sandbox: true
                 notify: true
                 notify_command: ~/bin/notify-slack.sh
+                notify_on:
+                    - started
+                    - finished
                 permission_mode: Vero suscipit corrupti.
                 prompt: Distinctio dolor similique laborum ab.
                 retry:

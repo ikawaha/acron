@@ -255,6 +255,9 @@ var jobAttributes = func() {
 	Attribute("check", CheckSpec, checkDesc)
 	Attribute("sandbox", SandboxSpec, sandboxDesc)
 	Attribute("notify_command", String, notifyCommandDesc, func() { Example("~/bin/notify-slack.sh") })
+	Attribute("notify_on", ArrayOf(String, func() { Enum("started", "finished") }), notifyOnDesc, func() {
+		Example([]string{"started", "finished"})
+	})
 }
 
 // JobDefinition holds the attributes of a job for the payload of update to
@@ -721,6 +724,7 @@ var _ = Service("jobs", func() {
 			})
 			Attribute("notify")
 			Attribute("notify_command", func() { Description(notifyCommandDesc + "; empty to clear") })
+			Attribute("notify_on", func() { Description(notifyOnDesc + ". Replaces the list; an empty list clears it") })
 			Attribute("retry", func() { Description(retryDesc + ". Replaces the retry; the fields left out take the defaults") })
 			Attribute("no_retry", Boolean, "true to run a failed run no more again, clearing retry")
 			Attribute("blackout", func() { Description(blackoutDesc + ". Replaces the list; an empty list clears it") })

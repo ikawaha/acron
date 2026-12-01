@@ -126,10 +126,16 @@ type CreateRequestBody struct {
 	// defaults; omit for none
 	Sandbox *SandboxRequestBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
-	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-	// ACRON_TEXT. Omit to use the one of config.yaml
+	// or recovers, and on the runs of notify_on, instead of notify.command of
+	// ~/.acron/config.yaml; it reads the event from environment variables such as
+	// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// The runs to tell of besides the failures, by the notifications of the OS and
+	// the notify command (not recorded as events): started when a run starts its
+	// process, finished when a run that started ends, with ACRON_STATUS (each
+	// attempt of a retry; a skipped run or one whose check found nothing is not
+	// told of). Not with notify false
+	NotifyOn []string `form:"notify_on,omitempty" json:"notify_on,omitempty" xml:"notify_on,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -235,10 +241,17 @@ type UpdateRequestBody struct {
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
-	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-	// ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
+	// or recovers, and on the runs of notify_on, instead of notify.command of
+	// ~/.acron/config.yaml; it reads the event from environment variables such as
+	// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml;
+	// empty to clear
 	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// The runs to tell of besides the failures, by the notifications of the OS and
+	// the notify command (not recorded as events): started when a run starts its
+	// process, finished when a run that started ends, with ACRON_STATUS (each
+	// attempt of a retry; a skipped run or one whose check found nothing is not
+	// told of). Not with notify false. Replaces the list; an empty list clears it
+	NotifyOn []string `form:"notify_on,omitempty" json:"notify_on,omitempty" xml:"notify_on,omitempty"`
 	// Run again a run that failed, up to max_attempts runs in all; omit for never.
 	// Only the last attempt is told of (events, notifications). A job of a within
 	// schedule takes none: its schedule has retry_after. The run gets
@@ -584,10 +597,16 @@ type CreateResponseBody struct {
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
-	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-	// ACRON_TEXT. Omit to use the one of config.yaml
+	// or recovers, and on the runs of notify_on, instead of notify.command of
+	// ~/.acron/config.yaml; it reads the event from environment variables such as
+	// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// The runs to tell of besides the failures, by the notifications of the OS and
+	// the notify command (not recorded as events): started when a run starts its
+	// process, finished when a run that started ends, with ACRON_STATUS (each
+	// attempt of a retry; a skipped run or one whose check found nothing is not
+	// told of). Not with notify false
+	NotifyOn []string `form:"notify_on,omitempty" json:"notify_on,omitempty" xml:"notify_on,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -773,10 +792,16 @@ type UpdateResponseBody struct {
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
-	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-	// ACRON_TEXT. Omit to use the one of config.yaml
+	// or recovers, and on the runs of notify_on, instead of notify.command of
+	// ~/.acron/config.yaml; it reads the event from environment variables such as
+	// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// The runs to tell of besides the failures, by the notifications of the OS and
+	// the notify command (not recorded as events): started when a run starts its
+	// process, finished when a run that started ends, with ACRON_STATUS (each
+	// attempt of a retry; a skipped run or one whose check found nothing is not
+	// told of). Not with notify false
+	NotifyOn []string `form:"notify_on,omitempty" json:"notify_on,omitempty" xml:"notify_on,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -962,10 +987,16 @@ type PauseResponseBody struct {
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
-	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-	// ACRON_TEXT. Omit to use the one of config.yaml
+	// or recovers, and on the runs of notify_on, instead of notify.command of
+	// ~/.acron/config.yaml; it reads the event from environment variables such as
+	// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// The runs to tell of besides the failures, by the notifications of the OS and
+	// the notify command (not recorded as events): started when a run starts its
+	// process, finished when a run that started ends, with ACRON_STATUS (each
+	// attempt of a retry; a skipped run or one whose check found nothing is not
+	// told of). Not with notify false
+	NotifyOn []string `form:"notify_on,omitempty" json:"notify_on,omitempty" xml:"notify_on,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1151,10 +1182,16 @@ type ResumeResponseBody struct {
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
-	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-	// ACRON_TEXT. Omit to use the one of config.yaml
+	// or recovers, and on the runs of notify_on, instead of notify.command of
+	// ~/.acron/config.yaml; it reads the event from environment variables such as
+	// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// The runs to tell of besides the failures, by the notifications of the OS and
+	// the notify command (not recorded as events): started when a run starts its
+	// process, finished when a run that started ends, with ACRON_STATUS (each
+	// attempt of a retry; a skipped run or one whose check found nothing is not
+	// told of). Not with notify false
+	NotifyOn []string `form:"notify_on,omitempty" json:"notify_on,omitempty" xml:"notify_on,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2458,10 +2495,16 @@ type JobResponseBody struct {
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
-	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-	// ACRON_TEXT. Omit to use the one of config.yaml
+	// or recovers, and on the runs of notify_on, instead of notify.command of
+	// ~/.acron/config.yaml; it reads the event from environment variables such as
+	// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// The runs to tell of besides the failures, by the notifications of the OS and
+	// the notify command (not recorded as events): started when a run starts its
+	// process, finished when a run that started ends, with ACRON_STATUS (each
+	// attempt of a retry; a skipped run or one whose check found nothing is not
+	// told of). Not with notify false
+	NotifyOn []string `form:"notify_on,omitempty" json:"notify_on,omitempty" xml:"notify_on,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -3422,6 +3465,12 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 	if res.Sandbox != nil {
 		body.Sandbox = marshalJobsSandboxToSandboxResponseBody(res.Sandbox)
 	}
+	if res.NotifyOn != nil {
+		body.NotifyOn = make([]string, len(res.NotifyOn))
+		for i, val := range res.NotifyOn {
+			body.NotifyOn[i] = val
+		}
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -3546,6 +3595,12 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 	}
 	if res.Sandbox != nil {
 		body.Sandbox = marshalJobsSandboxToSandboxResponseBody(res.Sandbox)
+	}
+	if res.NotifyOn != nil {
+		body.NotifyOn = make([]string, len(res.NotifyOn))
+		for i, val := range res.NotifyOn {
+			body.NotifyOn[i] = val
+		}
 	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
@@ -3672,6 +3727,12 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 	if res.Sandbox != nil {
 		body.Sandbox = marshalJobsSandboxToSandboxResponseBody(res.Sandbox)
 	}
+	if res.NotifyOn != nil {
+		body.NotifyOn = make([]string, len(res.NotifyOn))
+		for i, val := range res.NotifyOn {
+			body.NotifyOn[i] = val
+		}
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -3796,6 +3857,12 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 	}
 	if res.Sandbox != nil {
 		body.Sandbox = marshalJobsSandboxToSandboxResponseBody(res.Sandbox)
+	}
+	if res.NotifyOn != nil {
+		body.NotifyOn = make([]string, len(res.NotifyOn))
+		for i, val := range res.NotifyOn {
+			body.NotifyOn[i] = val
+		}
 	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
@@ -4948,6 +5015,12 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 	if body.Sandbox != nil {
 		v.Sandbox = unmarshalSandboxRequestBodyToJobsSandbox(body.Sandbox)
 	}
+	if body.NotifyOn != nil {
+		v.NotifyOn = make([]string, len(body.NotifyOn))
+		for i, val := range body.NotifyOn {
+			v.NotifyOn[i] = val
+		}
+	}
 	if body.TimeoutMinutes == nil {
 		v.TimeoutMinutes = 30
 	}
@@ -5021,6 +5094,12 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		v.Tags = make([]string, len(body.Tags))
 		for i, val := range body.Tags {
 			v.Tags[i] = val
+		}
+	}
+	if body.NotifyOn != nil {
+		v.NotifyOn = make([]string, len(body.NotifyOn))
+		for i, val := range body.NotifyOn {
+			v.NotifyOn[i] = val
 		}
 	}
 	if body.Retry != nil {
@@ -5405,6 +5484,11 @@ func ValidateCreateRequestBody(body *CreateRequestBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
+		}
+	}
 	if body.TimeoutMinutes != nil {
 		if *body.TimeoutMinutes < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.timeout_minutes", *body.TimeoutMinutes, 1, true))
@@ -5468,6 +5552,11 @@ func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
 		}
 		if *body.HistoryDays > 366 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
+		}
+	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
 		}
 	}
 	if body.Retry != nil {

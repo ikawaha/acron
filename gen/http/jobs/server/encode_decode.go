@@ -2123,6 +2123,12 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 	if v.Sandbox != nil {
 		res.Sandbox = marshalJobsSandboxToSandboxResponseBody(v.Sandbox)
 	}
+	if v.NotifyOn != nil {
+		res.NotifyOn = make([]string, len(v.NotifyOn))
+		for i, val := range v.NotifyOn {
+			res.NotifyOn[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {

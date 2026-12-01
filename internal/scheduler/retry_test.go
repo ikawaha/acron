@@ -115,6 +115,12 @@ func TestRetryUntilSuccess(t *testing.T) {
 	// has its context (WithRunContext).
 	var ended finishedStatuses
 	s.ended = func(j *store.Job, r *store.Run) { ended.add(j, r, store.FailureState{}) }
+	// Each attempt tells that it started its process (WithStarted), with its
+	// attempt.
+	var started finishedStatuses
+	s.started = func(j *store.Job, r *store.Run) {
+		started.add(j, &store.Run{Status: fmt.Sprintf("%d", r.Attempt)}, store.FailureState{})
+	}
 	s.runContext = func(ctx context.Context, id int64) context.Context { return context.WithValue(ctx, runKey{}, id) }
 	logs := &runLog{}
 	s.log = slog.New(logs)
@@ -159,6 +165,9 @@ func TestRetryUntilSuccess(t *testing.T) {
 	}
 	if got := ended.list(); !slices.Equal(got, []string{store.StatusFailed, store.StatusFailed, store.StatusSuccess}) {
 		t.Errorf("ended: %v", got)
+	}
+	if got := started.list(); !slices.Equal(got, []string{"1", "2", "3"}) {
+		t.Errorf("started: %v", got)
 	}
 	logs.mu.Lock()
 	defer logs.mu.Unlock()

@@ -143,6 +143,11 @@ func ValidateCreateJobPayloadTransport(body *CreateJobPayloadTransport) (err err
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
+		}
+	}
 	if body.TimeoutMinutes != nil {
 		if *body.TimeoutMinutes < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.timeout_minutes", *body.TimeoutMinutes, 1, true))
@@ -251,6 +256,11 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 	if body.Check != nil {
 		if err2 := ValidateCheckTransport(body.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
 		}
 	}
 	for _, e := range body.NextRuns {
@@ -878,6 +888,11 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
+		}
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1166,6 +1181,11 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
+		}
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1444,6 +1464,11 @@ func ValidateUpdateJobPayloadTransport(body *UpdateJobPayloadTransport) (err err
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
 		}
 	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
+		}
+	}
 	if body.Retry != nil {
 		if err2 := ValidateRetryTransport(body.Retry); err2 != nil {
 			err = goa.MergeErrors(err, err2)
@@ -1544,6 +1569,11 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 	if body.Check != nil {
 		if err2 := ValidateCheckTransport(body.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
 		}
 	}
 	for _, e := range body.NextRuns {
@@ -1886,6 +1916,11 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 	if body.Check != nil {
 		if err2 := ValidateCheckTransport(body.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
 		}
 	}
 	for _, e := range body.NextRuns {

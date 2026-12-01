@@ -169,6 +169,12 @@ func validate(j *store.Job, checkWorkdir bool) error {
 	if j.Quiet && j.NotifyCommand != "" {
 		return errors.New("notify_command: the job says notify: false, so the command would never run")
 	}
+	if j.NotifyOn, err = normalizeNotifyOn(j.NotifyOn); err != nil {
+		return err
+	}
+	if j.Quiet && len(j.NotifyOn) > 0 {
+		return errors.New("notify_on: the job says notify: false, so it tells of no run; take one of them out")
+	}
 	if j.Weight == 0 {
 		j.Weight = 1
 	}
@@ -707,6 +713,23 @@ const MaxStopGrace = time.Minute
 
 // MaxHistory is the most runs a job may keep.
 const MaxHistory = 10000
+
+// normalizeNotifyOn checks the runs a job asks to be told of and puts them in
+// the order of store.NotifyOn, once each; nil for none.
+func normalizeNotifyOn(on []string) ([]string, error) {
+	var out []string
+	for _, e := range store.NotifyOn {
+		if slices.Contains(on, e) {
+			out = append(out, e)
+		}
+	}
+	for _, e := range on {
+		if !slices.Contains(store.NotifyOn, e) {
+			return nil, fmt.Errorf("notify_on %q: give started (when a run starts) or finished (when it ends)", e)
+		}
+	}
+	return out, nil
+}
 
 // MaxHistoryDays is the most days a job may keep its older runs for.
 const MaxHistoryDays = 366

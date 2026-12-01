@@ -783,6 +783,37 @@ func TestNotifyCommand(t *testing.T) {
 	}
 }
 
+func TestNotifyOn(t *testing.T) {
+	base := "kind: command\nschedule: daily 09:00\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
+	j, err := decode("j", []byte(base+"notify_on: [finished, started, finished]\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// In the order of store.NotifyOn, once each.
+	if err := Validate(j); err != nil || !slices.Equal(j.NotifyOn, []string{"started", "finished"}) {
+		t.Errorf("notify_on = %v, %v", j.NotifyOn, err)
+	}
+	if b, _ := encode(j, nil); !strings.Contains(string(b), "notify_on: [started, finished]\n") {
+		t.Errorf("file:\n%s", b)
+	}
+	j.NotifyOn = nil
+	if b, _ := encode(j, nil); strings.Contains(string(b), "notify_on") {
+		t.Errorf("no notify_on is written:\n%s", b)
+	}
+	for extra, want := range map[string]string{
+		"notify_on: [begun]\n":                  `notify_on "begun"`,
+		"notify: false\nnotify_on: [started]\n": "notify: false",
+	} {
+		j, err := decode("j", []byte(base+extra))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Validate(j); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: err = %v", extra, err)
+		}
+	}
+}
+
 func TestWithinFile(t *testing.T) {
 	base := "kind: command\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
 	j, err := decode("j", []byte(base+"schedule:\n  type: within\n  within: 60m\n  min_interval: 40m\n  anchor: start\n  retry_after: 10m\n"))
