@@ -416,8 +416,10 @@ func (s *Store) Durations(ctx context.Context, jobID int64, n int) ([]time.Durat
 // LastRuns returns the latest run of each job that was not skipped and is
 // not queued, by job ID.
 func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id IN
-		(SELECT MAX(id) FROM runs WHERE status NOT IN (?, ?, ?) GROUP BY job_id)`, StatusSkipped, StatusQueued, StatusNoItems)
+	// Job by job, by the index on job_id and id (see runSummaries).
+	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id IN (SELECT
+		(SELECT id FROM runs WHERE job_id=j.id AND status NOT IN (?, ?, ?) ORDER BY id DESC LIMIT 1) FROM job_state j)`,
+		StatusSkipped, StatusQueued, StatusNoItems)
 	if err != nil {
 		return nil, err
 	}
