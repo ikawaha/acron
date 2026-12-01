@@ -147,9 +147,18 @@ func splitWrap(field string, min, max int) (string, error) {
 		if hasStep {
 			return "", fmt.Errorf("a step on a range past its end (%s) cannot be converted", part)
 		}
-		out = append(out, fmt.Sprintf("%d-%d", x, max), fmt.Sprintf("%d-%d", min, y))
+		out = append(out, span(x, max), span(min, y))
 	}
 	return strings.Join(out, ","), nil
+}
+
+// span writes the range a-b of a field, or a alone when it is one value
+// (23 rather than 23-23).
+func span(a, b int) string {
+	if a == b {
+		return strconv.Itoa(a)
+	}
+	return fmt.Sprintf("%d-%d", a, b)
 }
 
 // shiftWeekdays turns the numbers of the days of the week from 1-7 (SUN=1)
