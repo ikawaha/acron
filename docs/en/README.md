@@ -30,4 +30,4 @@ These pages tell the features of acron in detail. For an overview, see the [READ
 ## Others
 
 - [Security](security.md)
-- [Development](development.md): generating code, tests, In-Process DST (detest)
+- [Development](development.md): generating code and tests
