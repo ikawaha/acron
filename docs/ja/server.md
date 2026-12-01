@@ -40,6 +40,26 @@ server:
   - `read` の人のダッシュボードには、操作のボタン（今すぐ実行、一時停止、編集、削除、まとめての操作など）を出しません。API でも断ります。ヘッダーに、今の人と権限（「操作できます」「見るだけ」）を出します。ログアウトは ALB 側です
   - ブラウザーからの変更の要求には、ダッシュボードのヘッダー（`X-Acron-Request`）と、`server.url` のオリジンが要ります
   - 人の入り口（ALB の OIDC あり）と、API キーのクライアントの入り口（ALB の認証なし。acron がキーを確かめる）は、ALB のルールやホスト名で分けてください。身元もキーもない要求は断ります
+- **人のログイン（Google などの OIDC。ALB なしで）**: acron 自身が OpenID Connect の IdP（Google など）のクライアントになり、人をログインさせます。ALB は TLS を終えるだけでかまいません
+
+  ```yaml
+  server:
+    url: https://acron.example.internal
+    oidc:
+      issuer: https://accounts.google.com
+      client_id: 1234-abc.apps.googleusercontent.com
+      client_secret_file: google-secret   # データディレクトリからの相対か絶対パス。ACRON_OIDC_CLIENT_SECRET でも可
+      hosted_domain: example.com          # この Google Workspace のドメインの人だけ（必須）
+    users:
+      write: [alice@example.com]
+      read: ["*@example.com"]
+  ```
+
+  - Google Cloud Console で OAuth のクライアント（ウェブアプリケーション）を作り、承認済みのリダイレクト URI に `https://<server.url のホスト>/login/oidc/callback` を書きます。同意画面のユーザーの種類を「内部」にすると、そのドメインの人だけがログインできます
+  - ログインしていないダッシュボードに「Google でログイン」のボタンが出ます。acron は state（このブラウザーに結び付けた Cookie）、nonce、PKCE（S256）で IdP へ送り、戻ってきたコードを ID トークンに換えて、署名、発行元、宛先、期限、nonce、`email_verified` が true であること、`hd` が `hosted_domain` であることを確かめます
+  - 権限は ALB の人と同じく `server.users` で決まり、要求のたびに一覧と照らします（一覧から外した人は、ログイン中でも次の要求から 403）。セッションは `acron ui` のログインと同じく 30 日（使うたびに延長）。ヘッダーの「ログアウト」で、そのブラウザーのセッションを終えます（IdP からはログアウトしません）
+  - IdP の情報は最初のログインのときに読みます。読めなければ、そのログインは 502 になり、daemon はそのまま動きます
+  - `server.alb` と一緒に書けます。ALB の身元（`x-amzn-oidc-data`）があればそれで、なければ acron のセッションで決めます
 - **操作の記録（監査）**: 書き換えと実行の操作を、誰が（ALB の人のメールアドレス、API キーの名前、トークン、`acron ui` のログイン、このマシンの CLI）、何を（`run_job`、`pause_job`、`create_key` などの名前）、どれに（`job:<name>`、`group:<name>`、`key:<name>`）、いつ、どう終わったか（HTTP の状態。権限がなく断られた 403 も）で記録します。見るだけの操作は記録しません。直近 10000 件を残し、`acron audit [-job name | -group name] [-n 50]`、ジョブの詳細の「操作の記録」（直近 10 件）、`GET /audit?target=job:<name>&limit=50` で見られます。デーモンのログ（と OTel のログ）にも `audit` の行で書きます。server モードでなくても記録します
 
 ## 権限と出来ること
@@ -51,6 +71,7 @@ server:
 | このマシンの CLI、`acron mcp serve`（Claude Code などの MCP の中継） | ソケット（データディレクトリの `acron.sock`。daemon と同じ OS のユーザーだけ） | すべて（`write` と、下の「ソケットだけ」の操作） |
 | `acron ui` でログインしたブラウザー | TCP、Cookie のセッション | `write` |
 | ALB でログインした人 | TCP、ALB の OIDC（`x-amzn-oidc-data`） | `server.users` の `write` か `read`。どちらにもなければ 403 |
+| Google などでログインした人（`server.oidc`） | TCP、acron のセッションの Cookie | `server.users` の `write` か `read`（要求のたびに照らす）。どちらにもなければ 403 |
 | API キー | TCP、`Authorization: Bearer` | 作ったときの `-role`（`read` か `write`） |
 | 身元のない要求 | TCP | 下の「だれでも」だけ |
 
@@ -94,7 +115,7 @@ server:
 
 ### だれでも（身元なし）
 
-ダッシュボードのページとスクリプト（`/`、`/app.js`、`/icon.svg`、`/logo.svg`）、ログイン（`/login`。ログイン用のコードかトークンが要ります）、ヘルスチェック（`/healthz`。`ok` か止まっている理由の一語だけ）、daemon の名前（`/instance`。`config.yaml` の `name` だけ）。ログアウト（`POST /logout`）はそのブラウザーのセッションを終えるだけです
+ダッシュボードのページとスクリプト（`/`、`/app.js`、`/icon.svg`、`/logo.svg`）、ログイン（`/login`。ログイン用のコードが要ります。`/login/oidc` と `/login/oidc/callback` は IdP でのログイン）、ヘルスチェック（`/healthz`。`ok` か止まっている理由の一語だけ）、daemon の名前（`/instance`。`config.yaml` の `name` だけ）。ログアウト（`POST /logout`）はそのブラウザーのセッションを終えるだけです
 
 ## ヘルスチェック
 

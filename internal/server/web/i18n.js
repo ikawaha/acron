@@ -74,6 +74,8 @@ const EN = {
   "この daemon の名前（config.yaml の name）。名前がなければアドレス": "The name of this daemon (name in config.yaml), or else its address",
   "この daemon（{which}）のダッシュボードを開くには、その daemon のデータディレクトリを ACRON_HOME にして、ターミナルで次のコマンドを実行してください。": "To open the dashboard of this daemon ({which}), run this command in a terminal, with ACRON_HOME set to the data directory of that daemon.",
   "<データディレクトリ>": "<data directory>",
+  "{name} でログイン": "Log in with {name}",
+  "daemon のマシンでは、ターミナルの acron ui でも開けます。": "On the machine of the daemon, acron ui in a terminal opens it too.",
   "既定のデータディレクトリ（~/.acron）の daemon は、acron ui だけで開けます。": "For the daemon of the default data directory (~/.acron), acron ui alone opens it.",
   "{n} 回 {from} – {to}": "{n} runs {from} – {to}",
   "（失敗 {n} 回）": " ({n} failed)",

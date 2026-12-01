@@ -298,11 +298,15 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	srv.SetAudit(st)
 	if public.On() {
 		srv.SetPublic(public.Host, public.Origin(), public.Secure())
+		srv.SetRoles(public.RoleOf)
 		if public.ALB != nil {
 			srv.SetUsers(public.ALB.Region, public.ALB.Signer, public.RoleOf)
-			if len(public.Writers)+len(public.Readers) == 0 {
-				logger.Warn("server.alb is set but server.users is empty: nobody the load balancer logs in may use acron")
-			}
+		}
+		if o := public.OIDC; o != nil {
+			srv.SetOIDC(o.Issuer, o.ClientID, o.ClientSecret, o.HostedDomain, public.Origin())
+		}
+		if (public.ALB != nil || public.OIDC != nil) && len(public.Writers)+len(public.Readers) == 0 {
+			logger.Warn("server.alb or server.oidc is set but server.users is empty: nobody who logs in may use acron")
 		}
 		logger.Info("server mode: the daemon takes the requests of a proxy that ends TLS", "url", public.URL.String(), "addr", cfg.Addr)
 	}

@@ -808,8 +808,12 @@ const logo = `<img class="logo" src="/logo.svg" alt="" width="40" height="38">`;
 // before the login), or else the address when it is not the default one, so
 // that the pages of two daemons on one machine are told apart.
 let instanceName = "";
+// instanceOIDC names the provider the people log in with (server.oidc), for
+// the button of the page before the login; "" for none.
+let instanceOIDC = "";
 fetch("/instance", { cache: "no-store" }).then(r => r.ok ? r.json() : {}).then(b => {
   instanceName = (b && b.name) || "";
+  instanceOIDC = (b && b.oidc) || "";
   if ($app.querySelector(".login")) renderLogin(); else showInstance();
 }).catch(() => {});
 const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
@@ -828,7 +832,9 @@ function renderLogin() {
   // login (it names the user); only the name and the address.
   const which = instanceName ? `<b>${esc(instanceName)}</b>${t("、")}${esc(location.host)}` : nonDefaultAddr() ? `<b>${esc(location.host)}</b>` : "";
   $app.innerHTML = `<div class="login">${brand()}
-    ${which ? `<p>${t("この daemon（{which}）のダッシュボードを開くには、その daemon のデータディレクトリを ACRON_HOME にして、ターミナルで次のコマンドを実行してください。", { which })}</p>
+    ${instanceOIDC ? `<p><a class="oidc-login" href="/login/oidc">${t("{name} でログイン", { name: esc(instanceOIDC) })}</a></p>
+    <p class="muted">${t("daemon のマシンでは、ターミナルの acron ui でも開けます。")}</p>` : ""}
+    ${instanceOIDC ? "" : which ? `<p>${t("この daemon（{which}）のダッシュボードを開くには、その daemon のデータディレクトリを ACRON_HOME にして、ターミナルで次のコマンドを実行してください。", { which })}</p>
     <pre>ACRON_HOME=${esc(t("<データディレクトリ>"))} acron ui</pre>
     <p class="muted">${t("既定のデータディレクトリ（~/.acron）の daemon は、acron ui だけで開けます。")}</p>`
     : `<p>${t("ダッシュボードを開くには、ターミナルで次のコマンドを実行してください。")}</p><pre>acron ui</pre>`}</div>`;
@@ -1087,7 +1093,7 @@ function render() {
       <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : t("更新 ") + new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23" })}<span class="tz" title="${t("acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します")}">${esc(tz || t("システムのローカル時刻"))}</span></div>
       <button id="lang" class="logout" title="${t("表示の言語を切り替えます（このブラウザーに覚えます）")}">${uiLang === "en" ? "日本語" : "English"}</button>
       ${viewerBadge()}
-      ${viewer?.kind === "user" ? "" : `<button id="logout" class="logout" title="${t("このブラウザーのログインを終えます。すべてのブラウザーのログインを終えるには acron ui -logout")}">${t("ログアウト")}</button>`}
+      ${viewer?.kind === "user" && !viewer.session ? "" : `<button id="logout" class="logout" title="${t("このブラウザーのログインを終えます。すべてのブラウザーのログインを終えるには acron ui -logout")}">${t("ログアウト")}</button>`}
     </header>
     ${showEvents && unread.length ? `<section class="events" aria-label="${t("未確認の知らせ")}">
       <table><tbody>${unread.slice().reverse().map(e => `<tr>

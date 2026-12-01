@@ -46,7 +46,8 @@ import (
 //	25: jobs.history_days and runs.output_pruned (runs kept for days, with
 //	    their output and input dropped).
 //	26: jobs.notify_on (the runs a job tells of besides its failures).
-const schemaVersion = 26
+//	27: sessions.email (the person a login with an OIDC provider is of).
+const schemaVersion = 27
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -104,7 +105,8 @@ CREATE TABLE IF NOT EXISTS usage_hours (
 CREATE TABLE IF NOT EXISTS sessions (
 	hash       TEXT PRIMARY KEY,
 	created_at INTEGER NOT NULL,
-	expires_at INTEGER NOT NULL
+	expires_at INTEGER NOT NULL,
+	email      TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS api_keys (
 	name         TEXT PRIMARY KEY,
@@ -340,6 +342,7 @@ var upgrades = map[int]string{
 	24: `ALTER TABLE jobs ADD COLUMN history_days INTEGER NOT NULL DEFAULT 0;
 		ALTER TABLE runs ADD COLUMN output_pruned INTEGER NOT NULL DEFAULT 0;`,
 	25: `ALTER TABLE jobs ADD COLUMN notify_on TEXT NOT NULL DEFAULT '';`,
+	26: `ALTER TABLE sessions ADD COLUMN email TEXT NOT NULL DEFAULT '';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {

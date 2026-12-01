@@ -32,6 +32,9 @@ type Identity struct {
 	Kind string
 	Name string
 	Role string
+	// Session is a person logged in with a session of acron (the OIDC
+	// provider), who logs out at acron, not at the load balancer.
+	Session bool
 }
 
 type identityKey struct{}
@@ -63,8 +66,10 @@ type guardConfig struct {
 	token    string
 	tcpToken bool
 	addr     string
-	session  func(http.ResponseWriter, *http.Request) bool
-	keys     APIKeys // nil for none
+	// session gives whose the session of the request is: "" for a login of
+	// acron ui, or the e-mail address of a person of the OIDC provider.
+	session func(http.ResponseWriter, *http.Request) (email string, ok bool)
+	keys    APIKeys // nil for none
 	// The host and the origin of the server mode; empty for none.
 	publicHost, publicOrigin string
 	// alb checks who the people are, and roleOf gives their role ("" for

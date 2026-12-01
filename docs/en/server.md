@@ -40,6 +40,26 @@ server:
   - The dashboard of a `read` person has no buttons that operate (Run now, Pause, Edit, Delete, operations on many jobs and the like). The API refuses too. The header shows the person and the permission ("can operate", "read only"). Logging out is done on the ALB side.
   - A request from a browser that changes something needs the header of the dashboard (`X-Acron-Request`) and the origin of `server.url`.
   - Separate the entrance for people (with the OIDC of the ALB) from the entrance for clients with API keys (no authentication on the ALB; acron checks the key) with rules or host names of the ALB. A request with neither an identity nor a key is refused.
+- **People's login (Google or another OIDC provider, without an ALB)**: acron itself is a client of an OpenID Connect provider (Google, say) and logs the people in. The ALB, if any, only has to end TLS.
+
+  ```yaml
+  server:
+    url: https://acron.example.internal
+    oidc:
+      issuer: https://accounts.google.com
+      client_id: 1234-abc.apps.googleusercontent.com
+      client_secret_file: google-secret   # relative to the data directory, or absolute; or ACRON_OIDC_CLIENT_SECRET
+      hosted_domain: example.com          # only the people of this Google Workspace domain (required)
+    users:
+      write: [alice@example.com]
+      read: ["*@example.com"]
+  ```
+
+  - In Google Cloud Console, make an OAuth client (web application) and give `https://<host of server.url>/login/oidc/callback` as an authorized redirect URI. With the user type of the consent screen set to "Internal", only the people of the domain can log in.
+  - The dashboard shows "Log in with Google" before the login. acron sends the browser to the provider with a state (bound to the browser by a cookie), a nonce and PKCE (S256), exchanges the code that comes back for an ID token, and checks its signature, issuer, audience, expiry and nonce, that `email_verified` is true, and that `hd` is `hosted_domain`.
+  - The role comes from `server.users`, as for the people of the ALB, looked up at each request (a person taken out of the list is refused at the next request, even while logged in). A session lasts 30 days, moved on at each use, as a login of `acron ui`. "Log out" in the header ends the session of that browser (not the login at the provider).
+  - acron reads what the provider tells of itself at the first login. If it cannot, that login fails with 502, and the daemon goes on.
+  - It may be set with `server.alb`. An identity of the ALB (`x-amzn-oidc-data`) is used when there is one, and else the session of acron.
 - **Record of operations (audit)**: acron records operations that change something and operations that run something: who (the e-mail address of a person from the ALB, the name of an API key, the token, the login of `acron ui`, the CLI on this machine), what (a name such as `run_job`, `pause_job` and `create_key`), on which (`job:<name>`, `group:<name>`, `key:<name>`), when, and how it ended (the HTTP status; a 403 refused for lack of permission too). Operations that only view are not recorded. The latest 10000 are kept, and you can see them with `acron audit [-job name | -group name] [-n 50]`, "Operations" in the detail of a job (the latest 10) and `GET /audit?target=job:<name>&limit=50`. They are also written in the log of the daemon (and the log of OTel) as `audit` lines. They are recorded when it is not in server mode too.
 
 ## Roles and what they can do
@@ -51,6 +71,7 @@ server:
 | The CLI on this machine, `acron mcp serve` (the MCP relay of Claude Code and other clients) | The socket (`acron.sock` in the data directory; only the OS user of the daemon) | Everything (`write`, and the "socket only" operations below) |
 | A browser logged in with `acron ui` | TCP, a cookie session | `write` |
 | A person logged in through the ALB | TCP, the OIDC of the ALB (`x-amzn-oidc-data`) | `write` or `read` from `server.users`; 403 if in neither |
+| A person logged in with Google or another provider (`server.oidc`) | TCP, the cookie of a session of acron | `write` or `read` from `server.users`, looked up at each request; 403 if in neither |
 | An API key | TCP, `Authorization: Bearer` | The `-role` it was made with (`read` or `write`) |
 | A request with no identity | TCP | Only "anyone" below |
 
@@ -94,7 +115,7 @@ server:
 
 ### Anyone (no identity)
 
-The page and the script of the dashboard (`/`, `/app.js`, `/icon.svg`, `/logo.svg`), the login (`/login`, which needs a login code or the token), the health check (`/healthz`, only `ok` or one word for why it is not), and the name of the daemon (`/instance`, only `name` of `config.yaml`). The logout (`POST /logout`) only ends the session of that browser.
+The page and the script of the dashboard (`/`, `/app.js`, `/icon.svg`, `/logo.svg`), the login (`/login`, which needs a login code; `/login/oidc` and `/login/oidc/callback` for the login at a provider), the health check (`/healthz`, only `ok` or one word for why it is not), and the name of the daemon (`/instance`, only `name` of `config.yaml`). The logout (`POST /logout`) only ends the session of that browser.
 
 ## Health checks
 
