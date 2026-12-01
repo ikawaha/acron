@@ -341,6 +341,8 @@ func TestServerUsers(t *testing.T) {
   users:
     write: [Alice@Example.com, bob@example.com]
     read: ["*@example.com", carol@partner.example]
+  mcp:
+    write: [alice@example.com]
 `)
 	s, err := c.Server()
 	if err != nil || s.ALB == nil || s.ALB.Region != "ap-northeast-1" {
@@ -353,6 +355,12 @@ func TestServerUsers(t *testing.T) {
 	} {
 		if got := s.RoleOf(email); got != want {
 			t.Errorf("RoleOf(%q) = %q, want %q", email, got, want)
+		}
+	}
+	// Over MCP, only those of server.mcp.write may change; the others read.
+	for email, want := range map[string]string{"alice@example.com": "write", "bob@example.com": "read", "dave@example.com": "read"} {
+		if got := s.MCPRoleOf(email); got != want {
+			t.Errorf("MCPRoleOf(%q) = %q, want %q", email, got, want)
 		}
 	}
 	for _, bad := range []string{

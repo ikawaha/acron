@@ -47,7 +47,9 @@ import (
 //	    their output and input dropped).
 //	26: jobs.notify_on (the runs a job tells of besides its failures).
 //	27: sessions.email (the person a login with an OIDC provider is of).
-const schemaVersion = 27
+//	28: oauth_clients, oauth_consents and oauth_tokens (acron as the
+//	    authorization server of its MCP).
+const schemaVersion = 28
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -108,6 +110,32 @@ CREATE TABLE IF NOT EXISTS sessions (
 	expires_at INTEGER NOT NULL,
 	email      TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS oauth_clients (
+	id            TEXT PRIMARY KEY,
+	name          TEXT NOT NULL,
+	redirect_uris TEXT NOT NULL,
+	created_at    INTEGER NOT NULL,
+	last_used_at  INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS oauth_consents (
+	email      TEXT NOT NULL,
+	client_id  TEXT NOT NULL,
+	scope      TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	PRIMARY KEY (email, client_id)
+);
+CREATE TABLE IF NOT EXISTS oauth_tokens (
+	hash       TEXT PRIMARY KEY,
+	kind       TEXT NOT NULL,
+	family     TEXT NOT NULL,
+	email      TEXT NOT NULL,
+	client_id  TEXT NOT NULL,
+	scope      TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	expires_at INTEGER NOT NULL,
+	used       INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
 CREATE TABLE IF NOT EXISTS api_keys (
 	name         TEXT PRIMARY KEY,
 	role         TEXT NOT NULL,
@@ -343,6 +371,33 @@ var upgrades = map[int]string{
 		ALTER TABLE runs ADD COLUMN output_pruned INTEGER NOT NULL DEFAULT 0;`,
 	25: `ALTER TABLE jobs ADD COLUMN notify_on TEXT NOT NULL DEFAULT '';`,
 	26: `ALTER TABLE sessions ADD COLUMN email TEXT NOT NULL DEFAULT '';`,
+	27: `CREATE TABLE IF NOT EXISTS oauth_clients (
+	id            TEXT PRIMARY KEY,
+	name          TEXT NOT NULL,
+	redirect_uris TEXT NOT NULL,
+	created_at    INTEGER NOT NULL,
+	last_used_at  INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS oauth_consents (
+	email      TEXT NOT NULL,
+	client_id  TEXT NOT NULL,
+	scope      TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	PRIMARY KEY (email, client_id)
+);
+CREATE TABLE IF NOT EXISTS oauth_tokens (
+	hash       TEXT PRIMARY KEY,
+	kind       TEXT NOT NULL,
+	family     TEXT NOT NULL,
+	email      TEXT NOT NULL,
+	client_id  TEXT NOT NULL,
+	scope      TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	expires_at INTEGER NOT NULL,
+	used       INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
+`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
