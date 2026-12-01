@@ -5,6 +5,7 @@ import (
 	"path"
 	"runtime"
 	"strings"
+	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/store"
@@ -32,6 +33,11 @@ func warningsOf(j *store.Job, lang string) []string {
 		return en
 	}
 	var w []string
+	if gap := runGap(j); len(j.NotifyOn) > 0 && !j.Quiet && gap > 0 && gap < notifyOnGap {
+		m := int(gap.Round(time.Minute) / time.Minute)
+		w = append(w, pick(fmt.Sprintf("notify_on で回ごとに知らせます。このジョブは %d 分ほどごとに動くので、知らせもそのたびに来ます", max(m, 1)),
+			fmt.Sprintf("notify_on tells of each run, and the job runs about every %d minutes, so the notifications come as often", max(m, 1))))
+	}
 	if j.Kind == store.KindPrompt && j.Sandbox != nil && runtime.GOOS == "windows" {
 		w = append(w, pick("Windows では Claude Code のサンドボックスが使えないので、sandbox のあるジョブの実行は失敗します",
 			"Claude Code has no sandbox on Windows: the runs of a job with sandbox fail"))
@@ -96,6 +102,24 @@ func warningsOf(j *store.Job, lang string) []string {
 			"dedupe is false: each run takes the same items again (and claude costs again)"))
 	}
 	return w
+}
+
+// notifyOnGap is how often the runs of a job that tells of each of them may
+// come before its warnings say that the notifications come as often.
+const notifyOnGap = 10 * time.Minute
+
+// runGap is the shortest time between the next runs of a job on its
+// schedule; 0 when it has fewer than 2.
+func runGap(j *store.Job) time.Duration {
+	next, err := j.NextN(time.Now(), 4)
+	if err != nil || len(next) < 2 {
+		return 0
+	}
+	gap := next[1].Sub(next[0])
+	for i := 2; i < len(next); i++ {
+		gap = min(gap, next[i].Sub(next[i-1]))
+	}
+	return gap
 }
 
 // unrestrictedBash tells whether the rule t of allowed_tools allows any

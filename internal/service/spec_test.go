@@ -40,7 +40,7 @@ sandbox:
   read: [~/.gitconfig]
   network: [api.github.com]
   allow_bash: true
-notify: false
+notify_on: [started, finished]
 retry: {max_attempts: 2, backoff: 2m}
 blackout: ["12:00-13:00"]
 check:

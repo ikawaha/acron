@@ -137,6 +137,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		HistoryDays:     derefInt(p.HistoryDays),
 		Quiet:           p.Notify != nil && !*p.Notify,
 		NotifyCommand:   deref(p.NotifyCommand),
+		NotifyOn:        p.NotifyOn,
 		Blackout:        p.Blackout,
 		Sandbox:         fromSandbox(p.Sandbox),
 		Enabled:         !p.Paused,
@@ -247,6 +248,9 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.Notify != nil {
 		j.Quiet = !*p.Notify
+	}
+	if p.NotifyOn != nil {
+		j.NotifyOn = p.NotifyOn
 	}
 	if p.Retry != nil {
 		if j.Retry, err = fromRetry(p.Retry); err != nil {

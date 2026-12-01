@@ -18,7 +18,16 @@ const (
 	EventBlocked      = "blocked"       // a queued run cannot start until its job or group is fixed
 	EventSlow         = "slow"          // a running run takes much longer than the runs of its job usually do
 	EventMissed       = "missed"        // jobs missed times of their schedules, the machine asleep or the daemon stopped (one event for them all)
+
+	// The runs a job tells of when its notify_on says so. They are told of
+	// (a notification of the OS, the notify command) but not recorded: the
+	// runs are, and they would push the failures out of the events.
+	EventStarted  = "started"  // a run started its process
+	EventFinished = "finished" // a run that started ended, whatever its status
 )
+
+// NotifyOn are the events a job may ask to be told of in notify_on.
+var NotifyOn = []string{EventStarted, EventFinished}
 
 // KeepEvents is how many events are kept.
 const KeepEvents = 1000
@@ -34,6 +43,8 @@ type Event struct {
 	Failures  int    // the failures in a row
 	Error     string // the error of the run or the file; not for Claude's context (it may hold outside text)
 	ErrorKind string
+	Attempt   int    // the attempt of the run, for EventStarted and EventFinished
+	LogPath   string // the log of the run, for EventStarted (not recorded yet when it starts)
 	At        time.Time
 	// Missed tells of the jobs that missed times, for EventMissed.
 	Missed *Missed

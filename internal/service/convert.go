@@ -119,6 +119,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	if j.NotifyCommand != "" {
 		res.NotifyCommand = &j.NotifyCommand
 	}
+	res.NotifyOn = j.NotifyOn
 	res.Retry = toRetry(j.Retry)
 	res.Blackout = j.Blackout
 	res.Check = toCheck(j.Check)

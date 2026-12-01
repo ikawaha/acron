@@ -69,7 +69,7 @@ func (n *Notifier) commandOf(ctx context.Context, e store.Event) (line, dir stri
 // ACRON_JOB and others of that run, does not tell them as the event's.
 var eventVars = []string{
 	"ACRON_EVENT", "ACRON_EVENT_ID", "ACRON_TEXT", "ACRON_AT", "ACRON_JOB", "ACRON_FILE", "ACRON_STATUS",
-	"ACRON_ERROR_KIND", "ACRON_FAILURES", "ACRON_URL", "ACRON_RUN_ID", "ACRON_LOG",
+	"ACRON_ERROR_KIND", "ACRON_FAILURES", "ACRON_URL", "ACRON_RUN_ID", "ACRON_LOG", "ACRON_ATTEMPT",
 }
 
 // withoutEventVars returns env without the variables of eventVars; on
@@ -88,9 +88,13 @@ func withoutEventVars(env []string) []string {
 // from. It leaves out the error of the run and its output, which may hold
 // text from outside; the command may read the log at ACRON_LOG.
 func CommandEnv(e store.Event, logPath, baseURL, lang string) []string {
+	id := "" // a run told of is not recorded as an event
+	if e.ID != 0 {
+		id = strconv.FormatInt(e.ID, 10)
+	}
 	env := []string{
 		"ACRON_EVENT=" + e.Kind,
-		"ACRON_EVENT_ID=" + strconv.FormatInt(e.ID, 10),
+		"ACRON_EVENT_ID=" + id,
 		"ACRON_TEXT=" + Text(e, lang),
 		"ACRON_AT=" + e.At.Format(time.RFC3339),
 	}
@@ -107,6 +111,9 @@ func CommandEnv(e store.Event, logPath, baseURL, lang string) []string {
 	if e.RunID != 0 {
 		env = append(env, "ACRON_RUN_ID="+strconv.FormatInt(e.RunID, 10), "ACRON_LOG="+logPath)
 	}
+	if e.Kind == store.EventStarted || e.Kind == store.EventFinished {
+		env = append(env, "ACRON_ATTEMPT="+strconv.Itoa(max(e.Attempt, 1)))
+	}
 	return env
 }
 
@@ -117,8 +124,8 @@ func (n *Notifier) runCommand(ctx context.Context, e store.Event) {
 	if line == "" {
 		return
 	}
-	var logPath string
-	if e.RunID != 0 {
+	logPath := e.LogPath
+	if logPath == "" && e.RunID != 0 {
 		if r, err := n.Store.GetRun(ctx, e.RunID); err == nil {
 			logPath = r.LogPath
 		}

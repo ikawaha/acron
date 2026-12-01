@@ -55,6 +55,7 @@ type jobFile struct {
 	Sandbox         *fileSandbox `yaml:"sandbox,omitempty"`
 	Notify          *bool        `yaml:"notify,omitempty"` // false: do not tell of its failures
 	NotifyCommand   string       `yaml:"notify_command,omitempty"`
+	NotifyOn        []string     `yaml:"notify_on,flow,omitempty"` // started, finished: the runs to tell of besides the failures
 	Retry           *fileRetry   `yaml:"retry,omitempty"`
 	Blackout        []string     `yaml:"blackout,omitempty,flow"`
 	Check           *fileCheck   `yaml:"check,omitempty"`
@@ -140,6 +141,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		Tools:           toolsOf(f.Tools),
 		Quiet:           f.Notify != nil && !*f.Notify,
 		NotifyCommand:   f.NotifyCommand,
+		NotifyOn:        f.NotifyOn,
 		Retry:           retry,
 		Blackout:        f.Blackout,
 		Check:           check,
@@ -174,6 +176,7 @@ func toFile(j *store.Job) jobFile {
 		Tools:           toolsPtr(j.Tools),
 		Notify:          notifyOf(j),
 		NotifyCommand:   j.NotifyCommand,
+		NotifyOn:        j.NotifyOn,
 		Retry:           retryFile(j.Retry),
 		Blackout:        j.Blackout,
 		Check:           checkFile(j.Check),

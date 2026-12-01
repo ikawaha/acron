@@ -148,6 +148,7 @@ func TestMigrateFromV1(t *testing.T) {
 	j := newJob(t, st, time.Now())
 	// Make it an index of version 1: the schedule as a string, no source.
 	for _, q := range []string{
+		`ALTER TABLE jobs DROP COLUMN notify_on`,
 		`ALTER TABLE jobs DROP COLUMN history_days`,
 		`ALTER TABLE runs DROP COLUMN output_pruned`,
 		`ALTER TABLE jobs DROP COLUMN sandbox`,

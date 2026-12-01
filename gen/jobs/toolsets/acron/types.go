@@ -211,10 +211,16 @@ type (
 		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
-		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-		// ACRON_TEXT. Omit to use the one of config.yaml
+		// or recovers, and on the runs of notify_on, instead of notify.command of
+		// ~/.acron/config.yaml; it reads the event from environment variables such as
+		// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 		NotifyCommand *string
+		// The runs to tell of besides the failures, by the notifications of the OS and
+		// the notify command (not recorded as events): started when a run starts its
+		// process, finished when a run that started ends, with ACRON_STATUS (each
+		// attempt of a retry; a skipped run or one whose check found nothing is not
+		// told of). Not with notify false
+		NotifyOn []string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -338,10 +344,16 @@ type (
 		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
-		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-		// ACRON_TEXT. Omit to use the one of config.yaml
+		// or recovers, and on the runs of notify_on, instead of notify.command of
+		// ~/.acron/config.yaml; it reads the event from environment variables such as
+		// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 		NotifyCommand *string
+		// The runs to tell of besides the failures, by the notifications of the OS and
+		// the notify command (not recorded as events): started when a run starts its
+		// process, finished when a run that started ends, with ACRON_STATUS (each
+		// attempt of a retry; a skipped run or one whose check found nothing is not
+		// told of). Not with notify false
+		NotifyOn []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -794,10 +806,16 @@ type (
 		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
-		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-		// ACRON_TEXT. Omit to use the one of config.yaml
+		// or recovers, and on the runs of notify_on, instead of notify.command of
+		// ~/.acron/config.yaml; it reads the event from environment variables such as
+		// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 		NotifyCommand *string
+		// The runs to tell of besides the failures, by the notifications of the OS and
+		// the notify command (not recorded as events): started when a run starts its
+		// process, finished when a run that started ends, with ACRON_STATUS (each
+		// attempt of a retry; a skipped run or one whose check found nothing is not
+		// told of). Not with notify false
+		NotifyOn []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -1106,10 +1124,16 @@ type (
 		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
-		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-		// ACRON_TEXT. Omit to use the one of config.yaml
+		// or recovers, and on the runs of notify_on, instead of notify.command of
+		// ~/.acron/config.yaml; it reads the event from environment variables such as
+		// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 		NotifyCommand *string
+		// The runs to tell of besides the failures, by the notifications of the OS and
+		// the notify command (not recorded as events): started when a run starts its
+		// process, finished when a run that started ends, with ACRON_STATUS (each
+		// attempt of a retry; a skipped run or one whose check found nothing is not
+		// told of). Not with notify false
+		NotifyOn []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -1462,10 +1486,17 @@ type (
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
-		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-		// ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
+		// or recovers, and on the runs of notify_on, instead of notify.command of
+		// ~/.acron/config.yaml; it reads the event from environment variables such as
+		// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml;
+		// empty to clear
 		NotifyCommand *string
+		// The runs to tell of besides the failures, by the notifications of the OS and
+		// the notify command (not recorded as events): started when a run starts its
+		// process, finished when a run that started ends, with ACRON_STATUS (each
+		// attempt of a retry; a skipped run or one whose check found nothing is not
+		// told of). Not with notify false. Replaces the list; an empty list clears it
+		NotifyOn []string
 		// Run again a run that failed, up to max_attempts runs in all; omit for never.
 		// Only the last attempt is told of (events, notifications). A job of a within
 		// schedule takes none: its schedule has retry_after. The run gets
@@ -1620,10 +1651,16 @@ type (
 		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
-		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-		// ACRON_TEXT. Omit to use the one of config.yaml
+		// or recovers, and on the runs of notify_on, instead of notify.command of
+		// ~/.acron/config.yaml; it reads the event from environment variables such as
+		// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 		NotifyCommand *string
+		// The runs to tell of besides the failures, by the notifications of the OS and
+		// the notify command (not recorded as events): started when a run starts its
+		// process, finished when a run that started ends, with ACRON_STATUS (each
+		// attempt of a retry; a skipped run or one whose check found nothing is not
+		// told of). Not with notify false
+		NotifyOn []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -1968,10 +2005,16 @@ type (
 		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
-		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
-		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
-		// ACRON_TEXT. Omit to use the one of config.yaml
+		// or recovers, and on the runs of notify_on, instead of notify.command of
+		// ~/.acron/config.yaml; it reads the event from environment variables such as
+		// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
 		NotifyCommand *string
+		// The runs to tell of besides the failures, by the notifications of the OS and
+		// the notify command (not recorded as events): started when a run starts its
+		// process, finished when a run that started ends, with ACRON_STATUS (each
+		// attempt of a retry; a skipped run or one whose check found nothing is not
+		// told of). Not with notify false
+		NotifyOn []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as

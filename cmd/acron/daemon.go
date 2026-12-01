@@ -264,7 +264,11 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		scheduler.WithFinished(func(j *store.Job, run *store.Run, before store.FailureState) {
 			notifier.RunFinished(context.Background(), j, run, before)
 		}),
-		scheduler.WithEnded(tel.RunFinished),
+		scheduler.WithStarted(notifier.RunStarted),
+		scheduler.WithEnded(func(j *store.Job, run *store.Run) {
+			tel.RunFinished(j, run)
+			notifier.RunEnded(j, run)
+		}),
 		scheduler.WithRunContext(tel.RunContext))
 	schedRef.Store(sched)
 	cat.OnChange(sched.Wake)

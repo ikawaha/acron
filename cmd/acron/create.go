@@ -38,6 +38,7 @@ func cmdCreate(cfg *config.Config, args []string) error {
 	groups := fs.String("group", "", "groups of the job, comma separated")
 	timeout := fs.String("timeout", "", "stop a run after this long, in whole minutes, such as 30m or 2h (default 30m)")
 	allowed := fs.String("allowed-tools", "", "prompt: tools the run may use without asking, comma separated, such as Read,Bash(git log:*)")
+	notifyOn := fs.String("notify-on", "", "tell of the runs besides the failures, comma separated: started, finished")
 	paused := fs.Bool("paused", false, "create the job paused")
 	rest, err := parseInterspersed(fs, args)
 	if err != nil {
@@ -93,7 +94,7 @@ func cmdCreate(cfg *config.Config, args []string) error {
 		if (*command == "") == (*prompt == "") {
 			return errors.New("give the command with -command, or the prompt with -prompt")
 		}
-		if b, err = flagsFile(*sched, *command, *prompt, *workdir, *desc, *tags, *groups, *timeout, *allowed); err != nil {
+		if b, err = flagsFile(*sched, *command, *prompt, *workdir, *desc, *tags, *groups, *timeout, *allowed, *notifyOn); err != nil {
 			return err
 		}
 	}
@@ -122,7 +123,7 @@ func cmdCreate(cfg *config.Config, args []string) error {
 const maxJobFile = 1 << 20
 
 // flagsFile is the job file of the flags of create.
-func flagsFile(sched, command, prompt, workdir, desc, tags, groups, timeout, allowed string) ([]byte, error) {
+func flagsFile(sched, command, prompt, workdir, desc, tags, groups, timeout, allowed, notifyOn string) ([]byte, error) {
 	m := map[string]any{"schedule": sched, "workdir": workdir}
 	if command != "" {
 		m["kind"], m["command"] = store.KindCommand, command
@@ -140,7 +141,7 @@ func flagsFile(sched, command, prompt, workdir, desc, tags, groups, timeout, all
 			m[k] = v
 		}
 	}
-	for k, v := range map[string]string{"tags": tags, "groups": groups} {
+	for k, v := range map[string]string{"tags": tags, "groups": groups, "notify_on": notifyOn} {
 		if v != "" {
 			m[k] = splitList(v)
 		}

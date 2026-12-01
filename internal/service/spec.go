@@ -25,6 +25,7 @@ func SpecOf(j *store.Job, paused bool) *genjobs.JobSpec {
 		Groups:          j.Groups,
 		Tags:            j.Tags,
 		NotifyCommand:   optional(j.NotifyCommand),
+		NotifyOn:        j.NotifyOn,
 		Retry:           toRetry(j.Retry),
 		Blackout:        j.Blackout,
 		Check:           toCheck(j.Check),
