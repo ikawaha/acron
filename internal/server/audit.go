@@ -159,6 +159,10 @@ func auditAction(r *http.Request) (action, target string, ok bool) {
 		return "shutdown", "daemon", true
 	case p == "local/login-code":
 		return "", "", false
+	case oauthPath(r.URL.Path):
+		// The endpoints of the authorization server come before anyone is
+		// known; a grant is recorded by the person who gave it (grant_mcp_*).
+		return "", "", false
 	}
 	return m + " " + r.URL.Path, "", true
 }

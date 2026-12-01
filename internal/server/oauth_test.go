@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -166,6 +167,7 @@ func TestMCPOAuth(t *testing.T) {
 		return "read"
 	})
 	s.api.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	s.SetAudit(st)
 	c := &mcpClient{t: t, h: s.Handler(), f: f}
 
 	// 1. No token: 401, and where the client finds how to log in.
@@ -176,12 +178,14 @@ func TestMCPOAuth(t *testing.T) {
 	}
 	var meta map[string]any
 	json.Unmarshal(c.do("GET", "/.well-known/oauth-protected-resource/mcp", "", nil).Body.Bytes(), &meta)
-	if meta["resource"] != "https://acron.example.internal/mcp" {
+	// Only acron:read is told of: a client that asks for all it is told of
+	// (as Claude Code does) gets read at first, and asks for write on a 403.
+	if meta["resource"] != "https://acron.example.internal/mcp" || fmt.Sprint(meta["scopes_supported"]) != "[acron:read]" {
 		t.Errorf("resource metadata: %v", meta)
 	}
 	json.Unmarshal(c.do("GET", "/.well-known/oauth-authorization-server", "", nil).Body.Bytes(), &meta)
 	if meta["issuer"] != "https://acron.example.internal" || meta["registration_endpoint"] != "https://acron.example.internal/oauth/register" ||
-		meta["authorization_response_iss_parameter_supported"] != true {
+		meta["authorization_response_iss_parameter_supported"] != true || fmt.Sprint(meta["scopes_supported"]) != "[acron:read]" {
 		t.Errorf("server metadata: %v", meta)
 	}
 
@@ -363,5 +367,25 @@ func TestMCPOAuth(t *testing.T) {
 	// A login goes on only to an authorization request of this site.
 	if _, next := c.login("dave@example.com", "https://evil.example/"); next != "/" {
 		t.Errorf("next off the site: %q", next)
+	}
+
+	// The record of operations: the grants by the people who gave them, the
+	// changes over MCP by the person; nothing of the endpoints of OAuth.
+	entries, err := st.Audit(t.Context(), "", 0, 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, e := range entries {
+		seen[e.Kind+":"+e.Name+" "+e.Action] = true
+		if e.Kind == "" || strings.Contains(e.Action, "/oauth/") {
+			t.Errorf("an entry of nobody: %+v", e)
+		}
+	}
+	for _, want := range []string{"user:alice@example.com grant_mcp_read", "user:alice@example.com grant_mcp_write",
+		"user:dave@example.com grant_mcp_read", "oauth:alice@example.com run_job", "oauth:dave@example.com run_job"} {
+		if !seen[want] {
+			t.Errorf("no %q in the record (%v)", want, seen)
+		}
 	}
 }
