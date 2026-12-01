@@ -37,6 +37,10 @@ func TestAuditAction(t *testing.T) {
 		{"DELETE", "/local/keys/ci", "", "delete_key", "key:ci", true},
 		{"DELETE", "/local/sessions", "", "end_sessions", "sessions", true},
 		{"POST", "/local/login-code", "", "", "", false},
+		{"POST", "/oauth/register", "{}", "", "", false},
+		{"POST", "/oauth/consent", "", "", "", false},
+		{"POST", "/oauth/token", "", "", "", false},
+		{"POST", "/oauth/revoke", "", "", "", false},
 	} {
 		r := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
 		action, target, ok := auditAction(r)

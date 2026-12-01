@@ -76,8 +76,8 @@ server:
   ```
 
   - The role over MCP is the least of the role of the person (`server.users`), the scope of the token (`acron:read`, `acron:write`) and `server.mcp`. Without `server.mcp`, everyone only reads over MCP (so that an instruction hidden in a text from outside that Claude read cannot make it call a tool that changes).
-  - Claude Code asks for `acron:read` first. When a person who may change calls a tool that changes, acron answers 403 `insufficient_scope`, and Claude Code tells to log in again with `/mcp`; then the page of consent asks whether to let it change.
-  - Consent is kept per person and client, and not asked again (except the first time a client may change).
+  - Claude Code asks at first for all the scopes the metadata tells of. acron tells of `acron:read` only, so the first token only reads (`acron:write` is given when asked for). When a person who may change calls a tool that changes, acron answers 403 `insufficient_scope`, and Claude Code tells to log in again with `/mcp`; then the page of consent asks whether to let it change.
+  - Consent is kept per person and client, and not asked again (except the first time a client may change). A consent is in the record of operations by the person who gave it (`grant_mcp_read` / `grant_mcp_write`, `client:<client ID>`); the endpoints of OAuth themselves (registration, tokens and the like) are not recorded.
   - Client registration (dynamic) takes only clients whose redirect is http on the loopback (`localhost`, `127.0.0.1`, `[::1]`): codes reach only a program on the machine of the person. At most 20 registrations a minute; clients unused for 30 days are dropped.
   - Tokens: an authorization code is good once for 60 seconds (PKCE with S256 is required); an access token for an hour, on `/mcp` only. A refresh token lasts 30 days and is turned at each use (one used again takes back all the tokens of its line). `claude mcp logout` revokes (RFC 7009). acron keeps only the hashes of tokens.
   - A person taken out of `server.users` gets 403 at the next request, and no new tokens.

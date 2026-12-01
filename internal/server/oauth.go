@@ -165,9 +165,13 @@ func (s *Server) resourceMetadata(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	// Only acron:read is told of (RFC 9728 lets a server leave scopes out):
+	// a client such as Claude Code asks for all the scopes it is told of,
+	// and should get no more than read at first; acron:write it asks for
+	// when a change gets 403 insufficient_scope, and the person consents.
 	writeJSON(w, http.StatusOK, map[string]any{
 		"resource": o.resource, "authorization_servers": []string{o.base},
-		"scopes_supported": []string{scopeRead, scopeWrite}, "bearer_methods_supported": []string{"header"},
+		"scopes_supported": []string{scopeRead}, "bearer_methods_supported": []string{"header"},
 		"resource_name": "acron",
 	})
 }
@@ -189,7 +193,7 @@ func (s *Server) serverMetadata(w http.ResponseWriter, r *http.Request) {
 		"code_challenge_methods_supported":               []string{"S256"},
 		"token_endpoint_auth_methods_supported":          []string{"none"},
 		"revocation_endpoint_auth_methods_supported":     []string{"none"},
-		"scopes_supported":                               []string{scopeRead, scopeWrite},
+		"scopes_supported":                               []string{scopeRead}, // acron:write is given when asked; see resourceMetadata
 		"authorization_response_iss_parameter_supported": true,
 	})
 }
@@ -583,6 +587,12 @@ func (s *Server) oauthConsentAnswer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.InfoContext(r.Context(), "a person let an MCP client in", "email", email, "client", a.ClientID, "scope", a.Scope)
+	// The record of operations tells who let which client in, and how far.
+	action := "grant_mcp_read"
+	if a.Scope == scopeWrite {
+		action = "grant_mcp_write"
+	}
+	s.record(r.Context(), Identity{Kind: KindUser, Name: email, Role: s.roleOf(email), Session: true}, action, "client:"+a.ClientID, http.StatusOK)
 	s.giveCode(w, r, a, email)
 }
 
