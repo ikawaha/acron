@@ -147,11 +147,15 @@ server:
   - On the server, `acron oauth ls` / `acron oauth rm` (`FOR` is `api`) take them back too, including the tokens on other people's machines.
   - **By configuration**: OAuth (for the MCP and the REST API) is on only with `server.oidc`. The ALB has nothing to do with it.
 
-    | Configuration | Settings | Dashboard | Claude Code on your machine | CLI on your machine |
+    | Configuration | Settings | Dashboard | Claude Code on your machine (how it reaches the MCP) | CLI on your machine (how it reaches acron) |
     |---|---|---|---|---|
-    | ALB only | `server.alb` | The login of the ALB | `acron mcp serve` over SSH, or an API key | On the server, or an API key |
-    | No ALB (nginx or the like ends TLS) | `server.oidc` | The OIDC of acron | OAuth | `acron login` |
-    | Both | `server.alb` and `server.oidc` | The login of the ALB | OAuth | `acron login` |
+    | ALB only | `server.alb` | The login of the ALB | stdio over SSH (register `ssh <server> acron mcp serve`), or HTTP (`/mcp`) with an API key | On the server, over SSH |
+    | No ALB (nginx or the like ends TLS) | `server.oidc` | The OIDC of acron | HTTP (`/mcp`) with OAuth | HTTP with OAuth (`acron login`) |
+    | Both | `server.alb` and `server.oidc` | The login of the ALB | HTTP (`/mcp`) with OAuth | HTTP with OAuth (`acron login`) |
+
+    - In every configuration Claude Code uses the MCP of acron; what differs is how it connects and who it is. stdio over SSH can do everything, as one who logs in to the server (the OS user of the daemon). HTTP with an API key works with the role of the key. HTTP with OAuth works as the person who logged in in the browser.
+    - The login of the ALB sends a browser to the provider and makes a cookie: Claude Code and the CLI cannot go through it. To use acron as a person with OAuth, `server.oidc` is needed.
+    - An API key can call the REST API directly (with curl, say), but `ACRON_SERVER` of the CLI uses only the tokens of `acron login`.
 
     - With the ALB only, nothing of OAuth is to be set (its endpoints are 404).
     - With both, let the rules of the ALB send `/oauth/*`, `/.well-known/*`, and `/mcp`, `/api/*`, `/audit` and `/whoami` with `Authorization: Bearer` to acron without the authentication of the ALB: only a browser can go through the login of the ALB.
