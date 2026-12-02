@@ -12,7 +12,9 @@ import (
 	"html"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"sync"
@@ -63,6 +65,10 @@ const (
 	maxClients = 1000
 	// registrationsPerMinute bounds the registrations, which anyone may send.
 	registrationsPerMinute = 20
+	// registrationsPerSourcePerMinute bounds the registrations of one source
+	// (sourceOf), so that one sender cannot take the whole minute of
+	// registrationsPerMinute from the others.
+	registrationsPerSourcePerMinute = 5
 	// maxAuthCodes bounds the codes given and not exchanged.
 	maxAuthCodes = 10000
 	// The prefixes of the tokens, so that a token tells what it is.
@@ -98,6 +104,7 @@ type oauthServer struct {
 	codes     map[string]authCode // by the hash of the code
 	regWindow time.Time           // the minute of registrations counted
 	regCount  int
+	regBy     map[string]int // the registrations of the minute by source
 }
 
 // authCode is an authorization code given and not exchanged yet.
@@ -255,6 +262,35 @@ func cleanName(v string) string {
 	return v
 }
 
+// sourceOf tells where a request comes from, for the bounds of what anyone
+// may send: the address the proxy in front saw, which it adds at the end of
+// X-Forwarded-For (as the ALB of AWS, nginx and Caddy do), or that of the
+// peer without the header. An IPv6 address counts by its /64, which one
+// host may hold all of. Where the proxy adds nothing, a sender may name any
+// source, and only registrationsPerMinute bounds it.
+func sourceOf(r *http.Request) string {
+	v := r.RemoteAddr
+	if h, _, err := net.SplitHostPort(v); err == nil {
+		v = h
+	}
+	if xs := r.Header.Values("X-Forwarded-For"); len(xs) > 0 {
+		last := xs[len(xs)-1]
+		if i := strings.LastIndexByte(last, ','); i >= 0 {
+			last = last[i+1:]
+		}
+		v = strings.TrimSpace(last)
+	}
+	a, err := netip.ParseAddr(v)
+	if err != nil {
+		return v
+	}
+	if a = a.Unmap(); a.Is6() {
+		p, _ := a.Prefix(64)
+		return p.String()
+	}
+	return a.String()
+}
+
 // oauthRegister registers a client (RFC 7591): public, with loopback redirects.
 func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 	o := s.oauth
@@ -300,14 +336,18 @@ func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Count the registrations that would be kept, so that requests that are
-	// refused do not use the room of the minute.
-	now := o.now()
+	// refused do not use the room of the minute; regBy holds no more
+	// sources than registrationsPerMinute.
+	now, src := o.now(), sourceOf(r)
 	o.mu.Lock()
 	if now.Sub(o.regWindow) >= time.Minute {
-		o.regWindow, o.regCount = now, 0
+		o.regWindow, o.regCount, o.regBy = now, 0, map[string]int{}
 	}
-	o.regCount++
-	over := o.regCount > registrationsPerMinute
+	over := o.regCount >= registrationsPerMinute || o.regBy[src] >= registrationsPerSourcePerMinute
+	if !over {
+		o.regCount++
+		o.regBy[src]++
+	}
 	o.mu.Unlock()
 	if over {
 		oauthError(w, http.StatusTooManyRequests, "temporarily_unavailable", "too many registrations; try again in a minute")

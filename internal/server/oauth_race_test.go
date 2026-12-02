@@ -160,8 +160,11 @@ func TestOAuthRegistrationsCannotFillTheClients(t *testing.T) {
 	now := time.Now()
 	s.oauth.now = func() time.Time { return now }
 
-	register := func() int {
-		return c.do("POST", "/oauth/register", `{"redirect_uris":["http://127.0.0.1/cb"],"client_name":"a"}`, nil).Code
+	sent := 0
+	register := func() int { // each from a source of its own
+		sent++
+		from := map[string]string{"X-Forwarded-For": fmt.Sprintf("198.51.100.%d, 10.0.%d.%d", sent%200, sent/250%250, sent%250)}
+		return c.do("POST", "/oauth/register", `{"redirect_uris":["http://127.0.0.1/cb"],"client_name":"a"}`, from).Code
 	}
 	// Refused requests do not use the minute.
 	for range registrationsPerMinute + 5 {
@@ -189,5 +192,77 @@ func TestOAuthRegistrationsCannotFillTheClients(t *testing.T) {
 		t.Errorf("refresh of the client let in: %d", status)
 	} else if w := c.mcp(next.Access, listTools); w.Code != http.StatusTeapot {
 		t.Errorf("the client let in: %d", w.Code)
+	}
+}
+
+// One source takes no more than registrationsPerSourcePerMinute of the
+// minute, so that the others may still register while it sends all the time.
+func TestOAuthRegistrationsBySource(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "acron.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	s, c, _ := newOAuthClientOf(t, st) // registers once, from the peer of httptest
+	now := time.Now().Add(time.Hour)
+	s.oauth.now = func() time.Time { return now }
+	register := func(xff ...string) int {
+		var h map[string]string
+		if len(xff) > 0 {
+			h = map[string]string{"X-Forwarded-For": xff[0]}
+		}
+		return c.do("POST", "/oauth/register", `{"redirect_uris":["http://127.0.0.1/cb"],"client_name":"a"}`, h).Code
+	}
+	for _, tc := range []struct {
+		name     string
+		one, two string // two values of X-Forwarded-For counted as one source
+		other    string // one counted as another
+	}{
+		{"the last address the proxy added", "203.0.113.9, 192.0.2.7", "198.51.100.1, 192.0.2.7", "192.0.2.8"},
+		{"an IPv6 address by its /64", "2001:db8:1:2::1", "2001:db8:1:2:ffff::9", "2001:db8:1:3::1"},
+		{"an IPv4 address mapped in IPv6", "192.0.2.20", "::ffff:192.0.2.20", "192.0.2.21"},
+	} {
+		now = now.Add(time.Minute)
+		for i := range registrationsPerSourcePerMinute {
+			xff := tc.one
+			if i%2 == 1 {
+				xff = tc.two
+			}
+			if code := register(xff); code != http.StatusCreated {
+				t.Fatalf("%s: registration %d: %d", tc.name, i, code)
+			}
+		}
+		if code := register(tc.two); code != http.StatusTooManyRequests {
+			t.Errorf("%s: past the bound of the source: %d", tc.name, code)
+		}
+		if code := register(tc.other); code != http.StatusCreated {
+			t.Errorf("%s: another source: %d", tc.name, code)
+		}
+	}
+
+	// Without the header, the peer is the source.
+	now = now.Add(time.Minute)
+	for i := range registrationsPerSourcePerMinute {
+		if code := register(); code != http.StatusCreated {
+			t.Fatalf("the peer: registration %d: %d", i, code)
+		}
+	}
+	if code := register(); code != http.StatusTooManyRequests {
+		t.Errorf("the peer past its bound: %d", code)
+	}
+
+	// The minute of all the sources still bounds them together.
+	now = now.Add(time.Minute)
+	for i := range registrationsPerMinute {
+		if code := register(fmt.Sprintf("203.0.113.%d", i)); code != http.StatusCreated {
+			t.Fatalf("source %d: %d", i, code)
+		}
+	}
+	if code := register("203.0.113.200"); code != http.StatusTooManyRequests {
+		t.Errorf("past the minute of all: %d", code)
+	}
+	now = now.Add(time.Minute)
+	if code := register("203.0.113.200"); code != http.StatusCreated {
+		t.Errorf("the next minute: %d", code)
 	}
 }
