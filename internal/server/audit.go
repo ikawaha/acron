@@ -153,6 +153,8 @@ func auditAction(r *http.Request) (action, target string, ok bool) {
 		return "create_key", "key:" + peekName(r), true
 	case len(seg) == 3 && seg[0] == "local" && seg[1] == "keys" && m == http.MethodDelete:
 		return "delete_key", "key:" + seg[2], true
+	case p == "local/oauth" && m == http.MethodDelete:
+		return "revoke_mcp", oauthTarget(r), true
 	case p == "local/sessions" && m == http.MethodDelete:
 		return "end_sessions", "sessions", true
 	case p == "local/shutdown":
@@ -226,4 +228,18 @@ func (s *Server) handleAudit(root *http.ServeMux) {
 		w.Header().Set("Cache-Control", "no-store")
 		json.NewEncoder(w).Encode(map[string]any{"entries": out})
 	})
+}
+
+// oauthTarget is what DELETE /local/oauth takes back, for the record:
+// person:<email>, client:<id> and family:<id>, those given, joined by a
+// space.
+func oauthTarget(r *http.Request) string {
+	q := r.URL.Query()
+	var out []string
+	for _, k := range []struct{ param, kind string }{{"email", "person"}, {"client", "client"}, {"family", "family"}} {
+		if v := strings.ToLower(strings.TrimSpace(q.Get(k.param))); v != "" {
+			out = append(out, k.kind+":"+v)
+		}
+	}
+	return strings.Join(out, " ")
 }

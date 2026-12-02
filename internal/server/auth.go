@@ -214,6 +214,59 @@ func newKey() (string, error) {
 	return "acron_" + hex.EncodeToString(b), nil
 }
 
+// handleOAuthTokens serves the authorizations of the MCP clients (OAuth) on
+// the socket: GET /local/oauth lists the families of tokens not expired,
+// DELETE /local/oauth?email=&client=&family= takes back those matching all
+// given (one at least), with the consents of a person or a client.
+func (s *Server) handleOAuthTokens(root *http.ServeMux) {
+	root.HandleFunc("GET /local/oauth", func(w http.ResponseWriter, r *http.Request) {
+		if s.oauth == nil {
+			http.Error(w, "acron is not the authorization server of its MCP (server.oidc)", http.StatusNotFound)
+			return
+		}
+		fs, err := s.oauth.st.OAuthFamilies(r.Context(), s.oauth.now())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		type family struct {
+			Family      string    `json:"family"`
+			Email       string    `json:"email"`
+			ClientID    string    `json:"client_id"`
+			ClientName  string    `json:"client_name"`
+			Scope       string    `json:"scope"`
+			RefreshedAt time.Time `json:"refreshed_at"`
+			ExpiresAt   time.Time `json:"expires_at"`
+		}
+		out := []family{}
+		for _, f := range fs {
+			out = append(out, family{f.Family, f.Email, f.ClientID, f.ClientName, f.Scope, f.RefreshedAt, f.ExpiresAt})
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"families": out})
+	})
+	root.HandleFunc("DELETE /local/oauth", func(w http.ResponseWriter, r *http.Request) {
+		if s.oauth == nil {
+			http.Error(w, "acron is not the authorization server of its MCP (server.oidc)", http.StatusNotFound)
+			return
+		}
+		q := r.URL.Query()
+		email := strings.ToLower(strings.TrimSpace(q.Get("email")))
+		client, family := strings.TrimSpace(q.Get("client")), strings.TrimSpace(q.Get("family"))
+		if email == "" && client == "" && family == "" {
+			http.Error(w, "give email, client or family", http.StatusBadRequest)
+			return
+		}
+		n, err := s.oauth.st.RevokeOAuth(r.Context(), email, client, family)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]int{"families": n})
+	})
+}
+
 // handleKeys serves the API keys on the socket: GET /local/keys lists them,
 // POST /local/keys {"name", "role"} makes one and gives its value once,
 // DELETE /local/keys/{name} removes one.
