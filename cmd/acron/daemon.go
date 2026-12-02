@@ -307,6 +307,16 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 			// The people of the provider use the MCP too, through clients
 			// such as Claude Code, with OAuth tokens of acron.
 			srv.SetOAuth(st, public.MCPRoleOf)
+			srv.SetMCPClients(public.MCPClients, public.MCPRegistration)
+			go func() {
+				// A client of CIMD needs the daemon to fetch its
+				// document: tell at the start if it cannot.
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				for id, err := range srv.ProbeMCPClients(ctx) {
+					logger.Warn("cannot take the MCP client by its document (CIMD): let the daemon reach it, or give server.mcp.registration: true", "client", id, "error", err)
+				}
+			}()
 		}
 		if (public.ALB != nil || public.OIDC != nil) && len(public.Writers)+len(public.Readers) == 0 {
 			logger.Warn("server.alb or server.oidc is set but server.users is empty: nobody who logs in may use acron")

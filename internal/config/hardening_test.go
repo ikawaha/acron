@@ -69,3 +69,48 @@ func TestSecretFileOfTheUserOnly(t *testing.T) {
 		}
 	}
 }
+
+// The clients of the MCP by CIMD (server.mcp.clients): Claude Code when not
+// given; dynamic registration only when said.
+func TestServerMCPClients(t *testing.T) {
+	c := &Config{Home: t.TempDir()}
+	if err := os.WriteFile(filepath.Join(c.Home, "secret"), []byte("s"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const base = "server:\n  url: https://acron.example.internal\n  users: {write: [alice@example.com]}\n  oidc: {issuer: \"https://accounts.google.com\", client_id: abc, client_secret_file: secret, hosted_domain: example.com}\n"
+	write := func(s string) {
+		t.Helper()
+		if err := os.WriteFile(c.FilePath(), []byte(base+s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("")
+	s, err := c.Server()
+	if err != nil || len(s.MCPClients) != 1 || s.MCPClients[0] != ClaudeCodeClientID || s.MCPRegistration {
+		t.Errorf("default: %v %v %v", s.MCPClients, s.MCPRegistration, err)
+	}
+	write("  mcp: {clients: [\"https://example.com/client.json\"], registration: true}\n")
+	if s, err := c.Server(); err != nil || strings.Join(s.MCPClients, " ") != "https://example.com/client.json" || !s.MCPRegistration {
+		t.Errorf("given: %v %v %v", s.MCPClients, s.MCPRegistration, err)
+	}
+	write("  mcp: {clients: [], registration: true}\n")
+	if s, err := c.Server(); err != nil || len(s.MCPClients) != 0 {
+		t.Errorf("none: %v %v", s.MCPClients, err)
+	}
+	for _, bad := range []string{
+		"  mcp: {clients: []}\n", // no client could log in
+		"  mcp: {clients: [\"http://example.com/c.json\"]}\n",
+		"  mcp: {clients: [\"https://example.com\"]}\n",
+		"  mcp: {clients: [\"https://example.com/\"]}\n",
+		"  mcp: {clients: [\"https://u@example.com/c.json\"]}\n",
+		"  mcp: {clients: [\"https://example.com/c.json?a=1\"]}\n",
+		"  mcp: {clients: [\"https://example.com/c.json#x\"]}\n",
+		"  mcp: {clients: [\"https://example.com/a/../c.json\"]}\n",
+		"  mcp: {clients: [\"https://acron.example.internal/c.json\"]}\n",
+	} {
+		write(bad)
+		if _, err := c.Server(); err == nil {
+			t.Errorf("%q: taken", bad)
+		}
+	}
+}

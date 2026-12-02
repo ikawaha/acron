@@ -114,6 +114,10 @@ type oauthServer struct {
 	// base is server.url (the issuer); resource is the URL of /mcp.
 	base, resource string
 	now            func() time.Time
+	// cimd takes the clients by their documents (CIMD), nil for none;
+	// registration lets clients register themselves (RFC 7591).
+	cimd         *cimdResolver
+	registration bool
 
 	mu        sync.Mutex
 	codes     map[string]authCode // by the hash of the code
@@ -136,7 +140,46 @@ type authCode struct {
 // SetRoles; mcpRole is the most each may do over MCP.
 func (s *Server) SetOAuth(st OAuthStore, mcpRole func(email string) string) {
 	base := strings.TrimRight(s.publicOrigin, "/")
-	s.oauth = &oauthServer{st: st, mcpRole: mcpRole, base: base, resource: base + "/mcp", now: time.Now, codes: map[string]authCode{}}
+	s.oauth = &oauthServer{st: st, mcpRole: mcpRole, base: base, resource: base + "/mcp", now: time.Now, codes: map[string]authCode{}, registration: true}
+}
+
+// SetMCPClients sets which clients of the MCP log in (after SetOAuth): the
+// client_id of those taken by their document of CIMD (server.mcp.clients),
+// and whether others may register themselves (server.mcp.registration).
+func (s *Server) SetMCPClients(cimd []string, registration bool) {
+	if len(cimd) > 0 {
+		s.oauth.cimd = newCIMDResolver(cimd)
+	} else {
+		s.oauth.cimd = nil
+	}
+	s.oauth.registration = registration
+}
+
+// ProbeMCPClients fetches the documents of the clients of CIMD, so that the
+// daemon tells at its start the ones it cannot (no way out to the Internet,
+// say): by client_id, why not.
+func (s *Server) ProbeMCPClients(ctx context.Context) map[string]error {
+	if s.oauth == nil || s.oauth.cimd == nil {
+		return nil
+	}
+	return s.oauth.cimd.probe(ctx)
+}
+
+// client returns the client of id: by its document (CIMD) for an https URL,
+// else as it registered. ok false when there is none; err for a document
+// that cannot be had or is not good, told to the person.
+func (o *oauthServer) client(ctx context.Context, id string) (store.OAuthClient, bool, error) {
+	if !isCIMD(id) {
+		return o.st.OAuthClientByID(ctx, id)
+	}
+	if o.cimd == nil {
+		return store.OAuthClient{}, false, nil
+	}
+	c, err := o.cimd.resolve(ctx, id)
+	if errors.Is(err, errCIMDNotListed) {
+		return c, false, nil
+	}
+	return c, err == nil, err
 }
 
 // resourceMetadataURL is where a client reads of /mcp (RFC 9728).
@@ -214,11 +257,10 @@ func (s *Server) serverMetadata(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	m := map[string]any{
 		"issuer":                                         o.base,
 		"authorization_endpoint":                         o.base + "/oauth/authorize",
 		"token_endpoint":                                 o.base + "/oauth/token",
-		"registration_endpoint":                          o.base + "/oauth/register",
 		"revocation_endpoint":                            o.base + "/oauth/revoke",
 		"response_types_supported":                       []string{"code"},
 		"grant_types_supported":                          []string{"authorization_code", "refresh_token"},
@@ -227,7 +269,16 @@ func (s *Server) serverMetadata(w http.ResponseWriter, r *http.Request) {
 		"revocation_endpoint_auth_methods_supported":     []string{"none"},
 		"scopes_supported":                               []string{scopeRead}, // acron:write is given when asked; see resourceMetadata
 		"authorization_response_iss_parameter_supported": true,
-	})
+	}
+	if o.registration {
+		m["registration_endpoint"] = o.base + "/oauth/register"
+	}
+	if o.cimd != nil {
+		// A client that can (Claude Code) then comes by its document,
+		// and registers nothing.
+		m["client_id_metadata_document_supported"] = true
+	}
+	writeJSON(w, http.StatusOK, m)
 }
 
 // loopbackRedirect checks a redirect URI of a client: http on the loopback
@@ -312,7 +363,7 @@ func sourceOf(r *http.Request) string {
 // oauthRegister registers a client (RFC 7591): public, with loopback redirects.
 func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 	o := s.oauth
-	if o == nil {
+	if o == nil || !o.registration {
 		http.NotFound(w, r)
 		return
 	}
@@ -516,12 +567,23 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	// Until the client and its redirect are known good, errors are shown,
 	// not sent to a redirect that may be anyone's.
-	c, ok, err := o.st.OAuthClientByID(r.Context(), q.Get("client_id"))
-	if err != nil {
+	c, ok, err := o.client(r.Context(), q.Get("client_id"))
+	switch {
+	case errors.Is(err, errCIMDUnavailable):
+		slog.WarnContext(r.Context(), "cannot fetch the document of an MCP client", "client", q.Get("client_id"), "error", err)
+		http.Error(w, err.Error()+"\nacron fetches the document of the client at its client_id: let the daemon reach it, or take the client by registration (server.mcp.registration: true)", http.StatusServiceUnavailable)
+		return
+	case err != nil && isCIMD(q.Get("client_id")):
+		slog.WarnContext(r.Context(), "the document of an MCP client is not good", "client", q.Get("client_id"), "error", err)
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	case err != nil:
 		http.Error(w, "cannot read the clients", http.StatusInternalServerError)
 		return
-	}
-	if !ok {
+	case !ok && isCIMD(q.Get("client_id")):
+		http.Error(w, "the client "+q.Get("client_id")+" is not one acron takes (server.mcp.clients)", http.StatusBadRequest)
+		return
+	case !ok:
 		http.Error(w, "unknown client_id; register the client again", http.StatusBadRequest)
 		return
 	}
@@ -563,9 +625,11 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	// Consented before to as much: the code at once. Write is asked for at
 	// least once (decision: a write grant is never given unasked), and again
 	// writeConsentTTL after the person last said yes.
+	// A client of CIMD has a client_id all its copies share, which any
+	// program of the machine may name: the page asks each time.
 	prev, at, ok, err := o.st.OAuthConsent(r.Context(), email, c.ID)
 	fresh := a.Scope != scopeWrite || o.now().Sub(at) < writeConsentTTL
-	if err == nil && ok && (prev == scopeWrite || prev == a.Scope) && fresh {
+	if err == nil && ok && (prev == scopeWrite || prev == a.Scope) && fresh && !isCIMD(c.ID) {
 		// No page: the record tells that the consent was used, so that a
 		// program of the machine opening the browser for a client is seen.
 		if s.giveCode(w, r, a, email) {
@@ -591,6 +655,20 @@ func (s *Server) consentPage(w http.ResponseWriter, r *http.Request, c store.OAu
 		return en
 	}
 	u, _ := url.Parse(a.RedirectURI)
+	// Who names the program: the client itself when it registered, or the
+	// host of its document (CIMD), which the operator listed.
+	nameLabel, name := tr("プログラム（自分で名乗った名前）", "Program (the name it gave)"), c.Name
+	remember := tr("許可すると、このプログラムとこの権限は覚えておき、次からは聞きません（書き換えは 7 日たったら聞き直します）。",
+		"If you allow it, acron remembers the program and the access, and does not ask again (for changes, it asks again after 7 days).")
+	if isCIMD(c.ID) {
+		host := c.ID
+		if v, err := url.Parse(c.ID); err == nil {
+			host = v.Host
+		}
+		nameLabel = tr("プログラム（"+host+" の文書による名前）", "Program (the name by the document at "+host+")")
+		remember = tr("このプログラムの ID は、同じプログラムのどのコピーにも共通で、あなたのマシンのほかのプログラムも名乗れるので、毎回聞きます。",
+			"The ID of this program is the same for every copy of it, and other programs of your machine may give it too, so acron asks each time.")
+	}
 	access := tr("見るだけ（ジョブ、実行の履歴と出力、待ち行列）", "read only (jobs, runs and their output, the queue)")
 	if a.Scope == scopeWrite {
 		access = tr("見ることに加えて、作る・変える・消す・実行する", "read, and create, change, delete and run")
@@ -618,13 +696,13 @@ button.ok{background:#1d1d1b;color:#fff;border-color:#1d1d1b}</style>
 <p style="color:#6b6b66;font-size:13px">%s</p></div>`,
 		tr("ja", "en"), e(tr("acron へのアクセスの許可", "Allow access to acron")),
 		e(tr("次のプログラムが、あなたとして acron の MCP を使おうとしています。", "This program asks to use the MCP of acron as you.")),
-		e(tr("プログラム（自分で名乗った名前）", "Program (the name it gave)")), e(c.Name),
+		e(nameLabel), e(name),
 		e(tr("戻り先（あなたのマシンのプログラム）", "Back to (a program on your machine)")), e(u.Host),
 		e(tr("あなた", "You")), e(email),
 		e(tr("許すこと", "Access")), e(access), note,
 		e(s.sealRequest(a)), e(s.csrfOf(session)),
 		e(tr("許可する", "Allow")), e(tr("拒否する", "Deny")),
-		e(tr("許可すると、このプログラムとこの権限は覚えておき、次からは聞きません（書き換えを初めて許すときは聞きます）。", "If you allow it, acron remembers the program and the access, and does not ask again (it asks the first time it may change).")))
+		e(remember))
 }
 
 // oauthConsentAnswer takes the answer of the page of consent (POST /oauth/consent).

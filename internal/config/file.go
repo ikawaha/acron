@@ -48,7 +48,9 @@ type serverFile struct {
 		Read  []string `yaml:"read"`
 	} `yaml:"users"`
 	MCP struct {
-		Write []string `yaml:"write"`
+		Write        []string  `yaml:"write"`
+		Clients      *[]string `yaml:"clients"`
+		Registration bool      `yaml:"registration"`
 	} `yaml:"mcp"`
 	OIDC *struct {
 		Issuer           string `yaml:"issuer"`
@@ -77,6 +79,40 @@ type Server struct {
 	// MCPWriters are the people who may change and run over MCP too (with
 	// an OAuth token of acron); the others only see over MCP.
 	MCPWriters []string
+	// MCPClients are the clients of the MCP that acron takes by their
+	// Client ID Metadata Document (CIMD): the https URLs of the documents,
+	// which are their client_id (server.mcp.clients; ClaudeCodeClientID
+	// when not given, none when given empty).
+	MCPClients []string
+	// MCPRegistration lets any client register itself (dynamic client
+	// registration, RFC 7591: server.mcp.registration), for the clients
+	// without a document of CIMD.
+	MCPRegistration bool
+}
+
+// ClaudeCodeClientID is the client_id of Claude Code by CIMD: the URL of its
+// document.
+const ClaudeCodeClientID = "https://claude.ai/oauth/claude-code-client-metadata"
+
+// checkClientIDURL checks a client_id of CIMD (draft-ietf-oauth-client-id-
+// metadata-document 3): https, a path other than /, and no user, query,
+// fragment or dot segment. It is compared as written, never normalized.
+func checkClientIDURL(v string) error {
+	u, err := url.Parse(v)
+	switch {
+	case err != nil || u.Scheme != "https" || u.Host == "" || u.Opaque != "":
+		return errors.New("give an https URL")
+	case u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(v, "#"):
+		return errors.New("no user, query or fragment")
+	case u.Path == "" || u.Path == "/":
+		return errors.New("give the path of the document")
+	}
+	for _, seg := range strings.Split(u.EscapedPath(), "/") {
+		if seg == "." || seg == ".." {
+			return errors.New("no . or .. in the path")
+		}
+	}
+	return nil
 }
 
 // OIDC is a provider of OpenID Connect that acron sends the people to log
@@ -174,6 +210,23 @@ func (c *Config) Server() (Server, error) {
 				}
 			}
 		}
+	}
+	out.MCPClients, out.MCPRegistration = []string{ClaudeCodeClientID}, f.Server.MCP.Registration
+	if f.Server.MCP.Clients != nil {
+		out.MCPClients = nil
+		for _, v := range *f.Server.MCP.Clients {
+			v = strings.TrimSpace(v)
+			if err := checkClientIDURL(v); err != nil {
+				return Server{}, fmt.Errorf("%s: server.mcp.clients %q: %v (the URL of the document of the client, its client_id, such as %s)", c.FilePath(), v, err, ClaudeCodeClientID)
+			}
+			if strings.TrimRight(v, "/") == strings.TrimRight(out.Origin(), "/") || strings.HasPrefix(v, out.Origin()+"/") {
+				return Server{}, fmt.Errorf("%s: server.mcp.clients %q: a client cannot be of acron itself", c.FilePath(), v)
+			}
+			out.MCPClients = append(out.MCPClients, v)
+		}
+	}
+	if out.OIDC != nil && len(out.MCPClients) == 0 && !out.MCPRegistration {
+		return Server{}, fmt.Errorf("%s: server.mcp: with clients empty and registration false, no client of the MCP can log in; give clients (such as %s) or registration: true", c.FilePath(), ClaudeCodeClientID)
 	}
 	if (len(out.Writers) > 0 || len(out.Readers) > 0) && out.ALB == nil && out.OIDC == nil {
 		return Server{}, fmt.Errorf("%s: server.users needs server.alb or server.oidc, which tell who the people are", c.FilePath())
