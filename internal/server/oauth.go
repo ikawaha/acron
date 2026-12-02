@@ -115,6 +115,9 @@ type oauthServer struct {
 	regWindow time.Time           // the minute of registrations counted
 	regCount  int
 	regBy     map[string]int // the registrations of the minute by source
+	// regMu makes the check of maxClients and the save of a client one
+	// step, so that registrations at once do not pass maxClients.
+	regMu sync.Mutex
 }
 
 // authCode is an authorization code given and not exchanged yet.
@@ -363,6 +366,8 @@ func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 		oauthError(w, http.StatusTooManyRequests, "temporarily_unavailable", "too many registrations; try again in a minute")
 		return
 	}
+	o.regMu.Lock()
+	defer o.regMu.Unlock()
 	n, err := o.st.PruneOAuthClients(r.Context(), now.Add(-clientIdleTTL), now.Add(-clientUnletTTL))
 	if err != nil {
 		oauthError(w, http.StatusInternalServerError, "server_error", "cannot read the clients")
