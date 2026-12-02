@@ -154,7 +154,7 @@ func TestOAuthTokensOnTheSocket(t *testing.T) {
 	if w := c.mcp(b.Access, listTools); w.Code != http.StatusUnauthorized {
 		t.Errorf("the families of the person taken back: %d", w.Code)
 	}
-	if _, ok, _ := st.OAuthConsent(context.Background(), "alice@example.com", c.clientID); ok {
+	if _, _, ok, _ := st.OAuthConsent(context.Background(), "alice@example.com", c.clientID); ok {
 		t.Error("the consent of the person is kept")
 	}
 

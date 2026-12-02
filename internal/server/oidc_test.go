@@ -140,7 +140,7 @@ func beginLogin(t *testing.T, h http.Handler) (url.Values, *http.Cookie) {
 	}
 	var state *http.Cookie
 	for _, c := range w.Result().Cookies() {
-		if c.Name == "acron_session_7319_oidc" {
+		if c.Name == "__Secure-acron_session_7319_oidc" {
 			state = c
 		}
 	}
@@ -253,7 +253,7 @@ func TestOIDCLogin(t *testing.T) {
 			return oidcGet(h, "/login/oidc/callback?state="+q.Get("state")+"&code="+code)
 		}, http.StatusBadRequest},
 		{"the state of another browser", nil, func(q url.Values, code string, _ *http.Cookie) *httptest.ResponseRecorder {
-			return oidcGet(h, "/login/oidc/callback?state="+q.Get("state")+"&code="+code, &http.Cookie{Name: "acron_session_7319_oidc", Value: "other"})
+			return oidcGet(h, "/login/oidc/callback?state="+q.Get("state")+"&code="+code, &http.Cookie{Name: "__Secure-acron_session_7319_oidc", Value: "other"})
 		}, http.StatusBadRequest},
 		{"a cookie changed", nil, func(q url.Values, code string, state *http.Cookie) *httptest.ResponseRecorder {
 			body, _, _ := strings.Cut(state.Value, ".")
