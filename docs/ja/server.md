@@ -86,6 +86,34 @@ server:
       - 文書の `client_id` が URL と同じこと、名前と戻り先があること、秘密を持たないことを確かめます。戻り先はループバックのものだけを使います
       - 文書のクライアントの `client_id` は、そのプログラムのどのコピーにも共通で、同じマシンのほかのプログラムも名乗れます。そのため同意の画面は毎回出します。画面には、文書のホスト名（`claude.ai` など）を添えて名前を出します
     - **動的な登録（RFC 7591）**: `server.mcp.registration: true` のときだけ。文書を持たないクライアントのためのものです（MCP の仕様では非推奨）
+  - **Claude Code 以外のクライアントをつなぐ**: 手元で動くクライアントなら、次の手順でつなげます
+    1. クライアントが CIMD に対応しているか、その `client_id`（文書の URL）を、クライアントの文書などで調べます
+    2. 文書を見て、acron が受け付ける条件を満たすかを確かめます（`curl -s <URL>`）
+
+       | 条件 | 理由 |
+       |---|---|
+       | URL が https で、`/` 以外のパスがあり、クエリーとフラグメントがない | CIMD の決まり |
+       | 文書の `client_id` が URL と同じ。`client_name` と `redirect_uris` がある | CIMD と MCP の必須 |
+       | `client_secret` がなく、認証の方式が `none`（書いていなければ `none`） | acron は秘密を持たない公開クライアントだけを受け付ける |
+       | `redirect_uris` にループバックの http（`http://localhost/...`、`http://127.0.0.1/...`、`http://[::1]/...`）がある。ポートは問わない | コードは、その人のマシンのプログラムにだけ届ける |
+       | 5 KB 以下で、リダイレクトせずに 200 で返る | 取りに行くときの上限 |
+       | daemon からその URL に https で出られる | 文書を取りに行くため |
+
+    3. `server.mcp.clients` に足します。書くと既定（Claude Code）を置き換えるので、Claude Code も使うなら残してください
+
+       ```yaml
+       server:
+         mcp:
+           clients:
+             - https://claude.ai/oauth/claude-code-client-metadata
+             - https://example.com/oauth/client.json
+       ```
+
+    4. `acron restart` のあと、daemon のログに「cannot take the MCP client by its document」の警告が出ていないことを確かめます。出ていれば、理由（つながらない、文書の中身など）が書いてあります
+    5. クライアントからつなぎます。同意の画面に「プログラム（<文書のホスト> の文書による名前）」と出るので、ホストがそのクライアントのものかを確かめてから許可してください
+    6. つないだ後は `acron oauth ls` に、`client_id` の URL で出ます
+  - CIMD に対応していないクライアントは、`server.mcp.registration: true` にして動的な登録でつなぎます。だれでも登録できる入り口が開くので（1 分に 20 件、1 つの送り元から 5 件まで。同意のない登録は 30 分で消します）、必要なときだけにしてください
+  - 戻り先が https の、Web で動くクライアント（ブラウザーの中のサービスなど）は、CIMD でも動的な登録でもつなげません。acron がコードを渡すのは、その人のマシンのループバックだけです
 
   - MCP 経由の権限は、その人の権限（`server.users`）、トークンのスコープ（`acron:read`、`acron:write`）、`server.mcp` のいちばん小さいものです。`server.mcp` を書かなければ、MCP 経由はだれでも見るだけです（Claude が読んだ外部の文に紛れた指示で書き換える道具を呼ぶのを防ぐため）
   - `server.mcp` が効くのは、acron の OAuth のトークンで `/mcp` を使うときだけです。API キー、ALB の身元、ダッシュボードのセッションで `/mcp` を呼んだときは、それぞれの権限（キーの `-role`、`server.users`）のままです。同じ人が REST の API でも同じことができるので、権限が上がるわけではありません。MCP のクライアントに書き換えをさせたくないなら、`read` の API キーを渡すか、OAuth で使ってください
