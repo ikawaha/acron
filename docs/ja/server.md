@@ -150,16 +150,25 @@ server:
     | 構成 | 設定 | ダッシュボード | 手元の Claude Code | 手元の CLI |
     |---|---|---|---|---|
     | ALB だけ | `server.alb` | ALB のログイン | SSH 越しの `acron mcp serve` か API キー | サーバーに入って使うか、API キー |
-    | ALB なし（Caddy や nginx が TLS を終える） | `server.oidc` | acron の OIDC | OAuth | `acron login` |
+    | ALB なし（nginx などが TLS を終える） | `server.oidc` | acron の OIDC | OAuth | `acron login` |
     | 両方 | `server.alb` と `server.oidc` | ALB のログイン | OAuth | `acron login` |
 
     - ALB だけなら、OAuth の設定は要りません（OAuth の入り口は 404）
     - 両方のときは、ALB のルールで、`/oauth/*`、`/.well-known/*`、`Authorization: Bearer` の付いた `/mcp`・`/api/*`・`/audit`・`/whoami` を、ALB の認証を通さずに acron へ送ってください。ALB のログインはブラウザーでしか通れないためです
-    - ALB なしの例（Caddy）。acron は TLS を話さないので、TLS を終えるプロキシが要ります。Caddy は `X-Forwarded-For` の最後に接続元を足し、Host を変えません
+    - ALB なしの例（nginx）。acron は TLS を話さないので、TLS を終えるプロキシが要ります。`Host` はそのまま渡し（nginx の既定では `proxy_pass` の先のホストに変わります）、`X-Forwarded-For` は `$proxy_add_x_forwarded_for` で最後に接続元を足してください。acron は `server.url` のホストで要求を照らし、登録の上限を `X-Forwarded-For` の最後の値で数えます
 
-      ```
-      acron.example.internal {
-        reverse_proxy 127.0.0.1:7319
+      ```nginx
+      server {
+        listen 443 ssl;
+        server_name acron.example.internal;
+        ssl_certificate     /etc/ssl/acron.example.internal.crt;
+        ssl_certificate_key /etc/ssl/acron.example.internal.key;
+
+        location / {
+          proxy_pass http://127.0.0.1:7319;
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        }
       }
       ```
 - **操作の記録（監査）**: 書き換えと実行の操作を、誰が（ALB の人のメールアドレス、API キーの名前、トークン、`acron ui` のログイン、このマシンの CLI）、何を（`run_job`、`pause_job`、`create_key` などの名前）、どれに（`job:<name>`、`group:<name>`、`key:<name>`）、いつ、どう終わったか（HTTP の状態。権限がなく断られた 403 も）で記録します。見るだけの操作は記録しません。直近 10000 件を残し、`acron audit [-job name | -group name] [-n 50]`、ジョブの詳細の「操作の記録」（直近 10 件）、`GET /audit?target=job:<name>&limit=50` で見られます。デーモンのログ（と OTel のログ）にも `audit` の行で書きます。server モードでなくても記録します

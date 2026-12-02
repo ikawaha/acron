@@ -150,16 +150,25 @@ server:
     | Configuration | Settings | Dashboard | Claude Code on your machine | CLI on your machine |
     |---|---|---|---|---|
     | ALB only | `server.alb` | The login of the ALB | `acron mcp serve` over SSH, or an API key | On the server, or an API key |
-    | No ALB (Caddy or nginx ends TLS) | `server.oidc` | The OIDC of acron | OAuth | `acron login` |
+    | No ALB (nginx or the like ends TLS) | `server.oidc` | The OIDC of acron | OAuth | `acron login` |
     | Both | `server.alb` and `server.oidc` | The login of the ALB | OAuth | `acron login` |
 
     - With the ALB only, nothing of OAuth is to be set (its endpoints are 404).
     - With both, let the rules of the ALB send `/oauth/*`, `/.well-known/*`, and `/mcp`, `/api/*`, `/audit` and `/whoami` with `Authorization: Bearer` to acron without the authentication of the ALB: only a browser can go through the login of the ALB.
-    - Without an ALB (Caddy, say): acron does not speak TLS, so a proxy that ends TLS is needed. Caddy adds the peer at the end of `X-Forwarded-For`, and keeps the Host.
+    - Without an ALB (nginx, say): acron does not speak TLS, so a proxy that ends TLS is needed. Pass the `Host` as it is (by default nginx sends the host of `proxy_pass`), and add the peer at the end of `X-Forwarded-For` with `$proxy_add_x_forwarded_for`: acron checks requests by the host of `server.url`, and counts registrations by the last value of `X-Forwarded-For`.
 
-      ```
-      acron.example.internal {
-        reverse_proxy 127.0.0.1:7319
+      ```nginx
+      server {
+        listen 443 ssl;
+        server_name acron.example.internal;
+        ssl_certificate     /etc/ssl/acron.example.internal.crt;
+        ssl_certificate_key /etc/ssl/acron.example.internal.key;
+
+        location / {
+          proxy_pass http://127.0.0.1:7319;
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        }
       }
       ```
 - **Record of operations (audit)**: acron records operations that change something and operations that run something: who (the e-mail address of a person from the ALB, the name of an API key, the token, the login of `acron ui`, the CLI on this machine), what (a name such as `run_job`, `pause_job` and `create_key`), on which (`job:<name>`, `group:<name>`, `key:<name>`), when, and how it ended (the HTTP status; a 403 refused for lack of permission too). Operations that only view are not recorded. The latest 10000 are kept, and you can see them with `acron audit [-job name | -group name] [-n 50]`, "Operations" in the detail of a job (the latest 10) and `GET /audit?target=job:<name>&limit=50`. They are also written in the log of the daemon (and the log of OTel) as `audit` lines. They are recorded when it is not in server mode too.
