@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -147,10 +149,10 @@ func (c *Config) Server() (Server, error) {
 		dest *[]string
 	}{{"users.write", f.Server.Users.Write, &out.Writers}, {"users.read", f.Server.Users.Read, &out.Readers}, {"mcp.write", f.Server.MCP.Write, &out.MCPWriters}} {
 		for _, v := range l.in {
-			v = strings.ToLower(strings.TrimSpace(v))
+			v, ascii := LowerEmail(v)
 			local, domain, ok := strings.Cut(v, "@")
-			if !ok || local == "" || domain == "" || strings.ContainsAny(domain, "@*") || (strings.Contains(local, "*") && local != "*") {
-				return Server{}, fmt.Errorf("%s: server.%s %q: give an e-mail address, or *@domain for all of the domain", c.FilePath(), l.key, v)
+			if !ascii || !ok || local == "" || domain == "" || strings.ContainsAny(domain, "@*") || (strings.Contains(local, "*") && local != "*") {
+				return Server{}, fmt.Errorf("%s: server.%s %q: give an e-mail address (of ASCII characters), or *@domain for all of the domain", c.FilePath(), l.key, v)
 			}
 			*l.dest = append(*l.dest, v)
 		}
@@ -205,7 +207,7 @@ func (c *Config) oidc(issuer, clientID, secretFile, domain string, anyAccount bo
 		if !filepath.IsAbs(secretFile) {
 			secretFile = filepath.Join(c.Home, secretFile)
 		}
-		b, err := os.ReadFile(secretFile)
+		b, err := readSecretFile(secretFile)
 		if err != nil {
 			return nil, fmt.Errorf("%s: server.oidc.client_secret_file: %w", c.FilePath(), err)
 		}
@@ -239,11 +241,30 @@ func (s Server) MCPRoleOf(email string) string {
 	return "read"
 }
 
+// LowerEmail is the e-mail address v as the roles compare it: trimmed, and
+// lowercase. ok is false for an address with characters not ASCII, which
+// strings.ToLower would fold into ASCII (U+212A, the sign of Kelvin, into
+// k), so that an address of another person could match a person or a
+// domain of the lists.
+func LowerEmail(v string) (string, bool) {
+	v = strings.TrimSpace(v)
+	b := []byte(v)
+	for i, c := range b {
+		switch {
+		case c >= 0x80:
+			return v, false
+		case 'A' <= c && c <= 'Z':
+			b[i] = c + 'a' - 'A'
+		}
+	}
+	return string(b), true
+}
+
 // matchEmail reports whether list (e-mail addresses, *@domain) has email.
 func matchEmail(list []string, email string) bool {
-	email = strings.ToLower(strings.TrimSpace(email))
+	email, ascii := LowerEmail(email)
 	_, domain, ok := strings.Cut(email, "@")
-	if !ok || domain == "" {
+	if !ascii || !ok || domain == "" {
 		return false
 	}
 	for _, v := range list {
@@ -607,4 +628,23 @@ func SystemTimezone() string {
 		return ""
 	}
 	return name
+}
+
+// readSecretFile reads a file of a secret, which only the user may read: on
+// the systems of Unix, one that the group or the others may read or write is
+// refused (Windows has no such bits; the data directory keeps its own ACL).
+func readSecretFile(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0 {
+		return nil, fmt.Errorf("%s: others may read it (%04o): make it the user's only, with chmod 600 %s", path, fi.Mode().Perm(), path)
+	}
+	return io.ReadAll(io.LimitReader(f, 64<<10))
 }

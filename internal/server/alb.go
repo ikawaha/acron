@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/ikawaha/acron/internal/config"
 )
 
 // albHeader is the header in which a load balancer of AWS (ALB) with OIDC
@@ -129,7 +131,11 @@ func (v *albVerifier) verify(ctx context.Context, token string) (string, error) 
 	if v := strings.Trim(strings.TrimSpace(string(claims.EmailVerified)), `"`); v != "" && v != "true" {
 		return "", fmt.Errorf("the provider did not verify the e-mail address %s (email_verified %s)", claims.Email, claims.EmailVerified)
 	}
-	return strings.ToLower(claims.Email), nil
+	email, ok := config.LowerEmail(claims.Email)
+	if !ok {
+		return "", fmt.Errorf("the e-mail address %q is not of ASCII characters", claims.Email)
+	}
+	return email, nil
 }
 
 // key is the public key of kid, fetched once.
