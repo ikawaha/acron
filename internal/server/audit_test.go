@@ -38,6 +38,7 @@ func TestAuditAction(t *testing.T) {
 		{"DELETE", "/local/sessions", "", "end_sessions", "sessions", true},
 		{"DELETE", "/local/oauth?email=A@example.com&client=acron_client_1", "", "revoke_mcp", "person:a@example.com client:acron_client_1", true},
 		{"DELETE", "/local/oauth?family=0a1b", "", "revoke_mcp", "family:0a1b", true},
+		{"DELETE", "/local/oauth?family=0123456789abcdef0123456789abcdef", "", "revoke_mcp", "family:01234567…", true},
 		{"GET", "/local/oauth", "", "", "", false},
 		{"POST", "/local/login-code", "", "", "", false},
 		{"POST", "/oauth/register", "{}", "", "", false},

@@ -360,9 +360,14 @@ func sourceOf(r *http.Request) string {
 		}
 		v = strings.TrimSpace(last)
 	}
+	if h, _, err := net.SplitHostPort(v); err == nil {
+		v = h // a proxy may write the port of the peer too
+	}
 	a, err := netip.ParseAddr(v)
 	if err != nil {
-		return v
+		// Not an address: one source for all such values, so that
+		// different strings are not different sources.
+		return "?"
 	}
 	if a = a.Unmap(); a.Is6() {
 		p, _ := a.Prefix(64)

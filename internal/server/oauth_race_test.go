@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"testing"
 	"time"
@@ -303,5 +304,32 @@ func TestOAuthRegistrationsAtOnceKeepTheBound(t *testing.T) {
 	}
 	if created != 1 {
 		t.Errorf("registrations taken in the last room: %d", created)
+	}
+}
+
+// The source of a registration: the last value of X-Forwarded-For, with a
+// port a proxy may add left out; values that are not addresses are one
+// source together.
+func TestSourceOf(t *testing.T) {
+	for _, tc := range []struct{ xff, want string }{
+		{"", "192.0.2.1"}, // the peer of httptest
+		{"203.0.113.9", "203.0.113.9"},
+		{"6.6.6.6, 203.0.113.9", "203.0.113.9"},
+		{"203.0.113.9:1111", "203.0.113.9"},
+		{"203.0.113.9:2222", "203.0.113.9"},
+		{"[2001:db8::1]:1111", "2001:db8::/64"},
+		{"2001:db8::1", "2001:db8::/64"},
+		{"::ffff:192.0.2.20", "192.0.2.20"},
+		{"not an address", "?"},
+		{"203.0.113.9,", "?"},
+		{":2222", "?"},
+	} {
+		r := httptest.NewRequest("POST", "/oauth/register", nil)
+		if tc.xff != "" {
+			r.Header.Set("X-Forwarded-For", tc.xff)
+		}
+		if got := sourceOf(r); got != tc.want {
+			t.Errorf("%q: %q, want %q", tc.xff, got, tc.want)
+		}
 	}
 }

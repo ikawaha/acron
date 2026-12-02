@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -49,6 +50,15 @@ type credentials struct {
 	TokenURL     string    `json:"token_endpoint"`
 	RevokeURL    string    `json:"revocation_endpoint,omitempty"`
 }
+
+// noRedirects is the client of the requests of the CLI to a server: it
+// follows no redirect, so that a token, a code or its verifier goes only to
+// the URL it was sent to (Go's client would send Authorization again on a
+// redirect to the same host, from https to http too, and send a form again
+// on 307 and 308).
+var noRedirects = &http.Client{Timeout: time.Minute, CheckRedirect: stayPut}
+
+func stayPut(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 // serverBase reads a URL of a server (server.url): https, or http on the
 // loopback (to try a server on this machine); its origin.
@@ -143,7 +153,7 @@ func postToken(ctx context.Context, endpoint string, form url.Values) (tokenResp
 		return tokenResponse{}, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	res, err := http.DefaultClient.Do(req)
+	res, err := noRedirects.Do(req)
 	if err != nil {
 		return tokenResponse{}, err
 	}
@@ -214,10 +224,14 @@ func cmdLogin(_ *config.Config, args []string) error {
 			return
 		}
 		p := r.URL.Query()
+		if subtle.ConstantTimeCompare([]byte(p.Get("state")), []byte(state)) != 1 {
+			// Not of this login: a program of the machine or a page may
+			// call the loopback; it neither answers nor ends the login.
+			http.Error(w, "this is not the answer of the login under way", http.StatusBadRequest)
+			return
+		}
 		var a answer
 		switch {
-		case p.Get("state") != state:
-			a.err = errors.New("the answer is not of this login (state)")
 		case p.Get("iss") != "" && p.Get("iss") != meta.Issuer:
 			a.err = errors.New("the answer is of another server (iss)")
 		case p.Get("error") != "":
@@ -289,7 +303,7 @@ func serverMetadata(ctx context.Context, base string) (authServer, error) {
 	if err != nil {
 		return authServer{}, err
 	}
-	res, err := http.DefaultClient.Do(req)
+	res, err := noRedirects.Do(req)
 	if err != nil {
 		return authServer{}, fmt.Errorf("reach %s: %w", base, err)
 	}
@@ -347,7 +361,7 @@ func cmdLogout(_ *config.Config, args []string) error {
 			strings.NewReader(url.Values{"token": {c.RefreshToken}, "client_id": {cliClientID}}.Encode()))
 		if err == nil {
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			if res, err := http.DefaultClient.Do(req); err != nil {
+			if res, err := noRedirects.Do(req); err != nil {
 				fmt.Fprintln(stdout, "could not take back the tokens at the server (they expire by themselves):", err)
 			} else {
 				res.Body.Close()
@@ -376,7 +390,7 @@ func apiHTTP(cfg *config.Config, timeout time.Duration) (goahttp.Doer, string, e
 		return nil, "", err
 	}
 	u, _ := url.Parse(base)
-	return &remote{base: u, client: &http.Client{Timeout: timeout}}, localHost, nil
+	return &remote{base: u, client: &http.Client{Timeout: timeout, CheckRedirect: stayPut}}, localHost, nil
 }
 
 // remote sends the requests made for the daemon to a server, with the
