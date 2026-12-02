@@ -46,3 +46,27 @@ JSON の設定（Claude Desktop、Cursor など）の例:
 - ソケットにつなげるのは、デーモンと同じ OS のユーザーだけです。クライアントも同じユーザーで動かします
 - prompt ジョブは `claude -p` で動くので、ジョブとしてプロンプトを動かすには、デーモンのマシンに Claude Code が要ります。どのクライアントからでも、prompt ジョブを作ることはできます。command ジョブは Claude Code がなくても動きます
 - MCP サーバーの instructions は Claude Code の `CronCreate` に触れていますが、ほかのクライアントでは関係のない一文です
+
+## サーバーの acron の MCP を使う
+
+サーバーで動いている acron（server モード）の MCP を、手元の Claude Code から使うつなぎ方は 3 つあります。どれも acron の MCP を使い、違うのはつなぎ方と、だれとして動くかです。
+
+```sh
+# OAuth（server.oidc のサーバー）。初回にブラウザーで IdP にログインして許可し、その人として動く。おすすめ
+claude mcp add --transport http acron https://acron.example.internal/mcp
+
+# API キー。キーを作ったときのロール（read か write）で動く
+claude mcp add --transport http acron https://acron.example.internal/mcp --header "Authorization: Bearer <キー>"
+
+# SSH 越しの stdio。サーバーの上で中継が動き、ソケットで daemon につなぐ。すべての操作ができる
+claude mcp add acron -- ssh acron-server acron mcp serve
+```
+
+| つなぎ方 | だれとして動くか | サーバーに要るもの |
+|---|---|---|
+| OAuth | ブラウザーでログインした人（`server.users`、スコープ、`server.mcp` のいちばん小さいもの） | `server.oidc`。Claude Code は既定で CIMD（`claude.ai` の文書）で来るので、daemon から `claude.ai` に https で出られること |
+| API キー | キーのロール | `acron token create` で作ったキー。ALB の後ろなら、キーの要求を ALB の認証を通さずに送るルール |
+| SSH 越しの stdio | サーバーに SSH で入れる人（daemon と同じ OS のユーザー）。人ごとの区別も、見るだけの制限もない | SSH で入れること。データディレクトリを変えているなら `ssh acron-server ACRON_HOME=/path acron mcp serve` |
+
+- ALB だけの構成（`server.oidc` なし）では OAuth は使えません。ALB のログインはブラウザーでしか通れないためです
+- 構成ごとの表、OAuth の細かな動き、Claude Code 以外のクライアントを OAuth でつなぐ手順は、[サーバーで動かす](server.md) にあります

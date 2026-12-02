@@ -46,3 +46,27 @@ For where the settings file is and how to write it in detail, check the document
 - Only the user of the OS that runs the daemon can connect to the socket. Run the client as the same user
 - A prompt job runs with `claude -p`, so to run a prompt as a job, the machine of the daemon needs Claude Code. You can create a prompt job from any client. A command job runs without Claude Code
 - The instructions of the MCP server mention `CronCreate` of Claude Code, which is a sentence that does not matter for other clients
+
+## The MCP of acron on a server
+
+There are three ways for Claude Code on your machine to use the MCP of acron that runs on a server (server mode). All of them use the MCP of acron; what differs is how they connect and who they act as.
+
+```sh
+# OAuth (a server with server.oidc): at the first use you log in with the provider in a browser and allow it, and it acts as you. Recommended
+claude mcp add --transport http acron https://acron.example.internal/mcp
+
+# An API key: it acts with the role the key was made with (read or write)
+claude mcp add --transport http acron https://acron.example.internal/mcp --header "Authorization: Bearer <key>"
+
+# stdio over SSH: the relay runs on the server and reaches the daemon over its socket. It can do everything
+claude mcp add acron -- ssh acron-server acron mcp serve
+```
+
+| Way | Acts as | What the server needs |
+|---|---|---|
+| OAuth | The person who logged in in the browser (the least of `server.users`, the scope and `server.mcp`) | `server.oidc`. Claude Code comes by CIMD (its document at `claude.ai`) by default, so the daemon must reach `claude.ai` over https |
+| API key | The role of the key | A key made with `acron token create`. Behind an ALB, a rule that sends requests with a key to acron without the authentication of the ALB |
+| stdio over SSH | One who logs in to the server over SSH (the OS user of the daemon); no person by person, no view-only limit | Logging in over SSH. With another data directory, `ssh acron-server ACRON_HOME=/path acron mcp serve` |
+
+- With the ALB only (no `server.oidc`), OAuth cannot be used: only a browser can go through the login of the ALB.
+- The table by configuration, the details of OAuth, and how to log in a client other than Claude Code with OAuth are in [On a server](server.md).
