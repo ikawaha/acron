@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/ikawaha/acron/internal/config"
 	"golang.org/x/oauth2"
 )
 
@@ -288,10 +289,13 @@ func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusUnauthorized, "the ID token is not good", "error", err)
 		return
 	}
-	email := strings.ToLower(strings.TrimSpace(claims.Email))
+	email, ascii := config.LowerEmail(claims.Email)
 	switch {
 	case email == "":
 		fail(http.StatusUnauthorized, "the ID token tells no e-mail address")
+		return
+	case !ascii:
+		fail(http.StatusForbidden, fmt.Sprintf("the e-mail address %q is not of ASCII characters", email))
 		return
 	case !claims.EmailVerified:
 		fail(http.StatusUnauthorized, "the provider did not verify the e-mail address "+email)

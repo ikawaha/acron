@@ -73,8 +73,12 @@ const (
 	// a person keeps; a new one past it takes back the one refreshed the
 	// longest ago.
 	maxFamiliesPerPerson = 20
-	// maxAuthCodes bounds the codes given and not exchanged.
-	maxAuthCodes = 10000
+	// maxAuthCodes bounds the codes given and not exchanged;
+	// maxAuthCodesPerPerson those of one person, so that one person cannot
+	// take the room of the others (a remembered consent gives a code with no
+	// page, as often as asked).
+	maxAuthCodes          = 10000
+	maxAuthCodesPerPerson = 10
 	// The prefixes of the tokens, so that a token tells what it is.
 	accessTokenPrefix  = "acron_at_"
 	refreshTokenPrefix = "acron_rt_"
@@ -546,7 +550,11 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	// Consented before to as much: the code at once. Write is asked for at
 	// least once (decision: a write grant is never given unasked).
 	if prev, ok, err := o.st.OAuthConsent(r.Context(), email, c.ID); err == nil && ok && (prev == scopeWrite || prev == a.Scope) {
-		s.giveCode(w, r, a, email)
+		// No page: the record tells that the consent was used, so that a
+		// program of the machine opening the browser for a client is seen.
+		if s.giveCode(w, r, a, email) {
+			s.record(r.Context(), Identity{Kind: KindUser, Name: email, Role: s.roleOf(email), Session: true}, "grant_mcp_reuse", "client:"+c.ID, http.StatusOK)
+		}
 		return
 	}
 	a.Exp = o.now().Add(authRequestTTL).Unix()
@@ -651,13 +659,14 @@ func (s *Server) oauthConsentAnswer(w http.ResponseWriter, r *http.Request) {
 	s.giveCode(w, r, a, email)
 }
 
-// giveCode gives an authorization code and sends the browser back.
-func (s *Server) giveCode(w http.ResponseWriter, r *http.Request, a authRequest, email string) {
+// giveCode gives an authorization code and sends the browser back; false
+// when it could not.
+func (s *Server) giveCode(w http.ResponseWriter, r *http.Request, a authRequest, email string) bool {
 	o := s.oauth
 	code, err := randomHex(32)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return false
 	}
 	now := o.now()
 	o.mu.Lock()
@@ -666,16 +675,23 @@ func (s *Server) giveCode(w http.ResponseWriter, r *http.Request, a authRequest,
 			delete(o.codes, k)
 		}
 	}
-	full := len(o.codes) >= maxAuthCodes
+	full, mine := len(o.codes) >= maxAuthCodes, 0
+	for _, v := range o.codes {
+		if v.email == email {
+			mine++
+		}
+	}
+	full = full || mine >= maxAuthCodesPerPerson
 	if !full {
 		o.codes[sessionHash(code)] = authCode{clientID: a.ClientID, redirectURI: a.RedirectURI, challenge: a.Challenge, email: email, scope: a.Scope, exp: now.Add(authCodeTTL)}
 	}
 	o.mu.Unlock()
 	if full {
 		http.Error(w, "too many logins at once; try again later", http.StatusServiceUnavailable)
-		return
+		return false
 	}
 	s.redirectBack(w, r, a, url.Values{"code": {code}})
+	return true
 }
 
 // tokenPair gives an access token and a refresh token of family: of a new

@@ -173,3 +173,49 @@ func TestOAuthTokensOnTheSocket(t *testing.T) {
 		t.Errorf("records:\n got %s\nwant %s", strings.Join(got, "|"), want)
 	}
 }
+
+// A remembered consent gives a code with no page, and the record tells it;
+// one person holds maxAuthCodesPerPerson codes not exchanged at most, and
+// the others still get theirs.
+func TestOAuthCodesOfAPerson(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "acron.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	s, c, _ := newOAuthClientOf(t, st) // alice consented
+	s.SetAudit(st)
+	target, _ := c.authorizeURL("", "a", nil)
+	alice, next := c.login("alice@example.com", target)
+	for i := range maxAuthCodesPerPerson + 3 {
+		w := c.do("GET", next, "", nil, alice)
+		switch {
+		case i < maxAuthCodesPerPerson && w.Code != http.StatusFound:
+			t.Fatalf("code %d: %d", i, w.Code)
+		case i >= maxAuthCodesPerPerson && w.Code != http.StatusServiceUnavailable:
+			t.Errorf("code %d past the bound: %d", i, w.Code)
+		}
+	}
+	target, _ = c.authorizeURL("", "b", nil)
+	bob, next := c.login("bob@example.com", target)
+	if code := c.codeOf(c.consent(c.do("GET", next, "", nil, bob), "allow", bob), "b"); code == "" {
+		t.Error("another person gets no code")
+	}
+
+	es, err := st.Audit(context.Background(), "", 0, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reuse := 0
+	for _, e := range es {
+		if e.Action == "grant_mcp_reuse" {
+			if e.Name != "alice@example.com" || e.Target != "client:"+c.clientID || e.Status != http.StatusOK {
+				t.Errorf("record: %+v", e)
+			}
+			reuse++
+		}
+	}
+	if reuse != maxAuthCodesPerPerson {
+		t.Errorf("records of the codes given by a remembered consent: %d", reuse)
+	}
+}

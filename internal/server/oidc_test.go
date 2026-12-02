@@ -232,6 +232,8 @@ func TestOIDCLogin(t *testing.T) {
 		{"no domain", func(q url.Values) map[string]any { return claims(q, "eve@gmail.com", true, "") }, nil, http.StatusForbidden},
 		{"not verified", func(q url.Values) map[string]any { return claims(q, "bob@example.com", false, "example.com") }, nil, http.StatusUnauthorized},
 		{"not in the users", func(q url.Values) map[string]any { return claims(q, "carol@example.org", true, "example.com") }, nil, http.StatusForbidden},
+		// strings.ToLower would fold the sign of Kelvin into k: kate@example.com.
+		{"not ASCII", func(q url.Values) map[string]any { return claims(q, "\u212Aate@example.com", true, "example.com") }, nil, http.StatusForbidden},
 		{"another nonce", func(q url.Values) map[string]any {
 			c := claims(q, "alice@example.com", true, "example.com")
 			c["nonce"] = "other"
