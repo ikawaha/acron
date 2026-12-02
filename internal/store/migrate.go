@@ -49,7 +49,9 @@ import (
 //	27: sessions.email (the person a login with an OIDC provider is of).
 //	28: oauth_clients, oauth_consents and oauth_tokens (acron as the
 //	    authorization server of its MCP).
-const schemaVersion = 28
+//	29: oauth_tokens.resource (what a token is for: mcp, the MCP, or api,
+//	    the REST API).
+const schemaVersion = 29
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -133,7 +135,8 @@ CREATE TABLE IF NOT EXISTS oauth_tokens (
 	scope      TEXT NOT NULL,
 	created_at INTEGER NOT NULL,
 	expires_at INTEGER NOT NULL,
-	used       INTEGER NOT NULL DEFAULT 0
+	used       INTEGER NOT NULL DEFAULT 0,
+	resource   TEXT NOT NULL DEFAULT 'mcp'
 );
 CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
 CREATE TABLE IF NOT EXISTS api_keys (
@@ -398,6 +401,7 @@ CREATE TABLE IF NOT EXISTS oauth_tokens (
 );
 CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
 `,
+	28: `ALTER TABLE oauth_tokens ADD COLUMN resource TEXT NOT NULL DEFAULT 'mcp';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {

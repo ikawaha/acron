@@ -112,6 +112,7 @@ func printOAuthFamilies(w io.Writer, body []byte) error {
 			ClientID    string    `json:"client_id"`
 			ClientName  string    `json:"client_name"`
 			Scope       string    `json:"scope"`
+			Resource    string    `json:"resource"`
 			RefreshedAt time.Time `json:"refreshed_at"`
 			ExpiresAt   time.Time `json:"expires_at"`
 		} `json:"families"`
@@ -120,7 +121,7 @@ func printOAuthFamilies(w io.Writer, body []byte) error {
 		return err
 	}
 	tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
-	fmt.Fprintln(tw, "PERSON\tCLIENT\tSCOPE\tREFRESHED\tEXPIRES\tFAMILY")
+	fmt.Fprintln(tw, "PERSON\tCLIENT\tFOR\tSCOPE\tREFRESHED\tEXPIRES\tFAMILY")
 	for _, f := range res.Families {
 		client := f.ClientID
 		if f.ClientName != "" {
@@ -130,7 +131,7 @@ func printOAuthFamilies(w io.Writer, body []byte) error {
 		if !f.ExpiresAt.IsZero() {
 			expires = f.ExpiresAt.Local().Format("2006-01-02 15:04")
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", f.Email, client, strings.TrimPrefix(f.Scope, "acron:"),
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", f.Email, client, f.Resource, strings.TrimPrefix(f.Scope, "acron:"),
 			f.RefreshedAt.Local().Format("2006-01-02 15:04"), expires, f.Family)
 	}
 	return tw.Flush()

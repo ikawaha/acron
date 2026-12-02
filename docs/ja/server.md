@@ -131,6 +131,37 @@ server:
     acron oauth rm <系列の ID>                       # 1 つだけ（同意は残します）
     ```
   - 入り口: `/.well-known/oauth-protected-resource/mcp`（RFC 9728）、`/.well-known/oauth-authorization-server`（RFC 8414）、`/oauth/register`、`/oauth/authorize`、`/oauth/consent`、`/oauth/token`、`/oauth/revoke`。`/mcp` の 401 は `WWW-Authenticate` で認可サーバーの場所を知らせます
+- **手元の CLI からサーバーの acron を使う（OAuth、`acron login`）**: `server.oidc` を書いたサーバーには、手元の `acron` から、ブラウザーでログインした人として REST の API を使えます。API キーを配る必要はありません
+
+  ```sh
+  acron login https://acron.example.internal          # ブラウザーが開くので、IdP でログインして許可する（-read で見るだけ）
+  ACRON_SERVER=https://acron.example.internal acron ls   # 以後、ACRON_SERVER を付けたコマンドはサーバーへ
+  acron logout https://acron.example.internal         # トークンを取り消して忘れる
+  ```
+
+  - クライアントは acron に組み込みの `acron_cli` です（登録は要りません）。戻り先は手元のループバックだけで、PKCE を使います。どの acron でも同じ ID なので、同意の画面を毎回出します
+  - トークンの宛先は REST の API（`<server.url>/api`）です。REST の API（`/api/...`、`/audit`、`/whoami`）でだけ受け付け、`/mcp` では使えません。MCP のトークンも REST の API では使えません
+  - 権限は `server.users` とスコープ（既定 `acron:write`、`-read` で `acron:read`）の小さい方です。`server.mcp` は効きません（Claude の判断で動く MCP のための上限です）
+  - トークンは、ユーザーの設定のディレクトリ（macOS は `~/Library/Application Support/acron/servers/`、Linux は `~/.config/acron/servers/`）に、本人だけが読めるファイル（0600）で置きます。アクセストークンが切れていれば、コマンドが送る前に更新します。同時に動くコマンドは 1 つずつ更新します（リフレッシュトークンを 2 度使うと、使い回しとして取り消されるため）
+  - `ACRON_SERVER` が効くのはジョブのコマンド（`ls`、`show`、`run`、`pause`、`logs`、`audit` など）だけです。ソケットだけのコマンド（`token`、`oauth`、`ui`、`stop`、`mcp serve` など）は、今までどおりこのマシンの daemon に送ります
+  - 取り消しは、サーバーで `acron oauth ls` / `acron oauth rm`（`FOR` が `api`）でもできます。ほかの人の手元のトークンも取り消せます
+  - **構成ごと**: OAuth（MCP も REST も）は `server.oidc` を書いたときだけ有効です。ALB は関係しません
+
+    | 構成 | 設定 | ダッシュボード | 手元の Claude Code | 手元の CLI |
+    |---|---|---|---|---|
+    | ALB だけ | `server.alb` | ALB のログイン | SSH 越しの `acron mcp serve` か API キー | サーバーに入って使うか、API キー |
+    | ALB なし（Caddy や nginx が TLS を終える） | `server.oidc` | acron の OIDC | OAuth | `acron login` |
+    | 両方 | `server.alb` と `server.oidc` | ALB のログイン | OAuth | `acron login` |
+
+    - ALB だけなら、OAuth の設定は要りません（OAuth の入り口は 404）
+    - 両方のときは、ALB のルールで、`/oauth/*`、`/.well-known/*`、`Authorization: Bearer` の付いた `/mcp`・`/api/*`・`/audit`・`/whoami` を、ALB の認証を通さずに acron へ送ってください。ALB のログインはブラウザーでしか通れないためです
+    - ALB なしの例（Caddy）。acron は TLS を話さないので、TLS を終えるプロキシが要ります。Caddy は `X-Forwarded-For` の最後に接続元を足し、Host を変えません
+
+      ```
+      acron.example.internal {
+        reverse_proxy 127.0.0.1:7319
+      }
+      ```
 - **操作の記録（監査）**: 書き換えと実行の操作を、誰が（ALB の人のメールアドレス、API キーの名前、トークン、`acron ui` のログイン、このマシンの CLI）、何を（`run_job`、`pause_job`、`create_key` などの名前）、どれに（`job:<name>`、`group:<name>`、`key:<name>`）、いつ、どう終わったか（HTTP の状態。権限がなく断られた 403 も）で記録します。見るだけの操作は記録しません。直近 10000 件を残し、`acron audit [-job name | -group name] [-n 50]`、ジョブの詳細の「操作の記録」（直近 10 件）、`GET /audit?target=job:<name>&limit=50` で見られます。デーモンのログ（と OTel のログ）にも `audit` の行で書きます。server モードでなくても記録します
 
 ## 権限と出来ること
@@ -144,6 +175,7 @@ server:
 | ALB でログインした人 | TCP、ALB の OIDC（`x-amzn-oidc-data`） | `server.users` の `write` か `read`。どちらにもなければ 403 |
 | Google などでログインした人（`server.oidc`） | TCP、acron のセッションの Cookie | `server.users` の `write` か `read`（要求のたびに照らす）。どちらにもなければ 403 |
 | API キー | TCP、`Authorization: Bearer` | 作ったときの `-role`（`read` か `write`） |
+| 手元の CLI（`acron login`）を通した人 | TCP の REST の API、acron の OAuth のアクセストークン（REST 用） | `server.users` とトークンのスコープの小さいもの |
 | MCP のクライアント（Claude Code など）を通した人 | TCP の `/mcp`、acron の OAuth のアクセストークン | `server.users`、トークンのスコープ、`server.mcp` のいちばん小さいもの（`server.mcp` が効くのはこの身元だけ） |
 | 身元のない要求 | TCP | 下の「だれでも」だけ |
 

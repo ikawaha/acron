@@ -108,15 +108,24 @@ const (
 // OAuthToken is a token given to a client for a person. Family is shared by
 // the tokens that came from one authorization, refreshed one after another.
 type OAuthToken struct {
-	Hash      string
-	Kind      string
-	Family    string
-	Email     string
-	ClientID  string
-	Scope     string
+	Hash     string
+	Kind     string
+	Family   string
+	Email    string
+	ClientID string
+	Scope    string
+	// Resource is what the token is for: OAuthMCP (the MCP), or OAuthAPI
+	// (the REST API).
+	Resource  string
 	CreatedAt time.Time
 	ExpiresAt time.Time
 }
+
+// What the tokens are for.
+const (
+	OAuthMCP = "mcp"
+	OAuthAPI = "api"
+)
 
 // CreateOAuthTokens saves the tokens of a new authorization (a new family),
 // and forgets the tokens that expired. A person keeps maxFamilies families
@@ -163,8 +172,12 @@ func (s *Store) saveOAuthTokens(ctx context.Context, now time.Time, parent strin
 		return err
 	}
 	for _, t := range ts {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO oauth_tokens (hash, kind, family, email, client_id, scope, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			t.Hash, t.Kind, t.Family, t.Email, t.ClientID, t.Scope, t.CreatedAt.Unix(), t.ExpiresAt.Unix()); err != nil {
+		resource := t.Resource
+		if resource == "" {
+			resource = OAuthMCP
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO oauth_tokens (hash, kind, family, email, client_id, scope, created_at, expires_at, resource) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			t.Hash, t.Kind, t.Family, t.Email, t.ClientID, t.Scope, t.CreatedAt.Unix(), t.ExpiresAt.Unix(), resource); err != nil {
 			return err
 		}
 	}
@@ -194,12 +207,12 @@ func uniqueEmails(ts []OAuthToken) []string {
 func scanOAuthToken(row interface{ Scan(...any) error }) (OAuthToken, bool, error) {
 	var t OAuthToken
 	var created, exp, used int64
-	err := row.Scan(&t.Hash, &t.Kind, &t.Family, &t.Email, &t.ClientID, &t.Scope, &created, &exp, &used)
+	err := row.Scan(&t.Hash, &t.Kind, &t.Family, &t.Email, &t.ClientID, &t.Scope, &created, &exp, &used, &t.Resource)
 	t.CreatedAt, t.ExpiresAt = time.Unix(created, 0), time.Unix(exp, 0)
 	return t, used != 0, err
 }
 
-const oauthTokenColumns = `hash, kind, family, email, client_id, scope, created_at, expires_at, used`
+const oauthTokenColumns = `hash, kind, family, email, client_id, scope, created_at, expires_at, used, resource`
 
 // OAuthAccessToken returns the access token of hash that is not expired at
 // now; ok false when there is none.
@@ -286,6 +299,7 @@ type OAuthFamily struct {
 	ClientID    string
 	ClientName  string // "" when the client is gone
 	Scope       string
+	Resource    string    // OAuthMCP or OAuthAPI
 	RefreshedAt time.Time // when its latest tokens were given
 	ExpiresAt   time.Time // when its refresh token expires
 }
@@ -295,7 +309,7 @@ type OAuthFamily struct {
 func (s *Store) OAuthFamilies(ctx context.Context, now time.Time) ([]OAuthFamily, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT t.family, t.email, t.client_id, COALESCE(c.name, ''),
 		MAX(CASE WHEN t.created_at = (SELECT MAX(created_at) FROM oauth_tokens WHERE family = t.family) THEN t.scope END),
-		MAX(t.created_at), MAX(CASE WHEN t.kind = ? THEN t.expires_at ELSE 0 END)
+		MAX(t.resource), MAX(t.created_at), MAX(CASE WHEN t.kind = ? THEN t.expires_at ELSE 0 END)
 		FROM oauth_tokens t LEFT JOIN oauth_clients c ON c.id = t.client_id
 		WHERE t.expires_at > ? GROUP BY t.family ORDER BY t.email, MAX(t.created_at) DESC, MAX(t.rowid) DESC`, OAuthRefresh, now.Unix())
 	if err != nil {
@@ -307,7 +321,7 @@ func (s *Store) OAuthFamilies(ctx context.Context, now time.Time) ([]OAuthFamily
 		var f OAuthFamily
 		var scope sql.NullString
 		var refreshed, exp int64
-		if err := rows.Scan(&f.Family, &f.Email, &f.ClientID, &f.ClientName, &scope, &refreshed, &exp); err != nil {
+		if err := rows.Scan(&f.Family, &f.Email, &f.ClientID, &f.ClientName, &scope, &f.Resource, &refreshed, &exp); err != nil {
 			return nil, err
 		}
 		f.Scope, f.RefreshedAt = scope.String, time.Unix(refreshed, 0)

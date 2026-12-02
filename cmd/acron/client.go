@@ -70,7 +70,7 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 
 // newClientWith is newClient with the encoder of the request bodies.
 func newClientWith(cfg *config.Config, enc func(*http.Request) goahttp.Encoder) (*genjobs.Client, error) {
-	doer, host, err := daemonHTTP(cfg, 30*time.Second)
+	doer, host, err := apiHTTP(cfg, 30*time.Second)
 	if err != nil {
 		return nil, err
 	}
