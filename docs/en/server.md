@@ -86,6 +86,34 @@ server:
       - The `client_id` of the document must be its URL, it must name the client and its redirects, and it must hold no secret. Only the redirects on the loopback are used.
       - The `client_id` of a client by its document is the same for every copy of the program, and other programs of the machine may give it too, so the page of consent is shown each time, with the name and the host of the document (`claude.ai`, say).
     - **Dynamic registration (RFC 7591)**: only with `server.mcp.registration: true`, for clients without a document (deprecated by the MCP specification).
+  - **Clients other than Claude Code**: a client that runs on the machine of the person can log in as follows.
+    1. Find whether the client supports CIMD, and its `client_id` (the URL of its document), in the documentation of the client or the like.
+    2. Look at the document, and check that acron takes it (`curl -s <URL>`):
+
+       | Condition | Why |
+       |---|---|
+       | The URL is https, with a path other than `/`, and no query or fragment | The rules of CIMD |
+       | The `client_id` of the document is its URL; it has `client_name` and `redirect_uris` | Required by CIMD and the MCP |
+       | No `client_secret`, and the method of authentication is `none` (or not given) | acron takes public clients only, which hold no secret |
+       | `redirect_uris` has one on the loopback over http (`http://localhost/...`, `http://127.0.0.1/...`, `http://[::1]/...`); any port | Codes reach only a program on the machine of the person |
+       | 5 KB at most, answered with 200 and no redirect | The bounds of the fetch |
+       | The daemon can reach the URL over https | To fetch the document |
+
+    3. Add it to `server.mcp.clients`. Given, the list replaces the default (Claude Code): keep Claude Code in it if you use it too.
+
+       ```yaml
+       server:
+         mcp:
+           clients:
+             - https://claude.ai/oauth/claude-code-client-metadata
+             - https://example.com/oauth/client.json
+       ```
+
+    4. After `acron restart`, check that the log of the daemon has no warning "cannot take the MCP client by its document"; one tells why (the network, the document and so on).
+    5. Connect from the client. The page of consent shows "Program (the name by the document at <host of the document>)": check that the host is the client's before you allow it.
+    6. Once connected, it is listed by `acron oauth ls` with its `client_id` URL.
+  - A client without CIMD logs in by dynamic registration, with `server.mcp.registration: true`. It opens an entrance where anyone may register (20 a minute, 5 from one source; a registration no one consents to goes in 30 minutes), so turn it on only when needed.
+  - A client that runs on the web, with an https redirect (a service in the browser, say), cannot log in, by CIMD or by registration: acron gives codes only to the loopback of the machine of the person.
 
   - The role over MCP is the least of the role of the person (`server.users`), the scope of the token (`acron:read`, `acron:write`) and `server.mcp`. Without `server.mcp`, everyone only reads over MCP (so that an instruction hidden in a text from outside that Claude read cannot make it call a tool that changes).
   - `server.mcp` holds only when `/mcp` is used with an OAuth token of acron. Called with an API key, the identity of the ALB or a session of the dashboard, `/mcp` gives the role of that identity (the `-role` of the key, `server.users`): the same person can do the same with the REST API, so no one gets more than their role. To keep an MCP client from changing things, give it a `read` API key, or use it with OAuth.
