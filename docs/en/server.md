@@ -40,6 +40,7 @@ server:
   - The dashboard of a `read` person has no buttons that operate (Run now, Pause, Edit, Delete, operations on many jobs and the like). The API refuses too. The header shows the person and the permission ("can operate", "read only"). Logging out is done on the ALB side.
   - A request from a browser that changes something needs the header of the dashboard (`X-Acron-Request`) and the origin of `server.url`.
   - Separate the entrance for people (with the OIDC of the ALB) from the entrance for clients with API keys (no authentication on the ALB; acron checks the key) with rules or host names of the ALB. A request with neither an identity nor a key is refused.
+  - `*@domain` means anyone who can log in with an address of the domain. The JWT of the ALB has no `hd` of Google Workspace, so acron cannot tell which organization an account is of: who can log in is decided by the IdP of the ALB (a Google OAuth client made "Internal", a Cognito user pool kept small, and so on). With an IdP where anyone may sign up with an address of the domain (a Cognito pool open to sign-up, say), write each person instead of `*@domain`.
 - **People's login (Google or another OIDC provider, without an ALB)**: acron itself is a client of an OpenID Connect provider (Google, say) and logs the people in. The ALB, if any, only has to end TLS.
 
   ```yaml
@@ -76,6 +77,7 @@ server:
   ```
 
   - The role over MCP is the least of the role of the person (`server.users`), the scope of the token (`acron:read`, `acron:write`) and `server.mcp`. Without `server.mcp`, everyone only reads over MCP (so that an instruction hidden in a text from outside that Claude read cannot make it call a tool that changes).
+  - `server.mcp` holds only when `/mcp` is used with an OAuth token of acron. Called with an API key, the identity of the ALB or a session of the dashboard, `/mcp` gives the role of that identity (the `-role` of the key, `server.users`): the same person can do the same with the REST API, so no one gets more than their role. To keep an MCP client from changing things, give it a `read` API key, or use it with OAuth.
   - Claude Code asks at first for all the scopes the metadata tells of. acron tells of `acron:read` only, so the first token only reads (`acron:write` is given when asked for). When a person who may change calls a tool that changes, acron answers 403 `insufficient_scope`, and Claude Code tells to log in again with `/mcp`; then the page of consent asks whether to let it change.
   - Consent is kept per person and client, and not asked again (except the first time a client may change). A consent is in the record of operations by the person who gave it (`grant_mcp_read` / `grant_mcp_write`, `client:<client ID>`); the endpoints of OAuth themselves (registration, tokens and the like) are not recorded. A code given with no page for a remembered consent is recorded too, as `grant_mcp_reuse` (so that another program of the machine opening the browser to take a code is seen). A revocation with `acron oauth rm` is recorded as `revoke_mcp`.
   - Client registration (dynamic) takes only clients whose redirect is http on the loopback (`localhost`, `127.0.0.1`, `[::1]`): codes reach only a program on the machine of the person. At most 20 registrations a minute, and 5 of them from one source (requests refused do not count). The source is the address the proxy in front adds at the end of `X-Forwarded-For` (as the ALB, nginx and Caddy do; without the header, the address of the peer; IPv6 by its /64); where the proxy adds none, a sender may name any source, and only the bound of 20 a minute holds. A client that no person consented to is dropped after 30 minutes, and other clients after 30 days unused, so that registrations, which anyone may send, cannot fill the room of the clients in use.
@@ -103,7 +105,7 @@ server:
 | A person logged in through the ALB | TCP, the OIDC of the ALB (`x-amzn-oidc-data`) | `write` or `read` from `server.users`; 403 if in neither |
 | A person logged in with Google or another provider (`server.oidc`) | TCP, the cookie of a session of acron | `write` or `read` from `server.users`, looked up at each request; 403 if in neither |
 | An API key | TCP, `Authorization: Bearer` | The `-role` it was made with (`read` or `write`) |
-| A person through an MCP client (Claude Code, say) | `/mcp` on TCP, an OAuth access token of acron | The least of `server.users`, the scope of the token and `server.mcp` |
+| A person through an MCP client (Claude Code, say) | `/mcp` on TCP, an OAuth access token of acron | The least of `server.users`, the scope of the token and `server.mcp` (`server.mcp` holds for this identity only) |
 | A request with no identity | TCP | Only "anyone" below |
 
 ### What they can do

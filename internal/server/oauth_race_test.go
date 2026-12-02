@@ -266,3 +266,42 @@ func TestOAuthRegistrationsBySource(t *testing.T) {
 		t.Errorf("the next minute: %d", code)
 	}
 }
+
+// Registrations at once do not pass maxClients: the check and the save of
+// a client are one step.
+func TestOAuthRegistrationsAtOnceKeepTheBound(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "acron.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	_, c, _ := newOAuthClientOf(t, st) // one client
+	now := time.Now()
+	for i := range maxClients - 2 {
+		if err := st.CreateOAuthClient(context.Background(), store.OAuthClient{ID: fmt.Sprintf("acron_client_%d", i), Name: "a",
+			RedirectURIs: []string{"http://localhost/cb"}, CreatedAt: now, LastUsedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// One room is left; registrations from several sources come at once.
+	codes := make(chan int)
+	for i := range registrationsPerSourcePerMinute * 2 {
+		go func() {
+			from := map[string]string{"X-Forwarded-For": fmt.Sprintf("192.0.2.%d", i)}
+			codes <- c.do("POST", "/oauth/register", `{"redirect_uris":["http://127.0.0.1/cb"],"client_name":"a"}`, from).Code
+		}()
+	}
+	created := 0
+	for range registrationsPerSourcePerMinute * 2 {
+		switch code := <-codes; code {
+		case http.StatusCreated:
+			created++
+		case http.StatusServiceUnavailable:
+		default:
+			t.Errorf("registration: %d", code)
+		}
+	}
+	if created != 1 {
+		t.Errorf("registrations taken in the last room: %d", created)
+	}
+}
