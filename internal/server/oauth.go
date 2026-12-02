@@ -111,9 +111,10 @@ type oauthServer struct {
 	st OAuthStore
 	// mcpRole is the most a person may do over MCP (server.mcp).
 	mcpRole func(email string) string
-	// base is server.url (the issuer); resource is the URL of /mcp.
-	base, resource string
-	now            func() time.Time
+	// base is server.url (the issuer); resource is the URL of /mcp, and
+	// apiResource of the REST API (/api), for the CLI.
+	base, resource, apiResource string
+	now                         func() time.Time
 	// cimd takes the clients by their documents (CIMD), nil for none;
 	// registration lets clients register themselves (RFC 7591).
 	cimd         *cimdResolver
@@ -131,8 +132,8 @@ type oauthServer struct {
 
 // authCode is an authorization code given and not exchanged yet.
 type authCode struct {
-	clientID, redirectURI, challenge, email, scope string
-	exp                                            time.Time
+	clientID, redirectURI, challenge, email, scope, resource string
+	exp                                                      time.Time
 }
 
 // SetOAuth makes the daemon the authorization server of its MCP, for the
@@ -140,7 +141,7 @@ type authCode struct {
 // SetRoles; mcpRole is the most each may do over MCP.
 func (s *Server) SetOAuth(st OAuthStore, mcpRole func(email string) string) {
 	base := strings.TrimRight(s.publicOrigin, "/")
-	s.oauth = &oauthServer{st: st, mcpRole: mcpRole, base: base, resource: base + "/mcp", now: time.Now, codes: map[string]authCode{}, registration: true}
+	s.oauth = &oauthServer{st: st, mcpRole: mcpRole, base: base, resource: base + "/mcp", apiResource: base + "/api", now: time.Now, codes: map[string]authCode{}, registration: true}
 }
 
 // SetMCPClients sets which clients of the MCP log in (after SetOAuth): the
@@ -169,6 +170,9 @@ func (s *Server) ProbeMCPClients(ctx context.Context) map[string]error {
 // else as it registered. ok false when there is none; err for a document
 // that cannot be had or is not good, told to the person.
 func (o *oauthServer) client(ctx context.Context, id string) (store.OAuthClient, bool, error) {
+	if id == cliClientID {
+		return cliClient, true, nil
+	}
 	if !isCIMD(id) {
 		return o.st.OAuthClientByID(ctx, id)
 	}
@@ -203,7 +207,7 @@ func (o *oauthServer) challenge(errCode, scope string) string {
 // sends it by itself, so the guard lets them through.
 func oauthPath(p string) bool {
 	switch p {
-	case "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp",
+	case "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource/api",
 		"/.well-known/oauth-authorization-server", "/oauth/register", "/oauth/authorize",
 		"/oauth/consent", "/oauth/token", "/oauth/revoke":
 		return true
@@ -214,6 +218,7 @@ func oauthPath(p string) bool {
 func (s *Server) handleOAuth(root *http.ServeMux) {
 	root.HandleFunc("GET /.well-known/oauth-protected-resource", s.resourceMetadata)
 	root.HandleFunc("GET /.well-known/oauth-protected-resource/mcp", s.resourceMetadata)
+	root.HandleFunc("GET /.well-known/oauth-protected-resource/api", s.resourceMetadata)
 	root.HandleFunc("GET /.well-known/oauth-authorization-server", s.serverMetadata)
 	root.HandleFunc("POST /oauth/register", s.oauthRegister)
 	root.HandleFunc("GET /oauth/authorize", s.oauthAuthorize)
@@ -244,11 +249,17 @@ func (s *Server) resourceMetadata(w http.ResponseWriter, r *http.Request) {
 	// a client such as Claude Code asks for all the scopes it is told of,
 	// and should get no more than read at first; acron:write it asks for
 	// when a change gets 403 insufficient_scope, and the person consents.
-	writeJSON(w, http.StatusOK, map[string]any{
+	m := map[string]any{
 		"resource": o.resource, "authorization_servers": []string{o.base},
 		"scopes_supported": []string{scopeRead}, "bearer_methods_supported": []string{"header"},
 		"resource_name": "acron",
-	})
+	}
+	if strings.HasSuffix(r.URL.Path, "/api") {
+		// The REST API, for the CLI (acron login), which asks for the
+		// scope it wants.
+		m["resource"], m["resource_name"], m["scopes_supported"] = o.apiResource, "acron REST API", []string{scopeRead, scopeWrite}
+	}
+	writeJSON(w, http.StatusOK, m)
 }
 
 func (s *Server) serverMetadata(w http.ResponseWriter, r *http.Request) {
@@ -467,29 +478,71 @@ func requestedScope(v string) string {
 	return scope
 }
 
-// effectiveRole is the role of a person over MCP with a token of scope: the
-// least of their role, the scope and server.mcp; "" when they are out.
-func (s *Server) effectiveRole(email, scope string) string {
+// effectiveRole is the role of a person with a token of scope for resource:
+// the least of their role and the scope, and over MCP of server.mcp too
+// (the MCP is used by Claude, which may follow words of what it read); ""
+// when they are out.
+func (s *Server) effectiveRole(email, scope, resource string) string {
 	role := ""
 	if s.roleOf != nil {
 		role = s.roleOf(email)
 	}
-	if role == "" {
+	switch {
+	case role == "":
 		return ""
-	}
-	if scope != scopeWrite || s.oauth.mcpRole(email) != store.RoleWrite {
+	case scope != scopeWrite:
+		return store.RoleRead
+	case resource != store.OAuthAPI && s.oauth.mcpRole(email) != store.RoleWrite:
 		return store.RoleRead
 	}
 	return role
 }
 
 // grantable is the scope the authorization server gives a person who asked
-// for scope: write only when they may write over MCP.
-func (s *Server) grantable(email, scope string) string {
-	if scope == scopeWrite && s.effectiveRole(email, scopeWrite) == store.RoleWrite {
+// for scope for resource: write only when they may write with it.
+func (s *Server) grantable(email, scope, resource string) string {
+	if scope == scopeWrite && s.effectiveRole(email, scopeWrite, resource) == store.RoleWrite {
 		return scopeWrite
 	}
 	return scopeRead
+}
+
+// The client of the CLI of acron (acron login), which acron knows without a
+// registration: public, with redirects on the loopback, for the REST API
+// only. Every copy of acron gives this client_id.
+const cliClientID = "acron_cli"
+
+var cliClient = store.OAuthClient{ID: cliClientID, Name: "acron CLI",
+	RedirectURIs: []string{"http://127.0.0.1/callback", "http://localhost/callback", "http://[::1]/callback"}}
+
+// sharedClient reports whether the client_id of a client is the same for all
+// its copies, which any program of the machine may give: a client by its
+// document (CIMD) or the CLI. The page of consent asks for them each time.
+func sharedClient(id string) bool { return isCIMD(id) || id == cliClientID }
+
+// resourceOf reads the resource a client asks for (RFC 8707) by its URL:
+// the MCP for the clients of the MCP, the REST API for the CLI. "" for a
+// resource the client may not have.
+func (o *oauthServer) resourceOf(clientID, v string) string {
+	v = strings.TrimRight(v, "/")
+	if clientID == cliClientID {
+		if v == o.apiResource {
+			return store.OAuthAPI
+		}
+		return ""
+	}
+	if v == "" || v == o.resource {
+		return store.OAuthMCP
+	}
+	return ""
+}
+
+// resourceURL is the URL of a resource.
+func (o *oauthServer) resourceURL(resource string) string {
+	if resource == store.OAuthAPI {
+		return o.apiResource
+	}
+	return o.resource
 }
 
 // authRequest is an authorization request checked, carried through the
@@ -500,6 +553,8 @@ type authRequest struct {
 	// Session is the login the page of consent was shown to (csrfOf its
 	// session), which alone may post the request.
 	Session string `json:",omitempty"`
+	// Resource is what the tokens will be for: store.OAuthMCP or OAuthAPI.
+	Resource string `json:",omitempty"`
 }
 
 // sealRequest and openRequest sign an authorization request with the key of
@@ -602,8 +657,13 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	case q.Get("code_challenge_method") != "S256" || len(a.Challenge) < 43 || len(a.Challenge) > 128:
 		fail("invalid_request", "give a code_challenge of PKCE, with code_challenge_method S256")
 		return
-	case q.Get("resource") != "" && strings.TrimRight(q.Get("resource"), "/") != o.resource:
-		fail("invalid_target", "the resource is "+o.resource)
+	}
+	if a.Resource = o.resourceOf(c.ID, q.Get("resource")); a.Resource == "" {
+		want := o.resource
+		if c.ID == cliClientID {
+			want = o.apiResource
+		}
+		fail("invalid_target", "the resource of this client is "+want)
 		return
 	}
 	if a.Scope = requestedScope(q.Get("scope")); a.Scope == "" {
@@ -621,7 +681,7 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, email+" is not in server.users of acron", http.StatusForbidden)
 		return
 	}
-	a.Scope = s.grantable(email, a.Scope)
+	a.Scope = s.grantable(email, a.Scope, a.Resource)
 	// Consented before to as much: the code at once. Write is asked for at
 	// least once (decision: a write grant is never given unasked), and again
 	// writeConsentTTL after the person last said yes.
@@ -629,7 +689,7 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	// program of the machine may name: the page asks each time.
 	prev, at, ok, err := o.st.OAuthConsent(r.Context(), email, c.ID)
 	fresh := a.Scope != scopeWrite || o.now().Sub(at) < writeConsentTTL
-	if err == nil && ok && (prev == scopeWrite || prev == a.Scope) && fresh && !isCIMD(c.ID) {
+	if err == nil && ok && (prev == scopeWrite || prev == a.Scope) && fresh && !sharedClient(c.ID) {
 		// No page: the record tells that the consent was used, so that a
 		// program of the machine opening the browser for a client is seen.
 		if s.giveCode(w, r, a, email) {
@@ -660,7 +720,16 @@ func (s *Server) consentPage(w http.ResponseWriter, r *http.Request, c store.OAu
 	nameLabel, name := tr("プログラム（自分で名乗った名前）", "Program (the name it gave)"), c.Name
 	remember := tr("許可すると、このプログラムとこの権限は覚えておき、次からは聞きません（書き換えは 7 日たったら聞き直します）。",
 		"If you allow it, acron remembers the program and the access, and does not ask again (for changes, it asks again after 7 days).")
-	if isCIMD(c.ID) {
+	what := tr("次のプログラムが、あなたとして acron の MCP を使おうとしています。", "This program asks to use the MCP of acron as you.")
+	if a.Resource == store.OAuthAPI {
+		what = tr("次のプログラムが、あなたとして acron の REST API を使おうとしています（手元の acron の CLI から、サーバーの acron を操作します）。",
+			"This program asks to use the REST API of acron as you (the CLI of acron on your machine, to work with the acron of the server).")
+	}
+	if c.ID == cliClientID {
+		nameLabel = tr("プログラム（acron に組み込みのクライアント）", "Program (the client acron knows)")
+		remember = tr("このプログラムの ID は、acron のどのコピーにも共通で、あなたのマシンのほかのプログラムも名乗れるので、毎回聞きます。`acron login` を実行したのがあなたであることを確かめてから許可してください。",
+			"The ID of this program is the same for every copy of acron, and other programs of your machine may give it too, so acron asks each time. Allow it only if you ran acron login.")
+	} else if isCIMD(c.ID) {
 		host := c.ID
 		if v, err := url.Parse(c.ID); err == nil {
 			host = v.Host
@@ -674,7 +743,7 @@ func (s *Server) consentPage(w http.ResponseWriter, r *http.Request, c store.OAu
 		access = tr("見ることに加えて、作る・変える・消す・実行する", "read, and create, change, delete and run")
 	}
 	note := ""
-	if requestedScope(asked) == scopeWrite && a.Scope != scopeWrite {
+	if requestedScope(asked) == scopeWrite && a.Scope != scopeWrite && a.Resource != store.OAuthAPI {
 		note = `<p class="note">` + tr("書き換えを求めていますが、あなたが MCP で出来るのは見ることだけなので、見るだけを許します（server.users と server.mcp）。",
 			"It asks to change, but over MCP you may only read, so it gets read only (server.users and server.mcp).") + `</p>`
 	}
@@ -695,7 +764,7 @@ button.ok{background:#1d1d1b;color:#fff;border-color:#1d1d1b}</style>
 <p><button class="ok" name="decision" value="allow">%s</button><button name="decision" value="deny">%s</button></p></form>
 <p style="color:#6b6b66;font-size:13px">%s</p></div>`,
 		tr("ja", "en"), e(tr("acron へのアクセスの許可", "Allow access to acron")),
-		e(tr("次のプログラムが、あなたとして acron の MCP を使おうとしています。", "This program asks to use the MCP of acron as you.")),
+		e(what),
 		e(nameLabel), e(name),
 		e(tr("戻り先（あなたのマシンのプログラム）", "Back to (a program on your machine)")), e(u.Host),
 		e(tr("あなた", "You")), e(email),
@@ -745,7 +814,7 @@ func (s *Server) oauthConsentAnswer(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, email+" is not in server.users of acron", http.StatusForbidden)
 		return
 	}
-	a.Scope = s.grantable(email, a.Scope)
+	a.Scope = s.grantable(email, a.Scope, a.Resource)
 	if err := o.st.SaveOAuthConsent(r.Context(), email, a.ClientID, a.Scope, o.now()); err != nil {
 		http.Error(w, "cannot keep the consent", http.StatusInternalServerError)
 		return
@@ -753,8 +822,11 @@ func (s *Server) oauthConsentAnswer(w http.ResponseWriter, r *http.Request) {
 	slog.InfoContext(r.Context(), "a person let an MCP client in", "email", email, "client", a.ClientID, "scope", a.Scope)
 	// The record of operations tells who let which client in, and how far.
 	action := "grant_mcp_read"
+	if a.Resource == store.OAuthAPI {
+		action = "grant_api_read"
+	}
 	if a.Scope == scopeWrite {
-		action = "grant_mcp_write"
+		action = strings.TrimSuffix(action, "read") + "write"
 	}
 	s.record(r.Context(), Identity{Kind: KindUser, Name: email, Role: s.roleOf(email), Session: true}, action, "client:"+a.ClientID, http.StatusOK)
 	s.giveCode(w, r, a, email)
@@ -784,7 +856,8 @@ func (s *Server) giveCode(w http.ResponseWriter, r *http.Request, a authRequest,
 	}
 	full = full || mine >= maxAuthCodesPerPerson
 	if !full {
-		o.codes[sessionHash(code)] = authCode{clientID: a.ClientID, redirectURI: a.RedirectURI, challenge: a.Challenge, email: email, scope: a.Scope, exp: now.Add(authCodeTTL)}
+		o.codes[sessionHash(code)] = authCode{clientID: a.ClientID, redirectURI: a.RedirectURI, challenge: a.Challenge, email: email, scope: a.Scope,
+			resource: a.Resource, exp: now.Add(authCodeTTL)}
 	}
 	o.mu.Unlock()
 	if full {
@@ -797,7 +870,7 @@ func (s *Server) giveCode(w http.ResponseWriter, r *http.Request, a authRequest,
 
 // tokenPair gives an access token and a refresh token of family: of a new
 // authorization when parent is "", or for the refresh token of parent.
-func (s *Server) tokenPair(ctx context.Context, w http.ResponseWriter, parent, family, email, clientID, scope string) {
+func (s *Server) tokenPair(ctx context.Context, w http.ResponseWriter, parent, family, email, clientID, scope, resource string) {
 	o := s.oauth
 	now := o.now()
 	a, err1 := randomHex(32)
@@ -810,8 +883,8 @@ func (s *Server) tokenPair(ctx context.Context, w http.ResponseWriter, parent, f
 	// after the family forgot it (RotateOAuthTokens).
 	access, refresh := accessTokenPrefix+a, refreshTokenPrefix+family+"_"+rt
 	ts := []store.OAuthToken{
-		{Hash: sessionHash(access), Kind: store.OAuthAccess, Family: family, Email: email, ClientID: clientID, Scope: scope, CreatedAt: now, ExpiresAt: now.Add(accessTokenTTL)},
-		{Hash: sessionHash(refresh), Kind: store.OAuthRefresh, Family: family, Email: email, ClientID: clientID, Scope: scope, CreatedAt: now, ExpiresAt: now.Add(refreshTokenTTL)},
+		{Hash: sessionHash(access), Kind: store.OAuthAccess, Family: family, Email: email, ClientID: clientID, Scope: scope, Resource: resource, CreatedAt: now, ExpiresAt: now.Add(accessTokenTTL)},
+		{Hash: sessionHash(refresh), Kind: store.OAuthRefresh, Family: family, Email: email, ClientID: clientID, Scope: scope, Resource: resource, CreatedAt: now, ExpiresAt: now.Add(refreshTokenTTL)},
 	}
 	var err error
 	if parent == "" {
@@ -863,9 +936,9 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
 			oauthError(w, http.StatusBadRequest, "invalid_grant", "the code was given to another client or redirect_uri")
 		case subtle.ConstantTimeCompare([]byte(base64.RawURLEncoding.EncodeToString(sum[:])), []byte(c.challenge)) != 1:
 			oauthError(w, http.StatusBadRequest, "invalid_grant", "code_verifier does not match the code_challenge")
-		case f.Get("resource") != "" && strings.TrimRight(f.Get("resource"), "/") != o.resource:
-			oauthError(w, http.StatusBadRequest, "invalid_target", "the resource is "+o.resource)
-		case s.effectiveRole(c.email, c.scope) == "":
+		case f.Get("resource") != "" && strings.TrimRight(f.Get("resource"), "/") != o.resourceURL(c.resource):
+			oauthError(w, http.StatusBadRequest, "invalid_target", "the resource of the code is "+o.resourceURL(c.resource))
+		case s.effectiveRole(c.email, c.scope, c.resource) == "":
 			oauthError(w, http.StatusBadRequest, "invalid_grant", "the person is not in server.users")
 		default:
 			family, err := randomHex(16)
@@ -873,7 +946,7 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
 				oauthError(w, http.StatusInternalServerError, "server_error", err.Error())
 				return
 			}
-			s.tokenPair(r.Context(), w, "", family, c.email, c.clientID, c.scope)
+			s.tokenPair(r.Context(), w, "", family, c.email, c.clientID, c.scope, c.resource)
 		}
 	case "refresh_token":
 		t, ok, err := o.st.UseOAuthRefreshToken(r.Context(), sessionHash(f.Get("refresh_token")), familyOf(f.Get("refresh_token")), o.now())
@@ -888,7 +961,7 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
 		case t.ClientID != f.Get("client_id"):
 			o.st.RevokeOAuthToken(r.Context(), t.Hash, "")
 			oauthError(w, http.StatusBadRequest, "invalid_grant", "the refresh token was given to another client")
-		case s.effectiveRole(t.Email, t.Scope) == "":
+		case s.effectiveRole(t.Email, t.Scope, t.Resource) == "":
 			o.st.RevokeOAuthToken(r.Context(), t.Hash, "")
 			oauthError(w, http.StatusBadRequest, "invalid_grant", "the person is not in server.users")
 		default:
@@ -902,7 +975,7 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 			}
-			s.tokenPair(r.Context(), w, t.Hash, t.Family, t.Email, t.ClientID, scope)
+			s.tokenPair(r.Context(), w, t.Hash, t.Family, t.Email, t.ClientID, scope, t.Resource)
 		}
 	default:
 		oauthError(w, http.StatusBadRequest, "unsupported_grant_type", "give authorization_code or refresh_token")
@@ -947,22 +1020,34 @@ func (s *Server) oauthRevoke(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// oauthIdentity is who an access token of acron is of, on /mcp: the person,
-// with the role over MCP (effectiveRole). limited is a person who could
-// change over MCP with a token of acron:write: a change gets 403
+// oauthIdentity is who an access token of acron is of, on path: the person,
+// with the role of the token (effectiveRole). A token is taken only on the
+// paths of its resource (resourcePath): a token of the MCP on /mcp, one of
+// the REST API on it; elsewhere it is none (Kind ""). limited is a person
+// who could change with a token of acron:write: a change gets 403
 // insufficient_scope, so that the client asks again.
-func (s *Server) oauthIdentity(ctx context.Context, token string) (id Identity, limited bool, err error) {
+func (s *Server) oauthIdentity(ctx context.Context, token, path string) (id Identity, limited bool, err error) {
 	o := s.oauth
 	t, ok, err := o.st.OAuthAccessToken(ctx, sessionHash(token), o.now())
-	if err != nil || !ok {
+	if err != nil || !ok || !resourcePath(t.Resource, path) {
 		return Identity{}, false, err
 	}
-	role := s.effectiveRole(t.Email, t.Scope)
+	role := s.effectiveRole(t.Email, t.Scope, t.Resource)
 	if role == "" {
 		return Identity{Kind: KindOAuth, Name: t.Email}, false, nil
 	}
-	limited = role == store.RoleRead && s.effectiveRole(t.Email, scopeWrite) == store.RoleWrite
+	limited = role == store.RoleRead && s.effectiveRole(t.Email, scopeWrite, t.Resource) == store.RoleWrite
 	return Identity{Kind: KindOAuth, Name: t.Email, Role: role}, limited, nil
+}
+
+// resourcePath reports whether a token for resource is taken on path: one of
+// the MCP on /mcp only; one of the REST API on /api/..., the record of
+// operations (/audit) and /whoami, which the CLI uses.
+func resourcePath(resource, path string) bool {
+	if resource == store.OAuthAPI {
+		return strings.HasPrefix(path, "/api/") || path == "/audit" || path == "/whoami"
+	}
+	return path == "/mcp"
 }
 
 // oauthTokenOf tells a token of the authorization server by its prefix.

@@ -19,6 +19,8 @@ acron items <name>      事前チェックの項目（-status done|failed|dead�
 acron rerun <name> <run-id>   過去の回を、その回の入力でもう一度実行（-force で slot を待たない）
 acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中の回も止める）
 acron daemon            デーモンをフォアグラウンドで実行
+acron login [-read] <server URL>   サーバーの acron にブラウザーでログインする（server.oidc のサーバー。以後 ACRON_SERVER=<URL> を付けたジョブのコマンドはサーバーへ）
+acron logout [<server URL>]        サーバーへのログインを取り消す
 ```
 
 ジョブの出力、事前チェックの項目やエラーには、外部の文が入ることがあります。CLI は端末に出すとき、その中の制御文字（エスケープシーケンス、単独の `\r`、文字の向きを変える文字など）を `\x1b` や `\u202e` のように見える形にします。端末の表示を書き換えられたり、端末に操作をさせられたりしないためです。ファイルやパイプには元のまま出します（`acron logs <name> > out.log` は出力そのもの）。

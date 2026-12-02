@@ -430,15 +430,19 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			cookie = true
 		} else if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && g.oauthIdentity != nil && oauthTokenOf(bearer) {
 			// An access token of acron: for /mcp only (its resource).
-			got, isLimited, err := g.oauthIdentity(r.Context(), bearer)
+			got, isLimited, err := g.oauthIdentity(r.Context(), bearer, r.URL.Path)
 			switch {
 			case err != nil:
 				slog.ErrorContext(r.Context(), "read an OAuth token", "error", err)
 				http.Error(w, "cannot read the tokens", http.StatusInternalServerError)
 				return
-			case got.Kind == "" || r.URL.Path != "/mcp":
-				w.Header().Set("WWW-Authenticate", g.challenge("invalid_token", ""))
-				http.Error(w, "invalid token: an access token of acron is for /mcp, and this one is unknown or expired there", http.StatusUnauthorized)
+			case got.Kind == "":
+				if r.URL.Path == "/mcp" {
+					w.Header().Set("WWW-Authenticate", g.challenge("invalid_token", ""))
+				} else {
+					w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)
+				}
+				http.Error(w, "invalid token: an access token of acron is for the MCP (/mcp) or for the REST API (acron login), and this one is unknown, expired, or for the other", http.StatusUnauthorized)
 				return
 			case got.Role == "":
 				http.Error(w, fmt.Sprintf("forbidden: %s is not in server.users of acron", got.Name), http.StatusForbidden)
@@ -523,7 +527,7 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 				if g.refused != nil {
 					g.refused(r, id)
 				}
-				if limited {
+				if limited && r.URL.Path == "/mcp" {
 					// The person may change over MCP, with a token that asks for it.
 					w.Header().Set("WWW-Authenticate", g.challenge("insufficient_scope", scopeWrite))
 				}

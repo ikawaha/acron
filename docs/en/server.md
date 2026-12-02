@@ -131,6 +131,37 @@ server:
     acron oauth rm <ID of the line>                 # one only (the consent stays)
     ```
   - Endpoints: `/.well-known/oauth-protected-resource/mcp` (RFC 9728), `/.well-known/oauth-authorization-server` (RFC 8414), `/oauth/register`, `/oauth/authorize`, `/oauth/consent`, `/oauth/token`, `/oauth/revoke`. A 401 on `/mcp` tells where the authorization server is in `WWW-Authenticate`.
+- **The acron of a server from the CLI on your machine (OAuth, `acron login`)**: with a server that has `server.oidc`, the `acron` on your machine uses its REST API as the person who logged in in a browser. No API key needs to be handed out.
+
+  ```sh
+  acron login https://acron.example.internal          # a browser opens: log in with the provider and allow it (-read to view only)
+  ACRON_SERVER=https://acron.example.internal acron ls   # from then on, commands with ACRON_SERVER go to the server
+  acron logout https://acron.example.internal         # take the tokens back and forget them
+  ```
+
+  - The client is `acron_cli`, which acron knows (no registration). The redirect is to the loopback of your machine only, with PKCE. Every acron gives the same ID, so the page of consent is shown each time.
+  - The tokens are for the REST API (`<server.url>/api`): taken on the REST API only (`/api/...`, `/audit`, `/whoami`), not on `/mcp`; the tokens of the MCP are not taken on the REST API either.
+  - The role is the lesser of `server.users` and the scope (`acron:write` by default, `acron:read` with `-read`). `server.mcp` does not hold (it is the cap of the MCP, which Claude uses on its own judgment).
+  - The tokens are kept in the configuration directory of the user (`~/Library/Application Support/acron/servers/` on macOS, `~/.config/acron/servers/` on Linux), in a file only you read (0600). A command refreshes an expired access token before it sends; commands at once refresh one at a time (a refresh token used twice is taken for a theft and taken back).
+  - `ACRON_SERVER` holds for the commands of jobs only (`ls`, `show`, `run`, `pause`, `logs`, `audit` and so on). The commands of the socket only (`token`, `oauth`, `ui`, `stop`, `mcp serve` and so on) go to the daemon of this machine as before.
+  - On the server, `acron oauth ls` / `acron oauth rm` (`FOR` is `api`) take them back too, including the tokens on other people's machines.
+  - **By configuration**: OAuth (for the MCP and the REST API) is on only with `server.oidc`. The ALB has nothing to do with it.
+
+    | Configuration | Settings | Dashboard | Claude Code on your machine | CLI on your machine |
+    |---|---|---|---|---|
+    | ALB only | `server.alb` | The login of the ALB | `acron mcp serve` over SSH, or an API key | On the server, or an API key |
+    | No ALB (Caddy or nginx ends TLS) | `server.oidc` | The OIDC of acron | OAuth | `acron login` |
+    | Both | `server.alb` and `server.oidc` | The login of the ALB | OAuth | `acron login` |
+
+    - With the ALB only, nothing of OAuth is to be set (its endpoints are 404).
+    - With both, let the rules of the ALB send `/oauth/*`, `/.well-known/*`, and `/mcp`, `/api/*`, `/audit` and `/whoami` with `Authorization: Bearer` to acron without the authentication of the ALB: only a browser can go through the login of the ALB.
+    - Without an ALB (Caddy, say): acron does not speak TLS, so a proxy that ends TLS is needed. Caddy adds the peer at the end of `X-Forwarded-For`, and keeps the Host.
+
+      ```
+      acron.example.internal {
+        reverse_proxy 127.0.0.1:7319
+      }
+      ```
 - **Record of operations (audit)**: acron records operations that change something and operations that run something: who (the e-mail address of a person from the ALB, the name of an API key, the token, the login of `acron ui`, the CLI on this machine), what (a name such as `run_job`, `pause_job` and `create_key`), on which (`job:<name>`, `group:<name>`, `key:<name>`), when, and how it ended (the HTTP status; a 403 refused for lack of permission too). Operations that only view are not recorded. The latest 10000 are kept, and you can see them with `acron audit [-job name | -group name] [-n 50]`, "Operations" in the detail of a job (the latest 10) and `GET /audit?target=job:<name>&limit=50`. They are also written in the log of the daemon (and the log of OTel) as `audit` lines. They are recorded when it is not in server mode too.
 
 ## Roles and what they can do
@@ -144,6 +175,7 @@ server:
 | A person logged in through the ALB | TCP, the OIDC of the ALB (`x-amzn-oidc-data`) | `write` or `read` from `server.users`; 403 if in neither |
 | A person logged in with Google or another provider (`server.oidc`) | TCP, the cookie of a session of acron | `write` or `read` from `server.users`, looked up at each request; 403 if in neither |
 | An API key | TCP, `Authorization: Bearer` | The `-role` it was made with (`read` or `write`) |
+| A person through the CLI on their machine (`acron login`) | The REST API on TCP, an OAuth access token of acron (for the REST API) | The lesser of `server.users` and the scope of the token |
 | A person through an MCP client (Claude Code, say) | `/mcp` on TCP, an OAuth access token of acron | The least of `server.users`, the scope of the token and `server.mcp` (`server.mcp` holds for this identity only) |
 | A request with no identity | TCP | Only "anyone" below |
 

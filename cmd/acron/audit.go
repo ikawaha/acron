@@ -33,7 +33,7 @@ func cmdAudit(cfg *config.Config, args []string) error {
 	case *group != "":
 		q.Set("target", "group:"+*group)
 	}
-	doer, host, err := daemonHTTP(cfg, 30*time.Second)
+	doer, host, err := apiHTTP(cfg, 30*time.Second)
 	if err != nil {
 		return err
 	}

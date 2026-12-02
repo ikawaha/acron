@@ -19,6 +19,8 @@ acron items <name>      the items of the check (-status done|failed|dead, -reset
 acron rerun <name> <run-id>   run a past run again with the input of that run (-force does not wait for a slot)
 acron pause|resume -tag a,b | -group g | -state s | -all   many jobs at once, those that match the filter (after a confirmation. -y skips it. -stop of pause stops the running runs too)
 acron daemon            run the daemon in the foreground
+acron login [-read] <server URL>   log in to the acron of a server in a browser (a server with server.oidc; then the commands of jobs with ACRON_SERVER=<URL> go to it)
+acron logout [<server URL>]        take back the login to a server
 ```
 
 The output of jobs, and the items and errors of checks, may hold text from outside. When the CLI prints to a terminal, it turns the control characters in them (escape sequences, a lone `\r`, characters that change the direction of text and the like) into a visible form such as `\x1b` or `‮`. This keeps them from rewriting the display of the terminal or making the terminal do something. To a file or a pipe, it prints them as they are (`acron logs <name> > out.log` is the output itself).

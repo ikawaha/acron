@@ -82,10 +82,10 @@ type guardConfig struct {
 	// tokenRefused is told of a request with the token that the TCP
 	// address does not take.
 	tokenRefused func(r *http.Request)
-	// oauthIdentity is who an access token of acron is of (limited: a person
-	// who could change with a wider scope); nil when acron is no
-	// authorization server. challenge is the WWW-Authenticate of /mcp.
-	oauthIdentity func(ctx context.Context, token string) (Identity, bool, error)
+	// oauthIdentity is who an access token of acron is of on the path
+	// (limited: a person who could change with a wider scope); nil when acron
+	// is no authorization server. challenge is the WWW-Authenticate of /mcp.
+	oauthIdentity func(ctx context.Context, token, path string) (Identity, bool, error)
 	challenge     func(errCode, scope string) string
 }
 
@@ -235,12 +235,13 @@ func (s *Server) handleOAuthTokens(root *http.ServeMux) {
 			ClientID    string    `json:"client_id"`
 			ClientName  string    `json:"client_name"`
 			Scope       string    `json:"scope"`
+			Resource    string    `json:"resource"`
 			RefreshedAt time.Time `json:"refreshed_at"`
 			ExpiresAt   time.Time `json:"expires_at"`
 		}
 		out := []family{}
 		for _, f := range fs {
-			out = append(out, family{f.Family, f.Email, f.ClientID, f.ClientName, f.Scope, f.RefreshedAt, f.ExpiresAt})
+			out = append(out, family{f.Family, f.Email, f.ClientID, f.ClientName, f.Scope, f.Resource, f.RefreshedAt, f.ExpiresAt})
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{"families": out})

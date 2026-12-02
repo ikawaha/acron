@@ -59,6 +59,8 @@ var commands = map[string]command{
 	"ui":        {"open the dashboard in the browser; -logout ends its logins in every browser", cmdUI},
 	"audit":     {"list the operations that changed or ran something, the newest first: audit [-job name | -group name] [-n 50]", cmdAudit},
 	"token":     {"API keys of the clients of a server, with a role: token create [-role read|write] <name> | token ls | token rm <name>", cmdToken},
+	"login":     {"log in to the acron of a server in a browser, to work with it from this machine: login [-read] <server URL>; then ACRON_SERVER=<server URL> acron ls", cmdLogin},
+	"logout":    {"take back the login to a server: logout [<server URL>]", cmdLogout},
 	"oauth":     {"the authorizations of the MCP clients of a server (server.oidc), one per person and client: oauth ls | oauth rm [-email address] [-client id] [family]", cmdOAuth},
 	"mcp":       {"print the command that registers acron with Claude Code (-add runs it); mcp serve is the MCP server on stdio it registers", cmdMCP},
 	"version":   {"print the version", func(*config.Config, []string) error { fmt.Fprintln(stdout, version()); return nil }},
