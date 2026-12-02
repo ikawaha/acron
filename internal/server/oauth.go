@@ -53,6 +53,11 @@ const (
 	refreshTokenTTL = 30 * 24 * time.Hour
 	// authRequestTTL is how long a person may take on the page of consent.
 	authRequestTTL = 10 * time.Minute
+	// writeConsentTTL is how long a consent to write gives codes with no
+	// page: after it, the page asks again (a consent to read is kept), so
+	// that a program of the machine opening the browser for a client cannot
+	// get a token that writes long after the person last said yes.
+	writeConsentTTL = 7 * 24 * time.Hour
 	// clientIdleTTL is how long an unused client is kept.
 	clientIdleTTL = 30 * 24 * time.Hour
 	// clientUnletTTL is how long a client that no person let in (no
@@ -90,7 +95,7 @@ type OAuthStore interface {
 	OAuthClientByID(ctx context.Context, id string) (store.OAuthClient, bool, error)
 	TouchOAuthClient(ctx context.Context, id string, now time.Time) error
 	PruneOAuthClients(ctx context.Context, before, unusedBefore time.Time) (int, error)
-	OAuthConsent(ctx context.Context, email, clientID string) (string, bool, error)
+	OAuthConsent(ctx context.Context, email, clientID string) (string, time.Time, bool, error)
 	SaveOAuthConsent(ctx context.Context, email, clientID, scope string, now time.Time) error
 	CreateOAuthTokens(ctx context.Context, now time.Time, maxFamilies int, ts ...store.OAuthToken) error
 	RotateOAuthTokens(ctx context.Context, now time.Time, parent string, ts ...store.OAuthToken) error
@@ -441,6 +446,9 @@ func (s *Server) grantable(email, scope string) string {
 type authRequest struct {
 	ClientID, RedirectURI, State, Challenge, Scope string
 	Exp                                            int64
+	// Session is the login the page of consent was shown to (csrfOf its
+	// session), which alone may post the request.
+	Session string `json:",omitempty"`
 }
 
 // sealRequest and openRequest sign an authorization request with the key of
@@ -553,8 +561,11 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	}
 	a.Scope = s.grantable(email, a.Scope)
 	// Consented before to as much: the code at once. Write is asked for at
-	// least once (decision: a write grant is never given unasked).
-	if prev, ok, err := o.st.OAuthConsent(r.Context(), email, c.ID); err == nil && ok && (prev == scopeWrite || prev == a.Scope) {
+	// least once (decision: a write grant is never given unasked), and again
+	// writeConsentTTL after the person last said yes.
+	prev, at, ok, err := o.st.OAuthConsent(r.Context(), email, c.ID)
+	fresh := a.Scope != scopeWrite || o.now().Sub(at) < writeConsentTTL
+	if err == nil && ok && (prev == scopeWrite || prev == a.Scope) && fresh {
 		// No page: the record tells that the consent was used, so that a
 		// program of the machine opening the browser for a client is seen.
 		if s.giveCode(w, r, a, email) {
@@ -564,6 +575,9 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	}
 	a.Exp = o.now().Add(authRequestTTL).Unix()
 	cookie, _ := r.Cookie(s.cookie)
+	// The sealed request is of this login only: the page of another
+	// browser cannot be posted with it.
+	a.Session = s.csrfOf(cookie.Value)
 	s.consentPage(w, r, c, a, email, q.Get("scope"), cookie.Value)
 }
 
@@ -636,6 +650,10 @@ func (s *Server) oauthConsentAnswer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a, ok := s.openRequest(r.PostForm.Get("request"))
+	if ok && subtle.ConstantTimeCompare([]byte(a.Session), []byte(s.csrfOf(cookie.Value))) != 1 {
+		http.Error(w, "the page of consent is not of this login; start again from the program", http.StatusForbidden)
+		return
+	}
 	if !ok {
 		http.Error(w, "the request is unknown or took too long; start again from the program", http.StatusBadRequest)
 		return

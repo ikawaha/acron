@@ -53,12 +53,12 @@ func TestOAuthStore(t *testing.T) {
 	}
 
 	// Consents: kept per person and client, changed in place.
-	if _, ok, _ := st.OAuthConsent(ctx, "a@example.com", "c1"); ok {
+	if _, _, ok, _ := st.OAuthConsent(ctx, "a@example.com", "c1"); ok {
 		t.Error("a consent before any")
 	}
 	st.SaveOAuthConsent(ctx, "a@example.com", "c1", "acron:read", now)
 	st.SaveOAuthConsent(ctx, "a@example.com", "c1", "acron:write", now)
-	if scope, ok, err := st.OAuthConsent(ctx, "a@example.com", "c1"); err != nil || !ok || scope != "acron:write" {
+	if scope, _, ok, err := st.OAuthConsent(ctx, "a@example.com", "c1"); err != nil || !ok || scope != "acron:write" {
 		t.Errorf("consent: %q %v %v", scope, ok, err)
 	}
 
@@ -204,22 +204,22 @@ func TestOAuthFamilies(t *testing.T) {
 	if n, err := st.RevokeOAuth(ctx, "", "", "f3"); err != nil || n != 1 {
 		t.Errorf("by family: %d %v", n, err)
 	}
-	if _, ok, _ := st.OAuthConsent(ctx, "a@example.com", "c1"); !ok {
+	if _, _, ok, _ := st.OAuthConsent(ctx, "a@example.com", "c1"); !ok {
 		t.Error("the revocation of a family took the consent")
 	}
 	if n, err := st.RevokeOAuth(ctx, "b@example.com", "c2", ""); err != nil || n != 1 {
 		t.Errorf("by person and client: %d %v", n, err)
 	}
-	if _, ok, _ := st.OAuthConsent(ctx, "b@example.com", "c2"); ok {
+	if _, _, ok, _ := st.OAuthConsent(ctx, "b@example.com", "c2"); ok {
 		t.Error("the consent of b to c2 is kept")
 	}
-	if _, ok, _ := st.OAuthConsent(ctx, "b@example.com", "c1"); !ok {
+	if _, _, ok, _ := st.OAuthConsent(ctx, "b@example.com", "c1"); !ok {
 		t.Error("the consent of b to c1 was taken")
 	}
 	if n, err := st.RevokeOAuth(ctx, "a@example.com", "", ""); err != nil || n != 2 {
 		t.Errorf("by person: %d %v", n, err)
 	}
-	if _, ok, _ := st.OAuthConsent(ctx, "a@example.com", "c1"); ok {
+	if _, _, ok, _ := st.OAuthConsent(ctx, "a@example.com", "c1"); ok {
 		t.Error("the consent of a is kept")
 	}
 	fs, _ = st.OAuthFamilies(ctx, now)

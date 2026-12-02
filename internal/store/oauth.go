@@ -80,15 +80,16 @@ func (s *Store) PruneOAuthClients(ctx context.Context, before, unusedBefore time
 	return n, err
 }
 
-// OAuthConsent returns the scope a person consented to give the client;
-// ok false when they did not.
-func (s *Store) OAuthConsent(ctx context.Context, email, clientID string) (string, bool, error) {
+// OAuthConsent returns the scope a person consented to give the client, and
+// when they last did; ok false when they did not.
+func (s *Store) OAuthConsent(ctx context.Context, email, clientID string) (string, time.Time, bool, error) {
 	var scope string
-	err := s.db.QueryRowContext(ctx, `SELECT scope FROM oauth_consents WHERE email = ? AND client_id = ?`, email, clientID).Scan(&scope)
+	var at int64
+	err := s.db.QueryRowContext(ctx, `SELECT scope, created_at FROM oauth_consents WHERE email = ? AND client_id = ?`, email, clientID).Scan(&scope, &at)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", false, nil
+		return "", time.Time{}, false, nil
 	}
-	return scope, err == nil, err
+	return scope, time.Unix(at, 0), err == nil, err
 }
 
 // SaveOAuthConsent keeps that a person consented to give the client scope.

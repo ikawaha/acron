@@ -159,7 +159,21 @@ func (s *Server) SetAPIKeys(k APIKeys) { s.keys = k }
 // its cookies are sent over HTTPS only when secure.
 func (s *Server) SetPublic(host, origin string, secure bool) {
 	s.publicHost, s.publicOrigin, s.secure = strings.ToLower(host), origin, secure
+	// Over HTTPS, the cookie of the session is of this host only: one set
+	// by another host of the site (__Host-: Secure, Path=/, no Domain)
+	// cannot be taken for it.
+	if secure && !strings.HasPrefix(s.cookie, hostPrefix) {
+		s.cookie = hostPrefix + s.cookie
+	}
 }
+
+// hostPrefix and securePrefix are the prefixes of the names of the cookies
+// over HTTPS (RFC 6265bis 4.1.3): the browsers take them only Secure, and
+// with __Host- only of this host and for all its paths.
+const (
+	hostPrefix   = "__Host-"
+	securePrefix = "__Secure-"
+)
 
 // SetShutdown sets what POST /local/shutdown does: stop the daemon as a
 // signal does. Only the socket serves it, as the service manager of Windows

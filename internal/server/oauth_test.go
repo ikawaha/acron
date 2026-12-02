@@ -70,7 +70,7 @@ func (c *mcpClient) login(email, next string) (*http.Cookie, string) {
 	c.f.mu.Unlock()
 	w = c.do("GET", "/login/oidc/callback?state="+q.Get("state")+"&code="+code, "", nil, state)
 	m := regexp.MustCompile(`content="0;url=([^"]*)"`).FindStringSubmatch(w.Body.String())
-	session := cookieOf(w, "acron_session_7319")
+	session := cookieOf(w, "__Host-acron_session_7319")
 	if session == nil || m == nil {
 		c.t.Fatalf("login of %s: %d %s", email, w.Code, w.Body)
 	}

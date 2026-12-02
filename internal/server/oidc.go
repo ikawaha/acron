@@ -169,7 +169,15 @@ func randomHex(n int) (string, error) {
 
 // stateCookie is the cookie that binds a login to the browser that began
 // it: SameSite=Lax, as the provider sends the browser back from its site.
-func (s *Server) stateCookie() string { return s.cookie + "_oidc" }
+// Over HTTPS, it is __Secure- (not __Host-, which needs Path=/: it goes to
+// the callback only).
+func (s *Server) stateCookie() string {
+	name := strings.TrimPrefix(s.cookie, hostPrefix) + "_oidc"
+	if s.secure {
+		name = securePrefix + name
+	}
+	return name
+}
 
 // loginNext is where a login goes on to: only an authorization request of
 // this site (an MCP client asked, and the person logs in first), else the
