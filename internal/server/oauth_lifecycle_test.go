@@ -168,7 +168,7 @@ func TestOAuthTokensOnTheSocket(t *testing.T) {
 			got = append(got, e.Kind+" "+e.Target+" "+itoa(e.Status))
 		}
 	}
-	want := "socket person:alice@example.com 200|socket family:" + familyOf(a.Refresh) + " 200|socket  400"
+	want := "socket person:alice@example.com 200|socket family:" + familyOf(a.Refresh)[:8] + "… 200|socket  400"
 	if strings.Join(got, "|") != want {
 		t.Errorf("records:\n got %s\nwant %s", strings.Join(got, "|"), want)
 	}

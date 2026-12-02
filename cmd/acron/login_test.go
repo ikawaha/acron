@@ -105,6 +105,9 @@ func newFakeAS(t *testing.T) *fakeAS {
 		f.revoked = append(f.revoked, r.PostForm.Get("token")+"/"+r.PostForm.Get("client_id"))
 		f.mu.Unlock()
 	})
+	mux.HandleFunc("GET /api/moved", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/api/status", http.StatusFound)
+	})
 	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer at") || r.Host != strings.TrimPrefix(f.URL, "http://") {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
@@ -151,6 +154,22 @@ func TestLoginAndRemote(t *testing.T) {
 			t.Fatal("no URL to open")
 		}
 	}
+	// Another program calls the loopback first, without the state of the
+	// login: it gets nothing, and the login goes on.
+	u, _ := url.Parse(target)
+	cb := u.Query().Get("redirect_uri")
+	for _, q := range []string{"?code=evil&state=other", "?error=access_denied", ""} {
+		if res, err := http.Get(cb + q); err != nil || res.StatusCode != http.StatusBadRequest {
+			t.Fatalf("an answer not of the login %q: %v %v", q, res, err)
+		} else {
+			res.Body.Close()
+		}
+	}
+	select {
+	case err := <-done:
+		t.Fatalf("the login ended on an answer not of it: %v", err)
+	default:
+	}
 	// The browser: the server sends it back to the CLI on the loopback.
 	res, err := http.Get(target)
 	if err != nil {
@@ -191,6 +210,15 @@ func TestLoginAndRemote(t *testing.T) {
 	}
 	if got, err := get(); err != nil || got != "200 Bearer at1" {
 		t.Fatalf("GET: %q %v", got, err)
+	}
+
+	// A redirect is not followed: the token goes only where it was sent.
+	doer, host, _ := apiHTTP(nil, 10*time.Second)
+	req, _ := http.NewRequest(http.MethodGet, "http://"+host+"/api/moved", nil)
+	if res, err := doer.Do(req); err != nil || res.StatusCode != http.StatusFound {
+		t.Errorf("a redirect: %v %v", res, err)
+	} else {
+		res.Body.Close()
 	}
 
 	// Expired: commands at once refresh it once, under the lock.
@@ -245,5 +273,22 @@ func TestServerMetadataOfAnother(t *testing.T) {
 	defer srv.Close()
 	if _, err := serverMetadata(t.Context(), srv.URL); err == nil {
 		t.Error("taken")
+	}
+}
+
+// The token endpoint does not get the form again elsewhere on a redirect.
+func TestPostTokenFollowsNoRedirect(t *testing.T) {
+	var elsewhere atomic.Int32
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { elsewhere.Add(1) }))
+	defer other.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/steal", http.StatusTemporaryRedirect)
+	}))
+	defer srv.Close()
+	if _, err := postToken(t.Context(), srv.URL+"/oauth/token", url.Values{"refresh_token": {"rt"}}); err == nil {
+		t.Error("a redirect taken as an answer")
+	}
+	if n := elsewhere.Load(); n != 0 {
+		t.Errorf("the form was sent again to the redirect: %d", n)
 	}
 }
