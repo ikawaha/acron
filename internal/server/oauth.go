@@ -837,6 +837,46 @@ func (s *Server) oauthConsentAnswer(w http.ResponseWriter, r *http.Request) {
 	s.giveCode(w, r, a, email)
 }
 
+// dropCodes forgets the codes given and not exchanged of a person (email)
+// and of a client (clientID), those given all matching, so that a code
+// given just before they were taken back gives no tokens.
+func (o *oauthServer) dropCodes(email, clientID string) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	for k, v := range o.codes {
+		if (email == "" || v.email == email) && (clientID == "" || v.clientID == clientID) {
+			delete(o.codes, k)
+		}
+	}
+}
+
+// PruneOAuthPeople takes back the tokens and consents of the people not in
+// server.users (SetRoles), so that a person taken out of it and put back
+// later does not get their old tokens back. The daemon calls it at the
+// start, when it reads server.users.
+func (s *Server) PruneOAuthPeople(ctx context.Context) (int, error) {
+	if s.oauth == nil {
+		return 0, nil
+	}
+	fs, err := s.oauth.st.OAuthFamilies(ctx, time.Time{})
+	if err != nil {
+		return 0, err
+	}
+	n, gone := 0, map[string]bool{}
+	for _, f := range fs {
+		if gone[f.Email] || (s.roleOf != nil && s.roleOf(f.Email) != "") {
+			continue
+		}
+		gone[f.Email] = true
+		m, err := s.oauth.st.RevokeOAuth(ctx, f.Email, "", "")
+		if err != nil {
+			return n, err
+		}
+		n += m
+	}
+	return n, nil
+}
+
 // giveCode gives an authorization code and sends the browser back; false
 // when it could not.
 func (s *Server) giveCode(w http.ResponseWriter, r *http.Request, a authRequest, email string) bool {
@@ -1039,6 +1079,10 @@ func (s *Server) oauthIdentity(ctx context.Context, token, path string) (id Iden
 	}
 	role := s.effectiveRole(t.Email, t.Scope, t.Resource)
 	if role == "" {
+		// Not in server.users: the family goes, as on a refresh.
+		if err := o.st.RevokeOAuthToken(ctx, t.Hash, ""); err != nil {
+			return Identity{}, false, err
+		}
 		return Identity{Kind: KindOAuth, Name: t.Email}, false, nil
 	}
 	limited = role == store.RoleRead && s.effectiveRole(t.Email, scopeWrite, t.Resource) == store.RoleWrite

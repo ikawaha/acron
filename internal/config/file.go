@@ -316,8 +316,8 @@ func LowerEmail(v string) (string, bool) {
 // matchEmail reports whether list (e-mail addresses, *@domain) has email.
 func matchEmail(list []string, email string) bool {
 	email, ascii := LowerEmail(email)
-	_, domain, ok := strings.Cut(email, "@")
-	if !ascii || !ok || domain == "" {
+	local, domain, ok := strings.Cut(email, "@")
+	if !ascii || !ok || local == "" || domain == "" {
 		return false
 	}
 	for _, v := range list {
