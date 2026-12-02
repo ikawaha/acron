@@ -147,11 +147,15 @@ server:
   - 取り消しは、サーバーで `acron oauth ls` / `acron oauth rm`（`FOR` が `api`）でもできます。ほかの人の手元のトークンも取り消せます
   - **構成ごと**: OAuth（MCP も REST も）は `server.oidc` を書いたときだけ有効です。ALB は関係しません
 
-    | 構成 | 設定 | ダッシュボード | 手元の Claude Code | 手元の CLI |
+    | 構成 | 設定 | ダッシュボード | 手元の Claude Code（MCP のつなぎ方） | 手元の CLI（つなぎ方） |
     |---|---|---|---|---|
-    | ALB だけ | `server.alb` | ALB のログイン | SSH 越しの `acron mcp serve` か API キー | サーバーに入って使うか、API キー |
-    | ALB なし（nginx などが TLS を終える） | `server.oidc` | acron の OIDC | OAuth | `acron login` |
-    | 両方 | `server.alb` と `server.oidc` | ALB のログイン | OAuth | `acron login` |
+    | ALB だけ | `server.alb` | ALB のログイン | SSH 越しの stdio（`ssh <サーバー> acron mcp serve` を登録）か、API キーの HTTP（`/mcp`） | SSH でサーバーに入って使う |
+    | ALB なし（nginx などが TLS を終える） | `server.oidc` | acron の OIDC | OAuth の HTTP（`/mcp`） | OAuth の HTTP（`acron login`） |
+    | 両方 | `server.alb` と `server.oidc` | ALB のログイン | OAuth の HTTP（`/mcp`） | OAuth の HTTP（`acron login`） |
+
+    - どの構成でも Claude Code は acron の MCP を使います。違うのは、つなぎ方と身元です。SSH 越しの stdio は、サーバーに SSH で入れる人（daemon と同じ OS のユーザー）として、すべての操作ができます。API キーの HTTP は、キーのロールで動きます。OAuth の HTTP は、ブラウザーでログインしたその人として動きます
+    - ALB のログインはブラウザーを IdP に回して Cookie を作る仕組みなので、Claude Code や CLI は通れません。人として使う OAuth には `server.oidc` が要ります
+    - API キーは REST の API を直接（curl などで）呼ぶのには使えますが、CLI の `ACRON_SERVER` が使うのは `acron login` のトークンだけです
 
     - ALB だけなら、OAuth の設定は要りません（OAuth の入り口は 404）
     - 両方のときは、ALB のルールで、`/oauth/*`、`/.well-known/*`、`Authorization: Bearer` の付いた `/mcp`・`/api/*`・`/audit`・`/whoami` を、ALB の認証を通さずに acron へ送ってください。ALB のログインはブラウザーでしか通れないためです
