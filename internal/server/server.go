@@ -343,6 +343,7 @@ func (s *Server) LocalHandler() http.Handler {
 	})
 	root.HandleFunc("DELETE /local/sessions", s.deleteSessions)
 	s.handleKeys(root)
+	s.handleOAuthTokens(root)
 	root.HandleFunc("POST /local/shutdown", func(w http.ResponseWriter, r *http.Request) {
 		if s.shutdown == nil {
 			http.Error(w, "not available", http.StatusNotFound)

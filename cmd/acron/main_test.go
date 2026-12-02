@@ -27,6 +27,7 @@ func TestCheckArgs(t *testing.T) {
 		{"show", []string{"-h"}, true, ""},
 		{"logs", []string{"-h"}, true, ""},
 		{"token", []string{"-h"}, true, ""},
+		{"oauth", []string{"-h"}, true, ""},
 		{"show", []string{"--help"}, false, ""},
 		{"show", []string{"help"}, false, ""},
 		{"show", []string{"job"}, false, ""},

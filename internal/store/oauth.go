@@ -59,7 +59,7 @@ func (s *Store) TouchOAuthClient(ctx context.Context, id string, now time.Time) 
 	return err
 }
 
-// PruneOAuthClients forgets, with their consents, the clients not used
+// PruneOAuthClients forgets, with their consents and tokens, the clients not used
 // since before, and the clients registered before unusedBefore that no
 // person let in (no consent, and never given a token): anyone may register,
 // so these must not hold the room of the clients people use for long. It
@@ -67,8 +67,10 @@ func (s *Store) TouchOAuthClient(ctx context.Context, id string, now time.Time) 
 func (s *Store) PruneOAuthClients(ctx context.Context, before, unusedBefore time.Time) (int, error) {
 	const stale = `last_used_at < ? OR (created_at < ? AND last_used_at = created_at
 		AND NOT EXISTS (SELECT 1 FROM oauth_consents WHERE oauth_consents.client_id = oauth_clients.id))`
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM oauth_consents WHERE client_id IN (SELECT id FROM oauth_clients WHERE `+stale+`)`, before.Unix(), unusedBefore.Unix()); err != nil {
-		return 0, err
+	for _, table := range []string{"oauth_consents", "oauth_tokens"} {
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM `+table+` WHERE client_id IN (SELECT id FROM oauth_clients WHERE `+stale+`)`, before.Unix(), unusedBefore.Unix()); err != nil {
+			return 0, err
+		}
 	}
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM oauth_clients WHERE `+stale, before.Unix(), unusedBefore.Unix()); err != nil {
 		return 0, err
@@ -115,22 +117,28 @@ type OAuthToken struct {
 	ExpiresAt time.Time
 }
 
-// CreateOAuthTokens saves the tokens of a new authorization, and forgets
-// the tokens that expired.
-func (s *Store) CreateOAuthTokens(ctx context.Context, now time.Time, ts ...OAuthToken) error {
-	return s.saveOAuthTokens(ctx, now, "", ts)
+// CreateOAuthTokens saves the tokens of a new authorization (a new family),
+// and forgets the tokens that expired. A person keeps maxFamilies families
+// at most: the families refreshed the longest ago go first, so that the
+// authorizations of one person cannot grow the store without end.
+func (s *Store) CreateOAuthTokens(ctx context.Context, now time.Time, maxFamilies int, ts ...OAuthToken) error {
+	return s.saveOAuthTokens(ctx, now, "", maxFamilies, ts)
 }
 
 // RotateOAuthTokens saves the tokens given for the refresh token of parent,
-// which UseOAuthRefreshToken marked used, only if parent is still kept: a
-// reuse or a revocation of its family since then took parent back with the
-// family, and then nothing is saved (ErrOAuthTokenReused), so that the
-// tokens of a refresh under way do not outlive their family.
+// which UseOAuthRefreshToken marked used, in place of all the tokens of the
+// family: a family holds one access token and one refresh token, however
+// often it is refreshed. A refresh token sent again after that is told by
+// the family its value names (UseOAuthRefreshToken). It saves them only if
+// parent is still kept: a reuse or a revocation of its family since then
+// took parent back with the family, and then nothing is saved
+// (ErrOAuthTokenReused), so that the tokens of a refresh under way do not
+// outlive their family.
 func (s *Store) RotateOAuthTokens(ctx context.Context, now time.Time, parent string, ts ...OAuthToken) error {
-	return s.saveOAuthTokens(ctx, now, parent, ts)
+	return s.saveOAuthTokens(ctx, now, parent, 0, ts)
 }
 
-func (s *Store) saveOAuthTokens(ctx context.Context, now time.Time, parent string, ts []OAuthToken) error {
+func (s *Store) saveOAuthTokens(ctx context.Context, now time.Time, parent string, maxFamilies int, ts []OAuthToken) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -144,6 +152,11 @@ func (s *Store) saveOAuthTokens(ctx context.Context, now time.Time, parent strin
 		if n == 0 {
 			return ErrOAuthTokenReused
 		}
+		for _, t := range ts {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE family = ?`, t.Family); err != nil {
+				return err
+			}
+		}
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE expires_at <= ?`, now.Unix()); err != nil {
 		return err
@@ -154,7 +167,27 @@ func (s *Store) saveOAuthTokens(ctx context.Context, now time.Time, parent strin
 			return err
 		}
 	}
+	if parent == "" && maxFamilies > 0 {
+		for _, email := range uniqueEmails(ts) {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE family IN (
+				SELECT family FROM oauth_tokens WHERE email = ? GROUP BY family ORDER BY MAX(created_at) DESC, MAX(rowid) DESC LIMIT -1 OFFSET ?)`, email, maxFamilies); err != nil {
+				return err
+			}
+		}
+	}
 	return tx.Commit()
+}
+
+func uniqueEmails(ts []OAuthToken) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, t := range ts {
+		if !seen[t.Email] {
+			seen[t.Email] = true
+			out = append(out, t.Email)
+		}
+	}
+	return out
 }
 
 func scanOAuthToken(row interface{ Scan(...any) error }) (OAuthToken, bool, error) {
@@ -184,9 +217,11 @@ var ErrOAuthTokenReused = errors.New("the refresh token was used already")
 
 // UseOAuthRefreshToken takes the refresh token of hash for one use, at now:
 // it returns the token, and marks it used. A token used before takes back
-// its family (ErrOAuthTokenReused); ok false when there is none, or it
-// expired.
-func (s *Store) UseOAuthRefreshToken(ctx context.Context, hash string, now time.Time) (OAuthToken, bool, error) {
+// its family (ErrOAuthTokenReused): one still kept and marked used, or one
+// that is gone but names a family still kept (family, from the value of
+// the token; RotateOAuthTokens forgets the tokens it replaces). ok false
+// when there is none, or it expired.
+func (s *Store) UseOAuthRefreshToken(ctx context.Context, hash, family string, now time.Time) (OAuthToken, bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return OAuthToken{}, false, err
@@ -194,10 +229,26 @@ func (s *Store) UseOAuthRefreshToken(ctx context.Context, hash string, now time.
 	defer tx.Rollback()
 	t, used, err := scanOAuthToken(tx.QueryRowContext(ctx, `SELECT `+oauthTokenColumns+` FROM oauth_tokens WHERE hash = ? AND kind = ?`, hash, OAuthRefresh))
 	if errors.Is(err, sql.ErrNoRows) {
-		return OAuthToken{}, false, nil
+		if family == "" {
+			return OAuthToken{}, false, nil
+		}
+		res, err := tx.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE family = ?`, family)
+		if err != nil {
+			return OAuthToken{}, false, err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return OAuthToken{}, false, nil
+		}
+		if err := tx.Commit(); err != nil {
+			return OAuthToken{}, false, err
+		}
+		return OAuthToken{}, false, ErrOAuthTokenReused
 	}
 	if err != nil {
 		return OAuthToken{}, false, err
+	}
+	if family != "" && family != t.Family {
+		return OAuthToken{}, false, nil
 	}
 	if used {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE family = ?`, t.Family); err != nil {
@@ -218,8 +269,82 @@ func (s *Store) UseOAuthRefreshToken(ctx context.Context, hash string, now time.
 }
 
 // RevokeOAuthToken takes back the token of hash with its family (the
-// tokens of the same authorization).
-func (s *Store) RevokeOAuthToken(ctx context.Context, hash string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE family IN (SELECT family FROM oauth_tokens WHERE hash = ?)`, hash)
+// tokens of the same authorization). With clientID, only a token given to
+// that client is taken back (RFC 7009 2.1).
+func (s *Store) RevokeOAuthToken(ctx context.Context, hash, clientID string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE family IN (
+		SELECT family FROM oauth_tokens WHERE hash = ? AND (? = '' OR client_id = ?))`, hash, clientID, clientID)
 	return err
+}
+
+// OAuthFamily is the tokens of one authorization of a person to a client,
+// as long as one of them is not expired.
+type OAuthFamily struct {
+	Family      string
+	Email       string
+	ClientID    string
+	ClientName  string // "" when the client is gone
+	Scope       string
+	RefreshedAt time.Time // when its latest tokens were given
+	ExpiresAt   time.Time // when its refresh token expires
+}
+
+// OAuthFamilies lists the families of tokens not expired at now, by person
+// and the latest first.
+func (s *Store) OAuthFamilies(ctx context.Context, now time.Time) ([]OAuthFamily, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT t.family, t.email, t.client_id, COALESCE(c.name, ''),
+		MAX(CASE WHEN t.created_at = (SELECT MAX(created_at) FROM oauth_tokens WHERE family = t.family) THEN t.scope END),
+		MAX(t.created_at), MAX(CASE WHEN t.kind = ? THEN t.expires_at ELSE 0 END)
+		FROM oauth_tokens t LEFT JOIN oauth_clients c ON c.id = t.client_id
+		WHERE t.expires_at > ? GROUP BY t.family ORDER BY t.email, MAX(t.created_at) DESC, MAX(t.rowid) DESC`, OAuthRefresh, now.Unix())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []OAuthFamily
+	for rows.Next() {
+		var f OAuthFamily
+		var scope sql.NullString
+		var refreshed, exp int64
+		if err := rows.Scan(&f.Family, &f.Email, &f.ClientID, &f.ClientName, &scope, &refreshed, &exp); err != nil {
+			return nil, err
+		}
+		f.Scope, f.RefreshedAt = scope.String, time.Unix(refreshed, 0)
+		if exp > 0 {
+			f.ExpiresAt = time.Unix(exp, 0)
+		}
+		out = append(out, f)
+	}
+	return out, rows.Err()
+}
+
+// RevokeOAuth takes back the families of tokens of a person (email), of a
+// client (clientID) or one family, those given all matching; with email or
+// clientID and no family, the consents matching too, so that the client
+// asks the person again. It returns how many families it took back.
+func (s *Store) RevokeOAuth(ctx context.Context, email, clientID, family string) (int, error) {
+	if email == "" && clientID == "" && family == "" {
+		return 0, errors.New("give a person, a client or a family")
+	}
+	const match = `(? = '' OR email = ?) AND (? = '' OR client_id = ?)`
+	args := []any{email, email, clientID, clientID}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	var n int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(DISTINCT family) FROM oauth_tokens WHERE `+match+` AND (? = '' OR family = ?)`,
+		append(args, family, family)...).Scan(&n); err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE `+match+` AND (? = '' OR family = ?)`, append(args, family, family)...); err != nil {
+		return 0, err
+	}
+	if family == "" {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM oauth_consents WHERE `+match, args...); err != nil {
+			return 0, err
+		}
+	}
+	return n, tx.Commit()
 }

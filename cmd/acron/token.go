@@ -29,27 +29,9 @@ func cmdToken(cfg *config.Config, args []string) error {
 	if !localsock.Supported {
 		return fmt.Errorf("the API keys are managed over the socket of the daemon, which this system does not have")
 	}
-	doer, host, err := daemonHTTP(cfg, 30*time.Second)
+	do, err := socketCaller(cfg)
 	if err != nil {
 		return err
-	}
-	do := func(method, path string, body any) ([]byte, int, error) {
-		var r io.Reader
-		if body != nil {
-			b, _ := json.Marshal(body)
-			r = bytes.NewReader(b)
-		}
-		req, err := http.NewRequest(method, "http://"+host+path, r)
-		if err != nil {
-			return nil, 0, err
-		}
-		res, err := doer.Do(req)
-		if err != nil {
-			return nil, 0, explain(err)
-		}
-		defer res.Body.Close()
-		b, err := io.ReadAll(res.Body)
-		return b, res.StatusCode, err
 	}
 	switch args[0] {
 	case "create":
@@ -118,4 +100,31 @@ func cmdToken(cfg *config.Config, args []string) error {
 		return nil
 	}
 	return fmt.Errorf("usage: acron token create [-role read|write] <name> | token ls | token rm <name>")
+}
+
+// socketCaller sends requests to the daemon over its socket: do returns the
+// body and the status of the response.
+func socketCaller(cfg *config.Config) (do func(method, path string, body any) ([]byte, int, error), err error) {
+	doer, host, err := daemonHTTP(cfg, 30*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	return func(method, path string, body any) ([]byte, int, error) {
+		var r io.Reader
+		if body != nil {
+			b, _ := json.Marshal(body)
+			r = bytes.NewReader(b)
+		}
+		req, err := http.NewRequest(method, "http://"+host+path, r)
+		if err != nil {
+			return nil, 0, err
+		}
+		res, err := doer.Do(req)
+		if err != nil {
+			return nil, 0, explain(err)
+		}
+		defer res.Body.Close()
+		b, err := io.ReadAll(res.Body)
+		return b, res.StatusCode, err
+	}, nil
 }

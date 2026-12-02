@@ -30,7 +30,7 @@ var noArgs = map[string]bool{
 
 // nameFirst are the commands that take a name or a subcommand before their
 // flags, if any: their flags do not see a -h first, so they are told here.
-var nameFirst = map[string]bool{"show": true, "logs": true, "token": true}
+var nameFirst = map[string]bool{"show": true, "logs": true, "token": true, "oauth": true}
 
 var commands = map[string]command{
 	"daemon":    {"run the daemon in the foreground", cmdDaemon},
@@ -59,6 +59,7 @@ var commands = map[string]command{
 	"ui":        {"open the dashboard in the browser; -logout ends its logins in every browser", cmdUI},
 	"audit":     {"list the operations that changed or ran something, the newest first: audit [-job name | -group name] [-n 50]", cmdAudit},
 	"token":     {"API keys of the clients of a server, with a role: token create [-role read|write] <name> | token ls | token rm <name>", cmdToken},
+	"oauth":     {"the authorizations of the MCP clients of a server (server.oidc), one per person and client: oauth ls | oauth rm [-email address] [-client id] [family]", cmdOAuth},
 	"mcp":       {"print the command that registers acron with Claude Code (-add runs it); mcp serve is the MCP server on stdio it registers", cmdMCP},
 	"version":   {"print the version", func(*config.Config, []string) error { fmt.Fprintln(stdout, version()); return nil }},
 }

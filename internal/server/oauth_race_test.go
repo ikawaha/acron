@@ -30,9 +30,9 @@ func (p *pausingStore) hold() {
 	}
 }
 
-func (p *pausingStore) CreateOAuthTokens(ctx context.Context, now time.Time, ts ...store.OAuthToken) error {
+func (p *pausingStore) CreateOAuthTokens(ctx context.Context, now time.Time, maxFamilies int, ts ...store.OAuthToken) error {
 	p.hold()
-	return p.Store.CreateOAuthTokens(ctx, now, ts...)
+	return p.Store.CreateOAuthTokens(ctx, now, maxFamilies, ts...)
 }
 
 func (p *pausingStore) RotateOAuthTokens(ctx context.Context, now time.Time, parent string, ts ...store.OAuthToken) error {

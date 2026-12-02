@@ -69,6 +69,10 @@ const (
 	// (sourceOf), so that one sender cannot take the whole minute of
 	// registrationsPerMinute from the others.
 	registrationsPerSourcePerMinute = 5
+	// maxFamiliesPerPerson bounds the authorizations (families of tokens)
+	// a person keeps; a new one past it takes back the one refreshed the
+	// longest ago.
+	maxFamiliesPerPerson = 20
 	// maxAuthCodes bounds the codes given and not exchanged.
 	maxAuthCodes = 10000
 	// The prefixes of the tokens, so that a token tells what it is.
@@ -84,11 +88,13 @@ type OAuthStore interface {
 	PruneOAuthClients(ctx context.Context, before, unusedBefore time.Time) (int, error)
 	OAuthConsent(ctx context.Context, email, clientID string) (string, bool, error)
 	SaveOAuthConsent(ctx context.Context, email, clientID, scope string, now time.Time) error
-	CreateOAuthTokens(ctx context.Context, now time.Time, ts ...store.OAuthToken) error
+	CreateOAuthTokens(ctx context.Context, now time.Time, maxFamilies int, ts ...store.OAuthToken) error
 	RotateOAuthTokens(ctx context.Context, now time.Time, parent string, ts ...store.OAuthToken) error
 	OAuthAccessToken(ctx context.Context, hash string, now time.Time) (store.OAuthToken, bool, error)
-	UseOAuthRefreshToken(ctx context.Context, hash string, now time.Time) (store.OAuthToken, bool, error)
-	RevokeOAuthToken(ctx context.Context, hash string) error
+	UseOAuthRefreshToken(ctx context.Context, hash, family string, now time.Time) (store.OAuthToken, bool, error)
+	RevokeOAuthToken(ctx context.Context, hash, clientID string) error
+	OAuthFamilies(ctx context.Context, now time.Time) ([]store.OAuthFamily, error)
+	RevokeOAuth(ctx context.Context, email, clientID, family string) (int, error)
 }
 
 // oauthServer is the authorization server.
@@ -683,14 +689,16 @@ func (s *Server) tokenPair(ctx context.Context, w http.ResponseWriter, parent, f
 		oauthError(w, http.StatusInternalServerError, "server_error", err.Error())
 		return
 	}
-	access, refresh := accessTokenPrefix+a, refreshTokenPrefix+rt
+	// The refresh token names its family, so that it is known as reused
+	// after the family forgot it (RotateOAuthTokens).
+	access, refresh := accessTokenPrefix+a, refreshTokenPrefix+family+"_"+rt
 	ts := []store.OAuthToken{
 		{Hash: sessionHash(access), Kind: store.OAuthAccess, Family: family, Email: email, ClientID: clientID, Scope: scope, CreatedAt: now, ExpiresAt: now.Add(accessTokenTTL)},
 		{Hash: sessionHash(refresh), Kind: store.OAuthRefresh, Family: family, Email: email, ClientID: clientID, Scope: scope, CreatedAt: now, ExpiresAt: now.Add(refreshTokenTTL)},
 	}
 	var err error
 	if parent == "" {
-		err = o.st.CreateOAuthTokens(ctx, now, ts...)
+		err = o.st.CreateOAuthTokens(ctx, now, maxFamiliesPerPerson, ts...)
 	} else {
 		// The family may have been taken back since the refresh token was
 		// used (another use of it, a revocation): then give nothing.
@@ -751,7 +759,7 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
 			s.tokenPair(r.Context(), w, "", family, c.email, c.clientID, c.scope)
 		}
 	case "refresh_token":
-		t, ok, err := o.st.UseOAuthRefreshToken(r.Context(), sessionHash(f.Get("refresh_token")), o.now())
+		t, ok, err := o.st.UseOAuthRefreshToken(r.Context(), sessionHash(f.Get("refresh_token")), familyOf(f.Get("refresh_token")), o.now())
 		switch {
 		case errors.Is(err, store.ErrOAuthTokenReused):
 			slog.WarnContext(r.Context(), "a refresh token of an MCP client was used again; its tokens are taken back", "client", f.Get("client_id"))
@@ -761,10 +769,10 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
 		case !ok:
 			oauthError(w, http.StatusBadRequest, "invalid_grant", "the refresh token is unknown or expired")
 		case t.ClientID != f.Get("client_id"):
-			o.st.RevokeOAuthToken(r.Context(), t.Hash)
+			o.st.RevokeOAuthToken(r.Context(), t.Hash, "")
 			oauthError(w, http.StatusBadRequest, "invalid_grant", "the refresh token was given to another client")
 		case s.effectiveRole(t.Email, t.Scope) == "":
-			o.st.RevokeOAuthToken(r.Context(), t.Hash)
+			o.st.RevokeOAuthToken(r.Context(), t.Hash, "")
 			oauthError(w, http.StatusBadRequest, "invalid_grant", "the person is not in server.users")
 		default:
 			// A narrower scope may be asked for, never a wider one.
@@ -784,6 +792,20 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// familyOf reads the family a refresh token names (tokenPair); "" for a
+// token given before they named it, or not a refresh token.
+func familyOf(token string) string {
+	v, ok := strings.CutPrefix(token, refreshTokenPrefix)
+	if !ok {
+		return ""
+	}
+	family, _, ok := strings.Cut(v, "_")
+	if !ok || len(family) != 32 || strings.Trim(family, "0123456789abcdef") != "" {
+		return ""
+	}
+	return family
+}
+
 // oauthRevoke takes back a token with its family (POST /oauth/revoke, RFC 7009):
 // 200 whatever the token was.
 func (s *Server) oauthRevoke(w http.ResponseWriter, r *http.Request) {
@@ -798,7 +820,9 @@ func (s *Server) oauthRevoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if t := r.PostForm.Get("token"); t != "" {
-		if err := o.st.RevokeOAuthToken(r.Context(), sessionHash(t)); err != nil {
+		// A client takes back only its tokens (RFC 7009 2.1): a public
+		// client names itself by client_id.
+		if err := o.st.RevokeOAuthToken(r.Context(), sessionHash(t), r.PostForm.Get("client_id")); err != nil {
 			oauthError(w, http.StatusInternalServerError, "server_error", "cannot take back the token")
 			return
 		}
