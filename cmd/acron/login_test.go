@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -262,6 +263,57 @@ func TestLoginAndRemote(t *testing.T) {
 	}
 	if _, err := get(); err == nil || !strings.Contains(err.Error(), "not logged in") {
 		t.Errorf("after the logout: %v", err)
+	}
+}
+
+// The file of the tokens is the user's own: its directory is made 0700
+// again, the lock does not follow a link, and the endpoints read from it
+// must be of the server.
+func TestCredentialsOfTheUserAndTheServer(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", home)
+	t.Setenv("APPDATA", home)
+	base := "https://acron.example.internal"
+	path, _ := credentialsPath(base)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(filepath.Dir(path), 0o777); err != nil {
+		t.Fatal(err)
+	}
+	c := credentials{Server: base, AccessToken: "at", RefreshToken: "rt", TokenURL: base + "/oauth/token"}
+	if err := c.save(path); err != nil {
+		t.Fatal(err)
+	}
+	if fi, _ := os.Stat(filepath.Dir(path)); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o700 {
+		t.Errorf("the directory: %v", fi.Mode())
+	}
+	if _, _, err := loadCredentials(base); err != nil {
+		t.Errorf("load: %v", err)
+	}
+	for _, bad := range []credentials{
+		{Server: base, TokenURL: "https://evil.example/oauth/token"},
+		{Server: base, TokenURL: base + ".evil.example/oauth/token"},
+		{Server: base, TokenURL: base + "/oauth/token", RevokeURL: "https://evil.example/oauth/revoke"},
+	} {
+		bad.save(path)
+		if _, _, err := loadCredentials(base); err == nil {
+			t.Errorf("an endpoint not of the server taken: %+v", bad)
+		}
+	}
+	if runtime.GOOS != "windows" {
+		elsewhere := filepath.Join(t.TempDir(), "x")
+		if err := os.Symlink(elsewhere, path+".lock"); err != nil {
+			t.Fatal(err)
+		}
+		if unlock, err := lockFile(path + ".lock"); err == nil {
+			unlock()
+			t.Error("the lock followed a link")
+		}
+		if _, err := os.Stat(elsewhere); !os.IsNotExist(err) {
+			t.Errorf("a file made through the link: %v", err)
+		}
 	}
 }
 

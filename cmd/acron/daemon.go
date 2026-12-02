@@ -308,6 +308,11 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 			// such as Claude Code, with OAuth tokens of acron.
 			srv.SetOAuth(st, public.MCPRoleOf)
 			srv.SetMCPClients(public.MCPClients, public.MCPRegistration)
+			if n, err := srv.PruneOAuthPeople(ctx); err != nil {
+				logger.Warn("cannot take back the OAuth tokens of the people not in server.users", "error", err)
+			} else if n > 0 {
+				logger.Info("took back the OAuth tokens of the people not in server.users", "families", n)
+			}
 			go func() {
 				// A client of CIMD needs the daemon to fetch its
 				// document: tell at the start if it cannot.

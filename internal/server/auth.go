@@ -258,6 +258,10 @@ func (s *Server) handleOAuthTokens(root *http.ServeMux) {
 			http.Error(w, "give email, client or family", http.StatusBadRequest)
 			return
 		}
+		// The codes given and not exchanged go too: a family has no code.
+		if family == "" {
+			s.oauth.dropCodes(email, client)
+		}
 		n, err := s.oauth.st.RevokeOAuth(r.Context(), email, client, family)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

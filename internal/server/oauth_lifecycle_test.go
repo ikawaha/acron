@@ -174,6 +174,62 @@ func TestOAuthTokensOnTheSocket(t *testing.T) {
 	}
 }
 
+// The tokens of a person taken out of server.users go at their first use
+// and at the start of the daemon, and do not come back when the person is
+// put back; acron oauth rm takes the codes not exchanged too.
+func TestOAuthTakenBackForGood(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "acron.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	s, c, family := newOAuthClientOf(t, st)
+	roleOf := s.roleOf
+	out := func(email string) string {
+		if email == "alice@example.com" {
+			return ""
+		}
+		return roleOf(email)
+	}
+
+	a := family()
+	s.SetRoles(out)
+	if w := c.mcp(a.Access, listTools); w.Code != http.StatusForbidden {
+		t.Errorf("out of server.users: %d", w.Code)
+	}
+	s.SetRoles(roleOf)
+	if w := c.mcp(a.Access, listTools); w.Code != http.StatusUnauthorized {
+		t.Errorf("put back, the token used while out: %d", w.Code)
+	}
+
+	b := family()
+	s.SetRoles(out) // the daemon starts without her
+	if n, err := s.PruneOAuthPeople(context.Background()); err != nil || n != 1 {
+		t.Errorf("prune: %d %v", n, err)
+	}
+	s.SetRoles(roleOf)
+	if n, _ := s.PruneOAuthPeople(context.Background()); n != 0 {
+		t.Errorf("prune of the people in server.users: %d", n)
+	}
+	if w := c.mcp(b.Access, listTools); w.Code != http.StatusUnauthorized {
+		t.Errorf("put back, a token of the time out: %d", w.Code)
+	}
+
+	// A code given just before acron oauth rm gives no tokens (the prune
+	// took the consent: the page asks again).
+	target, verifier := c.authorizeURL("", "z", nil)
+	alice, next := c.login("alice@example.com", target)
+	code := c.codeOf(c.consent(c.do("GET", next, "", nil, alice), "allow", alice), "z")
+	w := httptest.NewRecorder()
+	s.LocalHandler().ServeHTTP(w, httptest.NewRequest("DELETE", "/local/oauth?email=alice@example.com", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("rm: %d %s", w.Code, w.Body)
+	}
+	if _, status := c.exchange(code, verifier); status != http.StatusBadRequest {
+		t.Errorf("a code given before rm: %d", status)
+	}
+}
+
 // A remembered consent gives a code with no page, and the record tells it;
 // one person holds maxAuthCodesPerPerson codes not exchanged at most, and
 // the others still get theirs.

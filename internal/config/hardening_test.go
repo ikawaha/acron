@@ -34,6 +34,9 @@ func TestLowerEmail(t *testing.T) {
 	if r := s.RoleOf("K@Example.com"); r != "write" {
 		t.Errorf("ASCII: %q", r)
 	}
+	if r := s.RoleOf("@example.com"); r != "" {
+		t.Errorf("no local part matches *@example.com: %q", r)
+	}
 
 	c := &Config{Home: t.TempDir()}
 	if err := os.WriteFile(c.FilePath(), []byte("server:\n  url: https://acron.example.internal\n  alb: {region: ap-northeast-1, signer: \"arn:aws:elasticloadbalancing:x\"}\n  users: {write: [\"K@example.com\"]}\n"), 0o600); err != nil {

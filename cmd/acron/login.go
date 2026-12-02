@@ -101,16 +101,24 @@ func loadCredentials(base string) (credentials, string, error) {
 		return credentials{}, path, err
 	}
 	var c credentials
-	if err := json.Unmarshal(b, &c); err != nil || c.Server != base {
+	if err := json.Unmarshal(b, &c); err != nil || c.Server != base || !underServer(base, c.TokenURL) ||
+		(c.RevokeURL != "" && !underServer(base, c.RevokeURL)) {
 		return credentials{}, path, fmt.Errorf("%s is not good: run `acron login %s` again", path, base)
 	}
 	return c, path, nil
 }
 
+// underServer reports whether the endpoint u is of the server base, as
+// serverMetadata takes them: the tokens go only to the server.
+func underServer(base, u string) bool { return strings.HasPrefix(u, base+"/") }
+
 // save writes the credentials for the user only (0600, in a directory of
-// 0700), replacing the file at once.
+// 0700, made so again if it was there before), replacing the file at once.
 func (c credentials) save(path string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	if err := os.Chmod(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
 	b, err := json.MarshalIndent(c, "", "  ")
@@ -316,8 +324,8 @@ func serverMetadata(ctx context.Context, base string) (authServer, error) {
 		return authServer{}, fmt.Errorf("the metadata of %s: status %d", base, res.StatusCode)
 	}
 	// The endpoints must be of the server asked (RFC 8414 3.3).
-	if m.Issuer != base || !strings.HasPrefix(m.Authorization, base+"/") || !strings.HasPrefix(m.Token, base+"/") ||
-		(m.Revocation != "" && !strings.HasPrefix(m.Revocation, base+"/")) {
+	if m.Issuer != base || !underServer(base, m.Authorization) || !underServer(base, m.Token) ||
+		(m.Revocation != "" && !underServer(base, m.Revocation)) {
 		return authServer{}, fmt.Errorf("the metadata of %s names another server (%s)", base, m.Issuer)
 	}
 	return m, nil
