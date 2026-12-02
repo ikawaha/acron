@@ -232,12 +232,18 @@ func (s *Server) handleAudit(root *http.ServeMux) {
 
 // oauthTarget is what DELETE /local/oauth takes back, for the record:
 // person:<email>, client:<id> and family:<id>, those given, joined by a
-// space.
+// space. A family is recorded by the first 8 characters of its ID, enough to
+// find it in acron oauth ls: the whole ID names the family in a refresh token
+// and takes it back (UseOAuthRefreshToken), and the record is read by the
+// people who only see.
 func oauthTarget(r *http.Request) string {
 	q := r.URL.Query()
 	var out []string
 	for _, k := range []struct{ param, kind string }{{"email", "person"}, {"client", "client"}, {"family", "family"}} {
 		if v := strings.ToLower(strings.TrimSpace(q.Get(k.param))); v != "" {
+			if k.kind == "family" && len(v) > 8 {
+				v = v[:8] + "…"
+			}
 			out = append(out, k.kind+":"+v)
 		}
 	}
