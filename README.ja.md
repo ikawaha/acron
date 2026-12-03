@@ -84,7 +84,7 @@ macOS のアプリは、メニューバーに要対応の数を出し、縦長�
 - **サーバーで動かす** — AWS の ALB の OIDC によるログイン、メールアドレスで決める権限（見るだけ / 操作できる）、ロールつきの API キー、誰が何をしたかの記録
 - **OpenTelemetry** — 実行ごとのトレース、メトリクス、ログ。Grafana のダッシュボードの例も入っています
 - **ECS の定期タスク** — EventBridge の代わりに acron が ECS のタスクを起動して終わりを待つ道具（`contrib/ecs`）
-- **macOS・Linux・Windows** — launchd、systemd のユーザーのユニット、Windows のログオン時のタスクとして動きます
+- **macOS・Linux・Windows** — launchd、systemd のユーザーのユニット、Windows のログオン時のタスクとして動きます。daemon が動くのはこの 3 つだけです（CLI とソケットで話すため）
 
 ## インストール
 

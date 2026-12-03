@@ -280,10 +280,10 @@ func TestSessionLifetime(t *testing.T) {
 	if w := get(h, "GET", "/api/status", []*http.Cookie{c}, nil); w.Code != http.StatusUnauthorized {
 		t.Errorf("after deleting all: %d", w.Code)
 	}
-	// Not on the TCP address: neither with a session, nor with the token,
-	// which is for the socket where there is one.
+	// Not on the TCP address, which has no /local: neither with a session,
+	// nor with the token, which is for the socket.
 	d := login()
-	if w := get(h, "DELETE", "/local/sessions", []*http.Cookie{d}, csrf); w.Code != http.StatusForbidden {
+	if w := get(h, "DELETE", "/local/sessions", []*http.Cookie{d}, csrf); w.Code != http.StatusNotFound {
 		t.Errorf("a session deleted the sessions: %d", w.Code)
 	}
 	if w := get(h, "DELETE", "/local/sessions", nil, map[string]string{"Authorization": "Bearer secret"}); w.Code != http.StatusUnauthorized {

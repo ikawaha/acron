@@ -28,7 +28,6 @@ import (
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	mcpjobssvr "github.com/ikawaha/acron/gen/jsonrpc/mcp_jobs/server"
 	mcpjobs "github.com/ikawaha/acron/gen/mcp_jobs"
-	"github.com/ikawaha/acron/internal/localsock"
 	"github.com/ikawaha/acron/internal/service"
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -268,15 +267,8 @@ func (s *Server) Handler() http.Handler {
 	root.HandleFunc("GET /instance", s.instance)
 	s.handleOAuth(root)
 	root.HandleFunc("POST /logout", s.logout)
-	root.HandleFunc("DELETE /local/sessions", func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") == "" { // guard checked the token
-			http.Error(w, "send the token: a session cannot end the others", http.StatusForbidden)
-			return
-		}
-		s.deleteSessions(w, r)
-	})
 	handlePage(root)
-	g := guardConfig{token: s.token, tcpToken: s.tcpToken(), addr: s.addr,
+	g := guardConfig{token: s.token, addr: s.addr,
 		// The token of the data directory over TCP to /mcp is what a
 		// registration of an older acron sends: tell of it (mcp_over_tcp).
 		tokenRefused: func(r *http.Request) {
@@ -325,13 +317,6 @@ func handlePage(root *http.ServeMux) {
 		w.Write(logoSVG)
 	})
 }
-
-// tcpToken reports whether the TCP address takes the token of the data
-// directory (Authorization: Bearer, /login?token=). It does only where
-// there is no socket for the CLI (not macOS, Linux or Windows), and never
-// in server mode: the token is for this machine, bound to the data
-// directory that only the user of the daemon reads.
-func (s *Server) tcpToken() bool { return !localsock.Supported && s.publicHost == "" }
 
 // LastTCPMCP is when an MCP client last sent a request with the token to
 // the TCP address, as the registration of an older acron (HTTP with the
@@ -465,7 +450,7 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			id, limited = got, isLimited
 		} else if ok {
 			switch {
-			case equal(bearer, g.token) && !g.tcpToken:
+			case equal(bearer, g.token):
 				// The token is for this machine, over the socket: it is
 				// bound to the data directory, which only its user reads.
 				if g.tokenRefused != nil {
@@ -473,8 +458,6 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 				}
 				http.Error(w, "unauthorized: the token of the data directory is taken only over the socket on the machine of the daemon (the CLI, acron mcp serve); register Claude Code again with `acron mcp -add`", http.StatusUnauthorized)
 				return
-			case equal(bearer, g.token):
-				id = Identity{Kind: KindToken, Name: "default", Role: store.RoleWrite}
 			case g.keys != nil:
 				name, role, found, err := g.keys.APIKeyRole(r.Context(), sessionHash(bearer), time.Now())
 				if err != nil {
@@ -568,7 +551,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) (string, bool) 
 	return email, true
 }
 
-// login starts a session of the dashboard from the code (or the token) in
+// login starts a session of the dashboard from the code in
 // the URL that `acron ui` opens, and redirects to the dashboard without it.
 // A code is good for one use within a minute, so that one seen in the
 // arguments of the browser, or sent to another process on the port, is of
@@ -579,8 +562,6 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	ok := false
 	if c := q.Get("code"); c != "" {
 		ok = s.codes.redeem(c, time.Now())
-	} else if t := q.Get("token"); t != "" && s.tcpToken() {
-		ok = equal(t, s.token)
 	}
 	if !ok {
 		http.Error(w, "invalid or expired login; run `acron ui` again", http.StatusUnauthorized)

@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/ikawaha/acron/internal/config"
-	"github.com/ikawaha/acron/internal/localsock"
 )
 
 // cmdToken manages the API keys of the clients of a server, over the socket
@@ -25,9 +24,6 @@ import (
 func cmdToken(cfg *config.Config, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: acron token create [-role read|write] <name> | token ls | token rm <name>")
-	}
-	if !localsock.Supported {
-		return fmt.Errorf("the API keys are managed over the socket of the daemon, which this system does not have")
 	}
 	do, err := socketCaller(cfg)
 	if err != nil {

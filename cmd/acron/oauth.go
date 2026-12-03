@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/ikawaha/acron/internal/config"
-	"github.com/ikawaha/acron/internal/localsock"
 )
 
 const oauthUsage = "usage: acron oauth ls | oauth rm [-email address] [-client id] [family]"
@@ -26,9 +25,6 @@ const oauthUsage = "usage: acron oauth ls | oauth rm [-email address] [-client i
 func cmdOAuth(cfg *config.Config, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("%s", oauthUsage)
-	}
-	if !localsock.Supported {
-		return fmt.Errorf("the authorizations are managed over the socket of the daemon, which this system does not have")
 	}
 	switch args[0] {
 	case "ls":

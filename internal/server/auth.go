@@ -17,7 +17,6 @@ import (
 
 // The kinds of the identities of the requests on the TCP address.
 const (
-	KindToken   = "token"   // the token of the data directory
 	KindKey     = "key"     // an API key
 	KindSession = "session" // a login of the dashboard (acron ui)
 	KindUser    = "user"    // a person the load balancer logged in (server mode)
@@ -62,11 +61,10 @@ type APIKeys interface {
 
 // guardConfig is what guard checks the requests of the TCP address against.
 type guardConfig struct {
-	// token is the token of the data directory, and tcpToken whether the
-	// TCP address takes it (see Server.tcpToken).
-	token    string
-	tcpToken bool
-	addr     string
+	// token is the token of the data directory, which the TCP address
+	// refuses: it is for the socket.
+	token string
+	addr  string
 	// session gives whose the session of the request is: "" for a login of
 	// acron ui, or the e-mail address of a person of the OIDC provider.
 	session func(http.ResponseWriter, *http.Request) (email string, ok bool)

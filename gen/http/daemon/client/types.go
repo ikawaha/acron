@@ -18,7 +18,7 @@ type WhoamiResponseBody struct {
 	// How the request came: socket (the CLI on the machine of the daemon), session
 	// (a login of the dashboard), user (a person the load balancer or the OIDC
 	// provider logged in), key (an API key), oauth (a person through an OAuth
-	// token of acron), token (the token of the data directory)
+	// token of acron)
 	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
 	// The name of the identity: the e-mail address of a person, the name of an API
 	// key, empty for a login of acron ui
