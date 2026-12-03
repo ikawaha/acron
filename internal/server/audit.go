@@ -1,10 +1,7 @@
 package server
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -102,9 +99,11 @@ var socketIdentity = Identity{Kind: KindSocket, Name: "local", Role: store.RoleW
 
 // audited records the requests of next that change or run something, with
 // who sent them (the identity of the context, which it sets to the socket
-// when socket), once they are answered. The methods of the jobs service
-// name their operation themselves (WriteAccess); the other requests are
-// named by auditAction.
+// when socket), once they are answered. The methods name their operation
+// themselves, by their interceptors (WriteAccess of the jobs service,
+// LocalAccess of the local service): no request is named by its path or
+// read for it here. The others that may change something and reached no
+// operation are logged (refusedBefore).
 func (s *Server) audited(next http.Handler, socket bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
@@ -123,15 +122,8 @@ func (s *Server) audited(next http.Handler, socket bool) http.Handler {
 				return s.oauth.challenge("insufficient_scope", scopeWrite)
 			}
 		}
-		// The other requests are named before they are served, which may
-		// read their body.
-		var action, target string
-		var ok bool
-		if !jobsPath(r.URL.Path) {
-			action, target, ok = auditAction(r)
-		}
 		next.ServeHTTP(sw, r)
-		if refusedBefore(r, call, sw.status) || unnamed(r, ok, sw.status) {
+		if refusedBefore(r, call, sw.status) {
 			// Not an operation, so not in the audit (whose room it would
 			// take), but told, for a client that keeps sending broken
 			// requests or one that tries the API.
@@ -141,10 +133,8 @@ func (s *Server) audited(next http.Handler, socket bool) http.Handler {
 		if s.audit == nil {
 			return
 		}
-		if jobsPath(r.URL.Path) {
-			action, target, ok = call.action, call.target, call.action != ""
-		}
-		if !ok {
+		action, target := call.action, call.target
+		if action == "" {
 			return
 		}
 		status := sw.status
@@ -155,28 +145,20 @@ func (s *Server) audited(next http.Handler, socket bool) http.Handler {
 	})
 }
 
-// refusedBefore reports whether r, a request to the methods of the jobs
-// service that may change something, ended before it reached a method that
-// changes or runs something: with status 4xx (a body that is not well
-// formed, headers of MCP that do not match it, a path that no method
-// serves), or as a call of an MCP tool that changes whose arguments were not
-// good. The body is not read for it.
+// refusedBefore reports whether r, a request that may change something,
+// ended before it reached an operation that the audit records: with status
+// 4xx (a body that is not well formed, headers of MCP that do not match it,
+// a path that no method serves), or as a call of an MCP tool that changes
+// whose arguments were not good. The logout and the endpoints of OAuth,
+// which are no operations, are left out. The body is not read for it.
 func refusedBefore(r *http.Request, call *auditCall, status int) bool {
 	if call.tool != "" && call.action == "" {
 		// An MCP tool that changes, whose arguments were not good: an
 		// error of the tool, in a response of 200.
 		return true
 	}
-	return jobsPath(r.URL.Path) && r.Method != http.MethodGet && r.Method != http.MethodHead &&
+	return r.Method != http.MethodGet && r.Method != http.MethodHead && r.URL.Path != "/logout" && !oauthPath(r.URL.Path) &&
 		call.action == "" && status >= 400 && status < 500
-}
-
-// unnamed reports whether r, a request that no method of the Goa services
-// serves and that may change something, is one that auditAction does not
-// name (named is false), refused with a status 4xx: a path of nothing, say.
-func unnamed(r *http.Request, named bool, status int) bool {
-	return !jobsPath(r.URL.Path) && !named && r.Method != http.MethodGet && r.Method != http.MethodHead &&
-		r.URL.Path != "/logout" && !oauthPath(r.URL.Path) && status >= 400 && status < 500
 }
 
 // jobsPath reports whether the methods of the Goa services serve path: the
@@ -200,84 +182,4 @@ func (s *Server) record(ctx context.Context, id Identity, action, target string,
 		slog.ErrorContext(ctx, "record the audit", "error", err)
 	}
 	slog.InfoContext(ctx, "audit", "who", id.Kind+":"+id.Name, "role", id.Role, "action", action, "target", target, "status", status)
-}
-
-// auditAction is what a request that no method of the jobs service serves
-// does, if it changes or runs something, and on what (key:<name>, the
-// sessions, the daemon); false for a request that changes nothing. It
-// reads the body of the making of a key, and leaves it to be read again.
-// The methods of the jobs service name their operation themselves
-// (WriteAccess).
-func auditAction(r *http.Request) (action, target string, ok bool) {
-	if r.Method == http.MethodGet || r.Method == http.MethodHead {
-		return "", "", false
-	}
-	p := strings.Trim(r.URL.Path, "/")
-	seg := strings.Split(p, "/")
-	m := r.Method
-	switch {
-	case p == "logout":
-		return "", "", false
-	case p == "local/keys" && m == http.MethodPost:
-		return "create_key", "key:" + peekName(r), true
-	case len(seg) == 3 && seg[0] == "local" && seg[1] == "keys" && m == http.MethodDelete:
-		return "delete_key", "key:" + seg[2], true
-	case p == "local/oauth" && m == http.MethodDelete:
-		return "revoke_mcp", oauthTarget(r), true
-	case p == "local/sessions" && m == http.MethodDelete:
-		return "end_sessions", "sessions", true
-	case p == "local/shutdown":
-		return "shutdown", "daemon", true
-	case p == "local/login-code":
-		return "", "", false
-	case oauthPath(r.URL.Path):
-		// The endpoints of the authorization server come before anyone is
-		// known; a grant is recorded by the person who gave it (grant_mcp_*).
-		return "", "", false
-	}
-	// A path that no operation names is not recorded, but logged (see
-	// audited): the record, which MCP clients read (list_audit), keeps no
-	// text that a client chose.
-	return "", "", false
-}
-
-// peekBody reads the body of r (at most MaxBodyBytes) and leaves it to be
-// read again.
-func peekBody(r *http.Request) []byte {
-	if r.Body == nil {
-		return nil
-	}
-	b, _ := io.ReadAll(io.LimitReader(r.Body, MaxBodyBytes+1))
-	r.Body = io.NopCloser(bytes.NewReader(b))
-	return b
-}
-
-// peekName is the name of the JSON body of r, as a job, a group or a key
-// that is made has.
-func peekName(r *http.Request) string {
-	var v struct {
-		Name string `json:"name"`
-	}
-	json.Unmarshal(peekBody(r), &v)
-	return v.Name
-}
-
-// oauthTarget is what DELETE /local/oauth takes back, for the record:
-// person:<email>, client:<id> and family:<id>, those given, joined by a
-// space. A family is recorded by the first 8 characters of its ID, enough to
-// find it in acron oauth ls: the whole ID names the family in a refresh token
-// and takes it back (UseOAuthRefreshToken), and the record is read by the
-// people who only see.
-func oauthTarget(r *http.Request) string {
-	q := r.URL.Query()
-	var out []string
-	for _, k := range []struct{ param, kind string }{{"email", "person"}, {"client", "client"}, {"family", "family"}} {
-		if v := strings.ToLower(strings.TrimSpace(q.Get(k.param))); v != "" {
-			if k.kind == "family" && len(v) > 8 {
-				v = v[:8] + "…"
-			}
-			out = append(out, k.kind+":"+v)
-		}
-	}
-	return strings.Join(out, " ")
 }

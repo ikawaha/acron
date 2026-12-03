@@ -25,8 +25,10 @@ import (
 	gendaemon "github.com/ikawaha/acron/gen/daemon"
 	gendaemonsvr "github.com/ikawaha/acron/gen/http/daemon/server"
 	genjobssvr "github.com/ikawaha/acron/gen/http/jobs/server"
+	genlocalsvr "github.com/ikawaha/acron/gen/http/local/server"
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	mcpjobssvr "github.com/ikawaha/acron/gen/jsonrpc/mcp_jobs/server"
+	genlocal "github.com/ikawaha/acron/gen/local"
 	mcpjobs "github.com/ikawaha/acron/gen/mcp_jobs"
 	"github.com/ikawaha/acron/internal/service"
 	"github.com/ikawaha/acron/internal/store"
@@ -137,6 +139,8 @@ type Server struct {
 	roleOf func(email string) string
 	// audit records the operations; see SetAudit.
 	audit Auditor
+	// local serves the local service, on the socket only.
+	local http.Handler
 }
 
 // SetUsers makes the daemon take the people that the load balancer of AWS
@@ -231,6 +235,11 @@ func New(svc genjobs.Service, token, addr string, sessions Sessions) *Server {
 	mcpjobssvr.Mount(mux, mcpjobssvr.New(mcpEndpoints, mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh))
 
 	s := &Server{token: token, addr: addr, codes: newLoginCodes(), sessions: sessions, cookie: sessionCookie(addr)}
+	// What only the user of the daemon may do, on a mux of its own that
+	// only the socket serves (LocalHandler).
+	local := goahttp.NewMuxer()
+	genlocalsvr.Mount(local, genlocalsvr.New(genlocal.NewEndpoints(localService{s}, localAccess{}), local, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh, nil))
+	s.local = local
 	// What the daemon tells of itself: who a request is from.
 	gendaemonsvr.Mount(mux, gendaemonsvr.New(gendaemon.NewEndpoints(daemonService{}, daemonAccess{}), mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh, nil))
 
@@ -278,10 +287,6 @@ func (s *Server) Handler() http.Handler {
 		}, session: s.session, keys: s.keys,
 		publicHost: s.publicHost, publicOrigin: s.publicOrigin, alb: s.alb, roleOf: s.roleOf,
 		refused: func(r *http.Request, id Identity) {
-			if action, target, ok := auditAction(r); ok {
-				s.record(r.Context(), id, action, target, http.StatusForbidden)
-				return
-			}
 			slog.WarnContext(r.Context(), "a request refused before an operation", "who", id.Kind+":"+id.Name, "role", id.Role, "method", r.Method, "path", r.URL.Path, "status", http.StatusForbidden)
 		}}
 	if s.oauth != nil {
@@ -336,28 +341,9 @@ func (s *Server) LocalHandler() http.Handler {
 	root := http.NewServeMux()
 	root.Handle("/", s.api)
 	handlePage(root)
-	root.HandleFunc("POST /local/login-code", func(w http.ResponseWriter, r *http.Request) {
-		code, err := s.codes.issue(time.Now())
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		// The URL of the dashboard too, for acron ui: the client knows the
-		// data directory (the socket), not always the address.
-		json.NewEncoder(w).Encode(map[string]any{"code": code, "expires_in": int(loginCodeTTL / time.Second), "url": "http://" + s.addr})
-	})
-	root.HandleFunc("DELETE /local/sessions", s.deleteSessions)
-	s.handleKeys(root)
-	s.handleOAuthTokens(root)
-	root.HandleFunc("POST /local/shutdown", func(w http.ResponseWriter, r *http.Request) {
-		if s.shutdown == nil {
-			http.Error(w, "not available", http.StatusNotFound)
-			return
-		}
-		w.WriteHeader(http.StatusAccepted)
-		s.shutdown()
-	})
+	// What only the user of the daemon may do: the local service, on the
+	// socket only.
+	root.Handle("/local/", s.local)
 	root.HandleFunc("GET /healthz", s.healthz)
 	root.HandleFunc("GET /instance", s.instance)
 	return limitBody(s.audited(root, true))
@@ -581,19 +567,6 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	s.setSessionCookie(w, value, sessionTTL)
 	http.SetCookie(w, &http.Cookie{Name: oldCookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
 	http.Redirect(w, r, "/", http.StatusSeeOther)
-}
-
-// deleteSessions ends all the sessions of the dashboard (`acron ui -logout`):
-// on the socket, or on the TCP address with the token (as on Windows), not
-// with a session.
-func (s *Server) deleteSessions(w http.ResponseWriter, r *http.Request) {
-	n, err := s.sessions.DeleteSessions(r.Context(), time.Now())
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"deleted": n})
 }
 
 // logout ends the session of the request.

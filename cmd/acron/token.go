@@ -1,17 +1,13 @@
 package main
 
 import (
-	"bytes"
-	"encoding/json"
+	"context"
 	"flag"
 	"fmt"
-	"io"
-	"net/http"
-	"net/url"
-	"strings"
 	"text/tabwriter"
 	"time"
 
+	genlocal "github.com/ikawaha/acron/gen/local"
 	"github.com/ikawaha/acron/internal/config"
 )
 
@@ -25,10 +21,11 @@ func cmdToken(cfg *config.Config, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: acron token create [-role read|write] <name> | token ls | token rm <name>")
 	}
-	do, err := socketCaller(cfg)
+	c, err := newLocalClient(cfg, 30*time.Second)
 	if err != nil {
 		return err
 	}
+	ctx := context.Background()
 	switch args[0] {
 	case "create":
 		fs := flag.NewFlagSet("token create", flag.ContinueOnError)
@@ -39,58 +36,33 @@ func cmdToken(cfg *config.Config, args []string) error {
 		if fs.NArg() != 1 {
 			return fmt.Errorf("usage: acron token create [-role read|write] <name>")
 		}
-		b, code, err := do(http.MethodPost, "/local/keys", map[string]string{"name": fs.Arg(0), "role": *role})
+		res, err := c.CreateKey(ctx, &genlocal.CreateKeyPayload{Name: fs.Arg(0), Role: *role})
 		if err != nil {
-			return err
-		}
-		if code != http.StatusCreated {
-			return fmt.Errorf("create the key: %s", strings.TrimSpace(string(b)))
-		}
-		var res struct{ Name, Role, Key string }
-		if err := json.Unmarshal(b, &res); err != nil {
-			return err
+			return fmt.Errorf("create the key: %w", explain(err))
 		}
 		fmt.Fprintf(stdout, "created the API key %s (%s); it is shown only now:\n%s\n\nsend it as Authorization: Bearer <key>\n", res.Name, res.Role, res.Key)
 		return nil
 	case "ls":
-		b, code, err := do(http.MethodGet, "/local/keys", nil)
+		res, err := c.ListKeys(ctx)
 		if err != nil {
-			return err
-		}
-		if code != http.StatusOK {
-			return fmt.Errorf("list the keys: %s", strings.TrimSpace(string(b)))
-		}
-		var res struct {
-			Keys []struct {
-				Name       string     `json:"name"`
-				Role       string     `json:"role"`
-				CreatedAt  time.Time  `json:"created_at"`
-				LastUsedAt *time.Time `json:"last_used_at"`
-			} `json:"keys"`
-		}
-		if err := json.Unmarshal(b, &res); err != nil {
-			return err
+			return fmt.Errorf("list the keys: %w", explain(err))
 		}
 		tw := tabwriter.NewWriter(stdout, 0, 2, 2, ' ', 0)
 		fmt.Fprintln(tw, "NAME\tROLE\tCREATED\tLAST USED")
 		for _, k := range res.Keys {
 			last := "-"
 			if k.LastUsedAt != nil {
-				last = k.LastUsedAt.Local().Format("2006-01-02 15:04")
+				last = localMinute(*k.LastUsedAt)
 			}
-			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", k.Name, k.Role, k.CreatedAt.Local().Format("2006-01-02 15:04"), last)
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", k.Name, k.Role, localMinute(k.CreatedAt), last)
 		}
 		return tw.Flush()
 	case "rm":
 		if len(args) != 2 {
 			return fmt.Errorf("usage: acron token rm <name>")
 		}
-		b, code, err := do(http.MethodDelete, "/local/keys/"+url.PathEscape(args[1]), nil)
-		if err != nil {
-			return err
-		}
-		if code != http.StatusNoContent {
-			return fmt.Errorf("remove the key: %s", strings.TrimSpace(string(b)))
+		if err := c.DeleteKey(ctx, &genlocal.DeleteKeyPayload{Name: args[1]}); err != nil {
+			return fmt.Errorf("remove the key: %w", explain(err))
 		}
 		fmt.Fprintf(stdout, "removed the API key %s\n", args[1])
 		return nil
@@ -98,29 +70,12 @@ func cmdToken(cfg *config.Config, args []string) error {
 	return fmt.Errorf("usage: acron token create [-role read|write] <name> | token ls | token rm <name>")
 }
 
-// socketCaller sends requests to the daemon over its socket: do returns the
-// body and the status of the response.
-func socketCaller(cfg *config.Config) (do func(method, path string, body any) ([]byte, int, error), err error) {
-	doer, host, err := daemonHTTP(cfg, 30*time.Second)
+// localMinute is the time t (RFC 3339) in the local zone, to the minute; t
+// as it is when it is not a time.
+func localMinute(t string) string {
+	v, err := time.Parse(time.RFC3339Nano, t)
 	if err != nil {
-		return nil, err
+		return t
 	}
-	return func(method, path string, body any) ([]byte, int, error) {
-		var r io.Reader
-		if body != nil {
-			b, _ := json.Marshal(body)
-			r = bytes.NewReader(b)
-		}
-		req, err := http.NewRequest(method, "http://"+host+path, r)
-		if err != nil {
-			return nil, 0, err
-		}
-		res, err := doer.Do(req)
-		if err != nil {
-			return nil, 0, explain(err)
-		}
-		defer res.Body.Close()
-		b, err := io.ReadAll(res.Body)
-		return b, res.StatusCode, err
-	}, nil
+	return v.Local().Format("2006-01-02 15:04")
 }

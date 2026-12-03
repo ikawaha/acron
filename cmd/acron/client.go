@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -23,7 +22,9 @@ import (
 	"golang.org/x/text/width"
 
 	genjobsclient "github.com/ikawaha/acron/gen/http/jobs/client"
+	genlocalclient "github.com/ikawaha/acron/gen/http/local/client"
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	genlocal "github.com/ikawaha/acron/gen/local"
 	"github.com/ikawaha/acron/internal/config"
 	"github.com/ikawaha/acron/internal/localsock"
 )
@@ -1041,66 +1042,49 @@ func cmdUI(cfg *config.Config, args []string) error {
 	return nil
 }
 
-// loginURL is the URL that logs the browser in to the dashboard. Where there
-// is the socket, it carries a code that the daemon gives over it, good for
-// one use within a minute, instead of the token.
 // logoutAll ends the sessions of the dashboard in every browser.
 func logoutAll(cfg *config.Config) error {
-	doer, host, err := daemonHTTP(cfg, 30*time.Second)
+	c, err := newLocalClient(cfg, 30*time.Second)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodDelete, "http://"+host+"/local/sessions", nil)
+	res, err := c.EndSessions(context.Background())
 	if err != nil {
-		return err
+		return fmt.Errorf("end the logins: %w", explain(err))
 	}
-	res, err := doer.Do(req)
-	if err != nil {
-		return explain(err)
-	}
-	defer res.Body.Close()
-	var body struct {
-		Deleted int `json:"deleted"`
-	}
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("end the logins: %s", res.Status)
-	}
-	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-		return fmt.Errorf("end the logins: %v", err)
-	}
-	fmt.Fprintf(stdout, "ended %d logins of the dashboard; run `acron ui` to log in again\n", body.Deleted)
+	fmt.Fprintf(stdout, "ended %d logins of the dashboard; run `acron ui` to log in again\n", res.Deleted)
 	return nil
 }
 
+// loginURL is the URL that logs the browser in to the dashboard: it carries
+// a code that the daemon gives over the socket, good for one use within a
+// minute.
 func loginURL(cfg *config.Config) (string, error) {
-	doer, host, err := daemonHTTP(cfg, 30*time.Second)
+	c, err := newLocalClient(cfg, 30*time.Second)
 	if err != nil {
 		return "", err
 	}
-	req, err := http.NewRequest(http.MethodPost, "http://"+host+"/local/login-code", nil)
+	res, err := c.LoginCode(context.Background())
 	if err != nil {
-		return "", err
-	}
-	res, err := doer.Do(req)
-	if err != nil {
-		return "", explain(err)
-	}
-	defer res.Body.Close()
-	var body struct {
-		Code string `json:"code"`
-		URL  string `json:"url"` // the dashboard of the daemon, from a daemon that tells it
-	}
-	if res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("get a login code: %s", res.Status)
-	}
-	if err := json.NewDecoder(res.Body).Decode(&body); err != nil || body.Code == "" {
-		return "", fmt.Errorf("get a login code: %v", err)
+		return "", fmt.Errorf("get a login code: %w", explain(err))
 	}
 	base := cfg.BaseURL()
-	if strings.HasPrefix(body.URL, "http://") {
-		base = body.URL
+	if strings.HasPrefix(res.URL, "http://") {
+		base = res.URL
 	}
-	return base + "/login?code=" + url.QueryEscape(body.Code), nil
+	return base + "/login?code=" + url.QueryEscape(res.Code), nil
+}
+
+// newLocalClient returns a client of the local service of the daemon (API
+// keys, authorizations of OAuth, logins of the dashboard, stopping), which
+// only the socket serves. timeout 0 is no limit.
+func newLocalClient(cfg *config.Config, timeout time.Duration) (*genlocal.Client, error) {
+	doer, host, err := daemonHTTP(cfg, timeout)
+	if err != nil {
+		return nil, err
+	}
+	c := genlocalclient.NewClient("http", host, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
+	return genlocal.NewClient(c.LoginCode(), c.EndSessions(), c.ListKeys(), c.CreateKey(), c.DeleteKey(), c.ListOauth(), c.RevokeOauth(), c.Shutdown()), nil
 }
 
 func oneName(args []string) (string, error) {

@@ -15,6 +15,7 @@ import (
 
 	daemonc "github.com/ikawaha/acron/gen/http/daemon/client"
 	jobsc "github.com/ikawaha/acron/gen/http/jobs/client"
+	localc "github.com/ikawaha/acron/gen/http/local/client"
 	goahttp "goa.design/goa/v3/http"
 	goa "goa.design/goa/v3/pkg"
 )
@@ -26,6 +27,7 @@ func UsageCommands() []string {
 	return []string{
 		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|audit|preview-schedule|status)",
 		"daemon whoami",
+		"local (login-code|end-sessions|list-keys|create-key|delete-key|list-oauth|revoke-oauth|shutdown)",
 	}
 }
 
@@ -33,6 +35,7 @@ func UsageCommands() []string {
 func UsageExamples() string {
 	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"queued\",\n      \"paused\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091" + "\n" +
 		os.Args[0] + " " + "daemon whoami" + "\n" +
+		os.Args[0] + " " + "local login-code" + "\n" +
 		""
 }
 
@@ -177,6 +180,29 @@ func ParseEndpoint(
 		daemonFlags = flag.NewFlagSet("daemon", flag.ContinueOnError)
 
 		daemonWhoamiFlags = flag.NewFlagSet("whoami", flag.ExitOnError)
+
+		localFlags = flag.NewFlagSet("local", flag.ContinueOnError)
+
+		localLoginCodeFlags = flag.NewFlagSet("login-code", flag.ExitOnError)
+
+		localEndSessionsFlags = flag.NewFlagSet("end-sessions", flag.ExitOnError)
+
+		localListKeysFlags = flag.NewFlagSet("list-keys", flag.ExitOnError)
+
+		localCreateKeyFlags    = flag.NewFlagSet("create-key", flag.ExitOnError)
+		localCreateKeyBodyFlag = new(cliStringFlag)
+
+		localDeleteKeyFlags    = flag.NewFlagSet("delete-key", flag.ExitOnError)
+		localDeleteKeyNameFlag = new(cliStringFlag)
+
+		localListOauthFlags = flag.NewFlagSet("list-oauth", flag.ExitOnError)
+
+		localRevokeOauthFlags      = flag.NewFlagSet("revoke-oauth", flag.ExitOnError)
+		localRevokeOauthEmailFlag  = new(cliStringFlag)
+		localRevokeOauthClientFlag = new(cliStringFlag)
+		localRevokeOauthFamilyFlag = new(cliStringFlag)
+
+		localShutdownFlags = flag.NewFlagSet("shutdown", flag.ExitOnError)
 	)
 	jobsListFlags.Var(jobsListOrderFlag, "order", "")
 	jobsListFlags.Var(jobsListStateFlag, "state", "")
@@ -219,6 +245,11 @@ func ParseEndpoint(
 	jobsAuditFlags.Var(jobsAuditBeforeFlag, "before", "")
 	jobsAuditFlags.Var(jobsAuditLimitFlag, "limit", "")
 	jobsPreviewScheduleFlags.Var(jobsPreviewScheduleBodyFlag, "body", "")
+	localCreateKeyFlags.Var(localCreateKeyBodyFlag, "body", "")
+	localDeleteKeyFlags.Var(localDeleteKeyNameFlag, "name", "Name of the key")
+	localRevokeOauthFlags.Var(localRevokeOauthEmailFlag, "email", "")
+	localRevokeOauthFlags.Var(localRevokeOauthClientFlag, "client", "")
+	localRevokeOauthFlags.Var(localRevokeOauthFamilyFlag, "family", "")
 
 	jobsFlags.Usage = jobsUsage
 	jobsListFlags.Usage = jobsListUsage
@@ -253,6 +284,16 @@ func ParseEndpoint(
 	daemonFlags.Usage = daemonUsage
 	daemonWhoamiFlags.Usage = daemonWhoamiUsage
 
+	localFlags.Usage = localUsage
+	localLoginCodeFlags.Usage = localLoginCodeUsage
+	localEndSessionsFlags.Usage = localEndSessionsUsage
+	localListKeysFlags.Usage = localListKeysUsage
+	localCreateKeyFlags.Usage = localCreateKeyUsage
+	localDeleteKeyFlags.Usage = localDeleteKeyUsage
+	localListOauthFlags.Usage = localListOauthUsage
+	localRevokeOauthFlags.Usage = localRevokeOauthUsage
+	localShutdownFlags.Usage = localShutdownUsage
+
 	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
 		return nil, nil, err
 	}
@@ -272,6 +313,8 @@ func ParseEndpoint(
 			svcf = jobsFlags
 		case "daemon":
 			svcf = daemonFlags
+		case "local":
+			svcf = localFlags
 		default:
 			return nil, nil, fmt.Errorf("unknown service %q", svcn)
 		}
@@ -379,6 +422,34 @@ func ParseEndpoint(
 			switch epn {
 			case "whoami":
 				epf = daemonWhoamiFlags
+
+			}
+
+		case "local":
+			switch epn {
+			case "login-code":
+				epf = localLoginCodeFlags
+
+			case "end-sessions":
+				epf = localEndSessionsFlags
+
+			case "list-keys":
+				epf = localListKeysFlags
+
+			case "create-key":
+				epf = localCreateKeyFlags
+
+			case "delete-key":
+				epf = localDeleteKeyFlags
+
+			case "list-oauth":
+				epf = localListOauthFlags
+
+			case "revoke-oauth":
+				epf = localRevokeOauthFlags
+
+			case "shutdown":
+				epf = localShutdownFlags
 
 			}
 
@@ -493,6 +564,29 @@ func ParseEndpoint(
 			switch epn {
 			case "whoami":
 				endpoint = c.Whoami()
+			}
+		case "local":
+			c := localc.NewClient(scheme, host, doer, enc, dec, restore)
+			switch epn {
+			case "login-code":
+				endpoint = c.LoginCode()
+			case "end-sessions":
+				endpoint = c.EndSessions()
+			case "list-keys":
+				endpoint = c.ListKeys()
+			case "create-key":
+				endpoint = c.CreateKey()
+				data, err = localc.BuildCreateKeyPayload(localCreateKeyBodyFlag.value)
+			case "delete-key":
+				endpoint = c.DeleteKey()
+				data, err = localc.BuildDeleteKeyPayload(localDeleteKeyNameFlag.value)
+			case "list-oauth":
+				endpoint = c.ListOauth()
+			case "revoke-oauth":
+				endpoint = c.RevokeOauth()
+				data, err = localc.BuildRevokeOauthPayload(localRevokeOauthEmailFlag.value, localRevokeOauthClientFlag.value, localRevokeOauthFamilyFlag.value)
+			case "shutdown":
+				endpoint = c.Shutdown()
 			}
 		}
 	}
@@ -1114,4 +1208,159 @@ func daemonWhoamiUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "daemon whoami")
+}
+
+// localUsage displays the usage of the local command and its subcommands.
+func localUsage() {
+	fmt.Fprintln(os.Stderr, `What only the user of the daemon may do, over the socket of the data directory: logins of the dashboard, API keys, authorizations of OAuth, and stopping the daemon.`)
+	fmt.Fprintf(os.Stderr, "Usage:\n    %s [globalflags] local COMMAND [flags]\n\n", os.Args[0])
+	fmt.Fprintln(os.Stderr, "COMMAND:")
+	fmt.Fprintln(os.Stderr, `    login-code: Give a code that logs a browser in to the dashboard once, within a minute (acron ui).`)
+	fmt.Fprintln(os.Stderr, `    end-sessions: End the logins of the dashboard in every browser (acron ui -logout).`)
+	fmt.Fprintln(os.Stderr, `    list-keys: List the API keys, without their values.`)
+	fmt.Fprintln(os.Stderr, `    create-key: Make an API key and give its value, once.`)
+	fmt.Fprintln(os.Stderr, `    delete-key: Remove an API key: it is refused from the next request.`)
+	fmt.Fprintln(os.Stderr, `    list-oauth: List the authorizations of the clients of OAuth (families of tokens) not expired.`)
+	fmt.Fprintln(os.Stderr, `    revoke-oauth: Take back the authorizations matching all of the person, the client and the family given (one at least); by a person or a client, their consents and the codes not exchanged too.`)
+	fmt.Fprintln(os.Stderr, `    shutdown: Stop the daemon, as a signal does (acron stop on Windows, whose service manager kills the process).`)
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Additional help:")
+	fmt.Fprintf(os.Stderr, "    %s local COMMAND --help\n", os.Args[0])
+}
+func localLoginCodeUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] local login-code", os.Args[0])
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Give a code that logs a browser in to the dashboard once, within a minute (acron ui).`)
+
+	// Flags list
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local login-code")
+}
+
+func localEndSessionsUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] local end-sessions", os.Args[0])
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `End the logins of the dashboard in every browser (acron ui -logout).`)
+
+	// Flags list
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local end-sessions")
+}
+
+func localListKeysUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] local list-keys", os.Args[0])
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `List the API keys, without their values.`)
+
+	// Flags list
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local list-keys")
+}
+
+func localCreateKeyUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] local create-key", os.Args[0])
+	fmt.Fprint(os.Stderr, " -body JSON")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Make an API key and give its value, once.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -body JSON: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local create-key --body '{\n      \"name\": \"monitor\",\n      \"role\": \"write\"\n   }'")
+}
+
+func localDeleteKeyUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] local delete-key", os.Args[0])
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Remove an API key: it is refused from the next request.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -name STRING: Name of the key`)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local delete-key --name \"Odit neque labore quos odit placeat.\"")
+}
+
+func localListOauthUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] local list-oauth", os.Args[0])
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `List the authorizations of the clients of OAuth (families of tokens) not expired.`)
+
+	// Flags list
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local list-oauth")
+}
+
+func localRevokeOauthUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] local revoke-oauth", os.Args[0])
+	fmt.Fprint(os.Stderr, " -email STRING")
+	fmt.Fprint(os.Stderr, " -client STRING")
+	fmt.Fprint(os.Stderr, " -family STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Take back the authorizations matching all of the person, the client and the family given (one at least); by a person or a client, their consents and the codes not exchanged too.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -email STRING: `)
+	fmt.Fprintln(os.Stderr, `    -client STRING: `)
+	fmt.Fprintln(os.Stderr, `    -family STRING: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local revoke-oauth --email \"Quidem labore corporis corporis ipsum repudiandae.\" --client \"Debitis quia.\" --family \"Quia facilis nihil iste tempora quam.\"")
+}
+
+func localShutdownUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] local shutdown", os.Args[0])
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Stop the daemon, as a signal does (acron stop on Windows, whose service manager kills the process).`)
+
+	// Flags list
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local shutdown")
 }
