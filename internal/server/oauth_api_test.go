@@ -26,9 +26,6 @@ func TestOAuthForTheRESTAPI(t *testing.T) {
 	s, _ := newOIDCServer(t, f)
 	s.SetOAuth(st, func(string) string { return "read" }) // server.mcp: read for all
 	s.SetAudit(st)
-	s.api.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
-	s.api.HandleFunc("/api/oauth-test", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
-	s.api.HandleFunc("POST /api/oauth-test/run", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
 	c := &mcpClient{t: t, h: s.Handler(), f: f, redirect: "http://localhost:61234/callback", clientID: cliClientID}
 	api := map[string][]string{"resource": {"https://acron.example.internal/api"}}
 	call := func(method, path, token string) int {
@@ -52,10 +49,10 @@ func TestOAuthForTheRESTAPI(t *testing.T) {
 		t.Fatalf("exchange: %d %+v", status, tok)
 	}
 	// Taken on the REST API, with write although server.mcp is read; not on /mcp.
-	if code := call("GET", "/api/oauth-test", tok.Access); code != http.StatusTeapot {
+	if code := call("GET", "/api/jobs", tok.Access); !codeIs(code, answered) {
 		t.Errorf("GET /api/oauth-test: %d", code)
 	}
-	if code := c.do("POST", "/api/oauth-test/run", "", map[string]string{"Authorization": "Bearer " + tok.Access}).Code; code != http.StatusTeapot {
+	if code := c.do("POST", "/api/jobs/x/run", "", map[string]string{"Authorization": "Bearer " + tok.Access}).Code; !codeIs(code, answered) {
 		t.Errorf("a change on the REST API: %d", code)
 	}
 	if code := c.mcp(tok.Access, listTools).Code; code != http.StatusUnauthorized {
@@ -71,7 +68,7 @@ func TestOAuthForTheRESTAPI(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("refresh: %d", status)
 	}
-	if code := call("GET", "/api/oauth-test", next2.Access); code != http.StatusTeapot {
+	if code := call("GET", "/api/jobs", next2.Access); !codeIs(code, answered) {
 		t.Errorf("the refreshed token on the REST API: %d", code)
 	}
 	if code := c.mcp(next2.Access, listTools).Code; code != http.StatusUnauthorized {
@@ -80,10 +77,10 @@ func TestOAuthForTheRESTAPI(t *testing.T) {
 	// A token of acron:read reads only.
 	target, verifier = c.authorizeURL(scopeRead, "r", api)
 	ro, _ := c.exchange(c.codeOf(c.consent(c.do("GET", target, "", nil, alice), "allow", alice), "r"), verifier)
-	if code := call("GET", "/api/oauth-test", ro.Access); code != http.StatusTeapot {
+	if code := call("GET", "/api/jobs", ro.Access); !codeIs(code, answered) {
 		t.Errorf("read: GET: %d", code)
 	}
-	if code := c.do("POST", "/api/oauth-test/run", "", map[string]string{"Authorization": "Bearer " + ro.Access}).Code; code != http.StatusForbidden {
+	if code := c.do("POST", "/api/jobs/x/run", "", map[string]string{"Authorization": "Bearer " + ro.Access}).Code; code != http.StatusForbidden {
 		t.Errorf("read: a change: %d", code)
 	}
 
@@ -101,10 +98,10 @@ func TestOAuthForTheRESTAPI(t *testing.T) {
 	}
 	target, verifier = m.authorizeURL("", "y", nil)
 	mt, _ := m.exchange(m.codeOf(m.consent(m.do("GET", target, "", nil, alice), "allow", alice), "y"), verifier)
-	if code := call("GET", "/api/oauth-test", mt.Access); code != http.StatusUnauthorized {
+	if code := call("GET", "/api/jobs", mt.Access); code != http.StatusUnauthorized {
 		t.Errorf("a token of the MCP on the REST API: %d", code)
 	}
-	if code := c.mcp(mt.Access, listTools).Code; code != http.StatusTeapot {
+	if code := c.mcp(mt.Access, listTools).Code; !codeIs(code, answered) {
 		t.Errorf("a token of the MCP on /mcp: %d", code)
 	}
 

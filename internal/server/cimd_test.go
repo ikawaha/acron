@@ -189,7 +189,6 @@ func TestOAuthByCIMD(t *testing.T) {
 	s.SetOAuth(st, func(string) string { return "write" })
 	s.SetMCPClients([]string{id}, false)
 	s.oauth.cimd = testResolver(docs, id)
-	s.api.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
 	c := &mcpClient{t: t, h: s.Handler(), f: f, redirect: "http://localhost:60123/callback", clientID: id}
 
 	var meta map[string]any
@@ -212,7 +211,7 @@ func TestOAuthByCIMD(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("exchange: %d", status)
 	}
-	if w := c.mcp(tok.Access, listTools); w.Code != http.StatusTeapot {
+	if w := c.mcp(tok.Access, listTools); !codeIs(w.Code, answered) {
 		t.Errorf("the token: %d", w.Code)
 	}
 	if _, status := c.refresh(tok.Refresh); status != http.StatusOK {

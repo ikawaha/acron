@@ -599,6 +599,21 @@ var nameDSL = func() {
 	RequiredAttribute("name", String, "Job name", jobNameDSL)
 }
 
+// ReadAccess and WriteAccess let in a request by the role of its identity
+// (the guard of internal/server tells who it is): every method has one of
+// them, ReadAccess for the methods that change nothing and run nothing, and
+// WriteAccess for the others, which a role that only reads may not call.
+// The REST API and the MCP tools go through the same endpoints, so one
+// check holds for both, made on the request as Goa decoded it. WriteAccess
+// also names the operation for the record of operations (the audit).
+var ReadAccess = Interceptor("ReadAccess", func() {
+	Description("Lets in a request whose identity may read")
+})
+
+var WriteAccess = Interceptor("WriteAccess", func() {
+	Description("Lets in a request whose identity may change and run things, and names the operation for the audit")
+})
+
 var _ = Service("jobs", func() {
 	Description("Scheduled jobs: define them, follow their runs and read their output.")
 
@@ -615,11 +630,19 @@ var _ = Service("jobs", func() {
 	})
 	JSONRPC(func() { POST("/mcp") })
 
+	// The access of every method (ReadAccess, WriteAccess) refuses an
+	// identity that may not call it.
+	Error("forbidden", ErrorResult, "The identity of the request may not call the method: its role only reads")
+	HTTP(func() {
+		Response("forbidden", StatusForbidden)
+	})
+
 	// Each method declares the errors it returns, with their HTTP statuses, so
 	// that the API description and the MCP tools list only those. An error a
 	// method returns without declaring it becomes a 500.
 
 	Method("list", func() {
+		ServerInterceptor(ReadAccess)
 		Description("List jobs with their state, next run and latest run, sorted and in pages.")
 		Payload(func() {
 			Attribute("sort", String, "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)", func() {
@@ -659,6 +682,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("get", func() {
+		ServerInterceptor(ReadAccess)
 		Description("Get a job with its latest runs.")
 		Payload(func() {
 			nameDSL()
@@ -682,6 +706,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("create", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Create a job.")
 		Payload(JobSpec)
 		Result(Job)
@@ -700,6 +725,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("update", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Change some fields of a job; the fields left out stay as they are.")
 		Payload(func() {
 			Reference(JobDefinition)
@@ -762,6 +788,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("delete", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Delete a job with its runs and logs. A running run is stopped.")
 		Payload(nameDSL)
 		Error("not_found", ErrorResult, "No job has the name")
@@ -777,6 +804,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("pause", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Stop running a job on schedule. A running run goes on, unless stop_running is given and the job is interruptible.")
 		Payload(func() {
 			nameDSL()
@@ -797,6 +825,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("resume", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Run a paused job on schedule again, from the next scheduled time on; the runs missed while paused are not made up.")
 		Payload(nameDSL)
 		Result(Job)
@@ -815,6 +844,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("pause_jobs", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Pause the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A running run goes on, unless stop_running is given and its job is interruptible.")
 		Payload(func() {
 			Extend(JobSelector)
@@ -834,6 +864,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("resume_jobs", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Resume the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A job with a once schedule whose time has passed is left paused.")
 		Payload(JobSelector)
 		Result(BulkResult)
@@ -850,6 +881,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("run", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Run a job now, whether or not it is paused. The run waits for slots of the groups of the job, as a scheduled one; force starts it at once. It returns when the run is queued or started, not when it ends.")
 		Payload(func() {
 			nameDSL()
@@ -872,6 +904,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("rerun", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Run a past run of a job again, with the input it had (its prompt or command, workdir, tools, model and timeout), whatever the job says now. The groups, retry and notifications of the job are those of now. The run waits for slots of the groups, as run does; force starts it at once.")
 		Payload(func() {
 			nameDSL()
@@ -897,6 +930,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("dry_run", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Tell what a run of a job would do now, without running it: whether it would wait and why, what its check finds (the check command does run, once), and what the job would get. It records no run, takes no slots and marks no items done.")
 		Payload(nameDSL)
 		Result(DryRunResult)
@@ -912,6 +946,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("list_items", func() {
+		ServerInterceptor(ReadAccess)
 		Description("List the items that runs of a job with a check took: done, failed and dead.")
 		Payload(func() {
 			nameDSL()
@@ -933,6 +968,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("reset_items", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Forget items of a job, so that its check finds them new: those of the keys, or else those of the status, or else all.")
 		Payload(func() {
 			nameDSL()
@@ -955,6 +991,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("cancel", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Stop the running run of a job, or take its run out of the queue.")
 		Payload(nameDSL)
 		Error("not_found", ErrorResult, "No job has the name")
@@ -972,6 +1009,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("log", func() {
+		ServerInterceptor(ReadAccess)
 		Description("Get the output of a run of a job.")
 		Payload(func() {
 			nameDSL()
@@ -997,6 +1035,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("list_runs", func() {
+		ServerInterceptor(ReadAccess)
 		Description("List the runs of a job that are kept, newest first, in pages.")
 		Payload(func() {
 			nameDSL()
@@ -1026,6 +1065,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("list_queue", func() {
+		ServerInterceptor(ReadAccess)
 		Description("List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.")
 		Payload(func() {
 			Attribute("tag", ArrayOf(String), "List only the runs of the jobs that have all these tags")
@@ -1044,6 +1084,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("list_timeline", func() {
+		ServerInterceptor(ReadAccess)
 		Description("List the runs of all jobs over the last hours, and their runs planned for a quarter of that after now, for the timeline of the dashboard.")
 		Payload(func() {
 			Attribute("hours", Int, "The span before now, in hours: 1, 3, 6, 24 or 168 (7 days)", func() {
@@ -1059,6 +1100,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("list_groups", func() {
+		ServerInterceptor(ReadAccess)
 		Description("List the groups of jobs with the slots in use and the jobs that wait.")
 		Result(GroupList)
 		HTTP(func() { GET("/api/groups") })
@@ -1069,6 +1111,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("get_group", func() {
+		ServerInterceptor(ReadAccess)
 		Description("Get a group of jobs.")
 		Payload(func() {
 			RequiredAttribute("name", String, "Group name", groupNameDSL)
@@ -1086,6 +1129,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("create_group", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Create a group of jobs.")
 		Payload(func() {
 			RequiredAttribute("name", String, "Group name", groupNameDSL)
@@ -1120,6 +1164,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("update_group", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Change a group of jobs; the fields left out stay as they are.")
 		Payload(func() {
 			RequiredAttribute("name", String, "Group name", groupNameDSL)
@@ -1151,6 +1196,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("delete_group", func() {
+		ServerInterceptor(WriteAccess)
 		Description("Delete a group of jobs that no job is in.")
 		Payload(func() {
 			RequiredAttribute("name", String, "Group name", groupNameDSL)
@@ -1170,6 +1216,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("list_events", func() {
+		ServerInterceptor(ReadAccess)
 		Description("List the events of jobs: failures beginning, going on and over, and files that cannot be used, oldest first. acron does not keep what a client has seen: give after (the last_id seen before) or since to get the new ones.")
 		Payload(func() {
 			Attribute("after", Int64, "Only the events after this ID, such as the last_id of a previous call", func() { Minimum(0) })
@@ -1196,6 +1243,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("preview_schedule", func() {
+		ServerInterceptor(ReadAccess)
 		Description("Check a schedule without saving it, and tell it in words with its next run times. The dashboard uses it while a schedule is edited.")
 		Payload(Schedule)
 		Result(SchedulePreview)
@@ -1207,6 +1255,7 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("status", func() {
+		ServerInterceptor(ReadAccess)
 		Description("Tell the version of the daemon and count the jobs by state.")
 		Result(Status)
 		HTTP(func() {

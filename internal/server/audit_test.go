@@ -9,30 +9,14 @@ import (
 	"testing"
 )
 
+// The requests that no method of the jobs service serves are named by the
+// path (auditAction); the methods name their own (TestAuditOfMethods).
 func TestAuditAction(t *testing.T) {
 	for _, tt := range []struct {
 		method, path, body string
 		action, target     string
 		ok                 bool
 	}{
-		{"GET", "/api/jobs", "", "", "", false},
-		{"POST", "/api/schedule/preview", "{}", "", "", false},
-		{"POST", "/api/jobs", `{"name":"a"}`, "create_job", "job:a", true},
-		{"PATCH", "/api/jobs/a", "{}", "update_job", "job:a", true},
-		{"DELETE", "/api/jobs/a", "", "delete_job", "job:a", true},
-		{"POST", "/api/jobs/a/run", "", "run_job", "job:a", true},
-		{"POST", "/api/jobs/a/dry-run", "", "dry_run_job", "job:a", true},
-		{"POST", "/api/jobs/a/items/reset", "{}", "reset_items", "job:a", true},
-		{"POST", "/api/jobs/a/runs/12/rerun", "", "rerun_job", "job:a", true},
-		{"POST", "/api/jobs/pause", "{}", "pause_jobs", "jobs", true},
-		{"POST", "/api/groups", `{"name":"g"}`, "create_group", "group:g", true},
-		{"DELETE", "/api/groups/g", "", "delete_group", "group:g", true},
-		{"POST", "/mcp", `{"method":"tools/call","params":{"name":"run_job","arguments":{"name":"a"}}}`, "run_job", "job:a", true},
-		{"POST", "/mcp", `{"method":"tools/call","params":{"name":"update_group","arguments":{"name":"g"}}}`, "update_group", "group:g", true},
-		{"POST", "/mcp", `{"method":"tools/call","params":{"name":"list_jobs","arguments":{}}}`, "", "", false},
-		{"POST", "/mcp", `{"method":"tools/list"}`, "", "", false},
-		{"POST", "/mcp", `{"method":"tools/call","Method":"tools/list","params":{"name":"run_job","arguments":{"name":"a"}}}`, "mcp", "unknown", true},
-		{"POST", "/mcp", `{"method":"tools/call","params":{"name":"run_job","Name":"list_jobs","arguments":{"name":"a"}}}`, "mcp", "unknown", true},
 		{"POST", "/local/keys", `{"name":"ci","role":"write"}`, "create_key", "key:ci", true},
 		{"DELETE", "/local/keys/ci", "", "delete_key", "key:ci", true},
 		{"DELETE", "/local/sessions", "", "end_sessions", "sessions", true},
@@ -50,6 +34,58 @@ func TestAuditAction(t *testing.T) {
 		action, target, ok := auditAction(r)
 		if action != tt.action || target != tt.target || ok != tt.ok {
 			t.Errorf("%s %s: %q %q %v, want %q %q %v", tt.method, tt.path, action, target, ok, tt.action, tt.target, tt.ok)
+		}
+	}
+}
+
+// The methods of the jobs service name their operation on the REST API and
+// as MCP tools alike, by the method Goa runs.
+func TestAuditOfMethods(t *testing.T) {
+	s, st := newKeyServer(t)
+	s.SetAudit(st)
+	writer := makeKey(t, s, "ci", "write")
+	h := s.Handler()
+	send := func(method, path, body string) {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Host = "127.0.0.1:7319"
+		r.Header.Set("Authorization", "Bearer "+writer)
+		r.Header.Set("Content-Type", "application/json")
+		if path == "/mcp" {
+			setMCPHeaders(r, body)
+		}
+		h.ServeHTTP(httptest.NewRecorder(), r)
+	}
+	for _, tt := range []struct {
+		method, path, body string
+		// record is the action and the target recorded, "" for none.
+		record string
+	}{
+		{"GET", "/api/jobs", "", ""},
+		{"POST", "/api/schedule/preview", `{"type":"daily","at":["09:00"]}`, ""},
+		{"POST", "/api/jobs", `{"name":"a","kind":"command","command":"true","workdir":"/tmp","schedule":{"type":"daily","at":["09:00"]}}`, "create_job job:a"},
+		{"PATCH", "/api/jobs/a", "{}", "update_job job:a"},
+		{"DELETE", "/api/jobs/a", "", "delete_job job:a"},
+		{"POST", "/api/jobs/a/run", "", "run_job job:a"},
+		{"POST", "/api/jobs/a/dry-run", "", "dry_run_job job:a"},
+		{"POST", "/api/jobs/a/items/reset", "{}", "reset_items job:a"},
+		{"POST", "/api/jobs/a/runs/12/rerun", "", "rerun_job job:a"},
+		{"POST", "/api/jobs/pause", `{"all":true}`, "pause_jobs jobs"},
+		{"POST", "/api/groups", `{"name":"g","max_concurrent":1}`, "create_group group:g"},
+		{"DELETE", "/api/groups/g", "", "delete_group group:g"},
+		{"POST", "/mcp", toolCall("run_job", `{"name":"a"}`), "run_job job:a"},
+		{"POST", "/mcp", toolCall("update_group", `{"name":"g"}`), "update_group group:g"},
+		{"POST", "/mcp", toolCall("list_jobs", "{}"), ""},
+		{"POST", "/mcp", `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{` + mcpMeta + `}}`, ""},
+	} {
+		before, _ := st.Audit(context.Background(), "", 0, 1)
+		send(tt.method, tt.path, tt.body)
+		after, _ := st.Audit(context.Background(), "", 0, 1)
+		got := ""
+		if len(after) == 1 && (len(before) == 0 || after[0].ID != before[0].ID) {
+			got = after[0].Action + " " + after[0].Target
+		}
+		if got != tt.record {
+			t.Errorf("%s %s %s: recorded %q, want %q", tt.method, tt.path, tt.body, got, tt.record)
 		}
 	}
 }
@@ -77,7 +113,7 @@ func TestAuditRecord(t *testing.T) {
 	want := []string{
 		"socket:local delete_key key:monitor 204",
 		"key:monitor run_job job:a 403",
-		"key:ci run_job job:a 418",
+		"key:ci run_job job:a 202",
 		"socket:local create_key key:ci 201",
 		"socket:local create_key key:monitor 201",
 	}

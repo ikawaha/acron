@@ -45,8 +45,8 @@ type Endpoints struct {
 }
 
 // NewEndpoints wraps the methods of the "jobs" service with endpoints.
-func NewEndpoints(s Service) *Endpoints {
-	return &Endpoints{
+func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
+	endpoints := &Endpoints{
 		List:            NewListEndpoint(s),
 		Get:             NewGetEndpoint(s),
 		Create:          NewCreateEndpoint(s),
@@ -75,6 +75,34 @@ func NewEndpoints(s Service) *Endpoints {
 		PreviewSchedule: NewPreviewScheduleEndpoint(s),
 		Status:          NewStatusEndpoint(s),
 	}
+	endpoints.List = WrapListEndpoint(endpoints.List, si)
+	endpoints.Get = WrapGetEndpoint(endpoints.Get, si)
+	endpoints.Create = WrapCreateEndpoint(endpoints.Create, si)
+	endpoints.Update = WrapUpdateEndpoint(endpoints.Update, si)
+	endpoints.Delete = WrapDeleteEndpoint(endpoints.Delete, si)
+	endpoints.Pause = WrapPauseEndpoint(endpoints.Pause, si)
+	endpoints.Resume = WrapResumeEndpoint(endpoints.Resume, si)
+	endpoints.PauseJobs = WrapPauseJobsEndpoint(endpoints.PauseJobs, si)
+	endpoints.ResumeJobs = WrapResumeJobsEndpoint(endpoints.ResumeJobs, si)
+	endpoints.Run = WrapRunEndpoint(endpoints.Run, si)
+	endpoints.Rerun = WrapRerunEndpoint(endpoints.Rerun, si)
+	endpoints.DryRun = WrapDryRunEndpoint(endpoints.DryRun, si)
+	endpoints.ListItems = WrapListItemsEndpoint(endpoints.ListItems, si)
+	endpoints.ResetItems = WrapResetItemsEndpoint(endpoints.ResetItems, si)
+	endpoints.Cancel = WrapCancelEndpoint(endpoints.Cancel, si)
+	endpoints.Log = WrapLogEndpoint(endpoints.Log, si)
+	endpoints.ListRuns = WrapListRunsEndpoint(endpoints.ListRuns, si)
+	endpoints.ListQueue = WrapListQueueEndpoint(endpoints.ListQueue, si)
+	endpoints.ListTimeline = WrapListTimelineEndpoint(endpoints.ListTimeline, si)
+	endpoints.ListGroups = WrapListGroupsEndpoint(endpoints.ListGroups, si)
+	endpoints.GetGroup = WrapGetGroupEndpoint(endpoints.GetGroup, si)
+	endpoints.CreateGroup = WrapCreateGroupEndpoint(endpoints.CreateGroup, si)
+	endpoints.UpdateGroup = WrapUpdateGroupEndpoint(endpoints.UpdateGroup, si)
+	endpoints.DeleteGroup = WrapDeleteGroupEndpoint(endpoints.DeleteGroup, si)
+	endpoints.ListEvents = WrapListEventsEndpoint(endpoints.ListEvents, si)
+	endpoints.PreviewSchedule = WrapPreviewScheduleEndpoint(endpoints.PreviewSchedule, si)
+	endpoints.Status = WrapStatusEndpoint(endpoints.Status, si)
+	return endpoints
 }
 
 // Use applies the given middleware to all the "jobs" service endpoints.

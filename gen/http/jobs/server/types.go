@@ -1770,9 +1770,45 @@ type StatusResponseBody struct {
 	Warnings []*DaemonWarningResponseBody `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 }
 
+// ListForbiddenResponseBody is the type of the "jobs" service "list" endpoint
+// HTTP response body for the "forbidden" error.
+type ListForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // GetNotFoundResponseBody is the type of the "jobs" service "get" endpoint
 // HTTP response body for the "not_found" error.
 type GetNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// GetForbiddenResponseBody is the type of the "jobs" service "get" endpoint
+// HTTP response body for the "forbidden" error.
+type GetForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -1809,6 +1845,24 @@ type CreateBadRequestResponseBody struct {
 // CreateConflictResponseBody is the type of the "jobs" service "create"
 // endpoint HTTP response body for the "conflict" error.
 type CreateConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// CreateForbiddenResponseBody is the type of the "jobs" service "create"
+// endpoint HTTP response body for the "forbidden" error.
+type CreateForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -1878,6 +1932,24 @@ type UpdateConflictResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// UpdateForbiddenResponseBody is the type of the "jobs" service "update"
+// endpoint HTTP response body for the "forbidden" error.
+type UpdateForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // DeleteNotFoundResponseBody is the type of the "jobs" service "delete"
 // endpoint HTTP response body for the "not_found" error.
 type DeleteNotFoundResponseBody struct {
@@ -1896,9 +1968,45 @@ type DeleteNotFoundResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// DeleteForbiddenResponseBody is the type of the "jobs" service "delete"
+// endpoint HTTP response body for the "forbidden" error.
+type DeleteForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // PauseNotFoundResponseBody is the type of the "jobs" service "pause" endpoint
 // HTTP response body for the "not_found" error.
 type PauseNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// PauseForbiddenResponseBody is the type of the "jobs" service "pause"
+// endpoint HTTP response body for the "forbidden" error.
+type PauseForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -1950,6 +2058,24 @@ type ResumeBadRequestResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// ResumeForbiddenResponseBody is the type of the "jobs" service "resume"
+// endpoint HTTP response body for the "forbidden" error.
+type ResumeForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // PauseJobsBadRequestResponseBody is the type of the "jobs" service
 // "pause_jobs" endpoint HTTP response body for the "bad_request" error.
 type PauseJobsBadRequestResponseBody struct {
@@ -1968,9 +2094,45 @@ type PauseJobsBadRequestResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// PauseJobsForbiddenResponseBody is the type of the "jobs" service
+// "pause_jobs" endpoint HTTP response body for the "forbidden" error.
+type PauseJobsForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // ResumeJobsBadRequestResponseBody is the type of the "jobs" service
 // "resume_jobs" endpoint HTTP response body for the "bad_request" error.
 type ResumeJobsBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// ResumeJobsForbiddenResponseBody is the type of the "jobs" service
+// "resume_jobs" endpoint HTTP response body for the "forbidden" error.
+type ResumeJobsForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -2007,6 +2169,24 @@ type RunNotFoundResponseBody struct {
 // RunConflictResponseBody is the type of the "jobs" service "run" endpoint
 // HTTP response body for the "conflict" error.
 type RunConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// RunForbiddenResponseBody is the type of the "jobs" service "run" endpoint
+// HTTP response body for the "forbidden" error.
+type RunForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -2076,9 +2256,45 @@ type RerunConflictResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// RerunForbiddenResponseBody is the type of the "jobs" service "rerun"
+// endpoint HTTP response body for the "forbidden" error.
+type RerunForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // DryRunNotFoundResponseBody is the type of the "jobs" service "dry_run"
 // endpoint HTTP response body for the "not_found" error.
 type DryRunNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// DryRunForbiddenResponseBody is the type of the "jobs" service "dry_run"
+// endpoint HTTP response body for the "forbidden" error.
+type DryRunForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -2112,9 +2328,45 @@ type ListItemsNotFoundResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// ListItemsForbiddenResponseBody is the type of the "jobs" service
+// "list_items" endpoint HTTP response body for the "forbidden" error.
+type ListItemsForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // ResetItemsNotFoundResponseBody is the type of the "jobs" service
 // "reset_items" endpoint HTTP response body for the "not_found" error.
 type ResetItemsNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// ResetItemsForbiddenResponseBody is the type of the "jobs" service
+// "reset_items" endpoint HTTP response body for the "forbidden" error.
+type ResetItemsForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -2166,9 +2418,45 @@ type CancelConflictResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// CancelForbiddenResponseBody is the type of the "jobs" service "cancel"
+// endpoint HTTP response body for the "forbidden" error.
+type CancelForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // LogNotFoundResponseBody is the type of the "jobs" service "log" endpoint
 // HTTP response body for the "not_found" error.
 type LogNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// LogForbiddenResponseBody is the type of the "jobs" service "log" endpoint
+// HTTP response body for the "forbidden" error.
+type LogForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -2202,9 +2490,99 @@ type ListRunsNotFoundResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// ListRunsForbiddenResponseBody is the type of the "jobs" service "list_runs"
+// endpoint HTTP response body for the "forbidden" error.
+type ListRunsForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// ListQueueForbiddenResponseBody is the type of the "jobs" service
+// "list_queue" endpoint HTTP response body for the "forbidden" error.
+type ListQueueForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// ListTimelineForbiddenResponseBody is the type of the "jobs" service
+// "list_timeline" endpoint HTTP response body for the "forbidden" error.
+type ListTimelineForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// ListGroupsForbiddenResponseBody is the type of the "jobs" service
+// "list_groups" endpoint HTTP response body for the "forbidden" error.
+type ListGroupsForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // GetGroupNotFoundResponseBody is the type of the "jobs" service "get_group"
 // endpoint HTTP response body for the "not_found" error.
 type GetGroupNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// GetGroupForbiddenResponseBody is the type of the "jobs" service "get_group"
+// endpoint HTTP response body for the "forbidden" error.
+type GetGroupForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -2241,6 +2619,24 @@ type CreateGroupBadRequestResponseBody struct {
 // CreateGroupConflictResponseBody is the type of the "jobs" service
 // "create_group" endpoint HTTP response body for the "conflict" error.
 type CreateGroupConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// CreateGroupForbiddenResponseBody is the type of the "jobs" service
+// "create_group" endpoint HTTP response body for the "forbidden" error.
+type CreateGroupForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -2310,6 +2706,24 @@ type UpdateGroupConflictResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// UpdateGroupForbiddenResponseBody is the type of the "jobs" service
+// "update_group" endpoint HTTP response body for the "forbidden" error.
+type UpdateGroupForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // DeleteGroupNotFoundResponseBody is the type of the "jobs" service
 // "delete_group" endpoint HTTP response body for the "not_found" error.
 type DeleteGroupNotFoundResponseBody struct {
@@ -2346,6 +2760,24 @@ type DeleteGroupConflictResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// DeleteGroupForbiddenResponseBody is the type of the "jobs" service
+// "delete_group" endpoint HTTP response body for the "forbidden" error.
+type DeleteGroupForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // ListEventsBadRequestResponseBody is the type of the "jobs" service
 // "list_events" endpoint HTTP response body for the "bad_request" error.
 type ListEventsBadRequestResponseBody struct {
@@ -2364,9 +2796,63 @@ type ListEventsBadRequestResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// ListEventsForbiddenResponseBody is the type of the "jobs" service
+// "list_events" endpoint HTTP response body for the "forbidden" error.
+type ListEventsForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // PreviewScheduleBadRequestResponseBody is the type of the "jobs" service
 // "preview_schedule" endpoint HTTP response body for the "bad_request" error.
 type PreviewScheduleBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// PreviewScheduleForbiddenResponseBody is the type of the "jobs" service
+// "preview_schedule" endpoint HTTP response body for the "forbidden" error.
+type PreviewScheduleForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// StatusForbiddenResponseBody is the type of the "jobs" service "status"
+// endpoint HTTP response body for the "forbidden" error.
+type StatusForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -4460,10 +4946,38 @@ func NewStatusResponseBody(res *jobs.Status) *StatusResponseBody {
 	return body
 }
 
+// NewListForbiddenResponseBody builds the HTTP response body from the result
+// of the "list" endpoint of the "jobs" service.
+func NewListForbiddenResponseBody(res *goa.ServiceError) *ListForbiddenResponseBody {
+	body := &ListForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewGetNotFoundResponseBody builds the HTTP response body from the result of
 // the "get" endpoint of the "jobs" service.
 func NewGetNotFoundResponseBody(res *goa.ServiceError) *GetNotFoundResponseBody {
 	body := &GetNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewGetForbiddenResponseBody builds the HTTP response body from the result of
+// the "get" endpoint of the "jobs" service.
+func NewGetForbiddenResponseBody(res *goa.ServiceError) *GetForbiddenResponseBody {
+	body := &GetForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4492,6 +5006,20 @@ func NewCreateBadRequestResponseBody(res *goa.ServiceError) *CreateBadRequestRes
 // of the "create" endpoint of the "jobs" service.
 func NewCreateConflictResponseBody(res *goa.ServiceError) *CreateConflictResponseBody {
 	body := &CreateConflictResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewCreateForbiddenResponseBody builds the HTTP response body from the result
+// of the "create" endpoint of the "jobs" service.
+func NewCreateForbiddenResponseBody(res *goa.ServiceError) *CreateForbiddenResponseBody {
+	body := &CreateForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4544,6 +5072,20 @@ func NewUpdateConflictResponseBody(res *goa.ServiceError) *UpdateConflictRespons
 	return body
 }
 
+// NewUpdateForbiddenResponseBody builds the HTTP response body from the result
+// of the "update" endpoint of the "jobs" service.
+func NewUpdateForbiddenResponseBody(res *goa.ServiceError) *UpdateForbiddenResponseBody {
+	body := &UpdateForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewDeleteNotFoundResponseBody builds the HTTP response body from the result
 // of the "delete" endpoint of the "jobs" service.
 func NewDeleteNotFoundResponseBody(res *goa.ServiceError) *DeleteNotFoundResponseBody {
@@ -4558,10 +5100,38 @@ func NewDeleteNotFoundResponseBody(res *goa.ServiceError) *DeleteNotFoundRespons
 	return body
 }
 
+// NewDeleteForbiddenResponseBody builds the HTTP response body from the result
+// of the "delete" endpoint of the "jobs" service.
+func NewDeleteForbiddenResponseBody(res *goa.ServiceError) *DeleteForbiddenResponseBody {
+	body := &DeleteForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewPauseNotFoundResponseBody builds the HTTP response body from the result
 // of the "pause" endpoint of the "jobs" service.
 func NewPauseNotFoundResponseBody(res *goa.ServiceError) *PauseNotFoundResponseBody {
 	body := &PauseNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewPauseForbiddenResponseBody builds the HTTP response body from the result
+// of the "pause" endpoint of the "jobs" service.
+func NewPauseForbiddenResponseBody(res *goa.ServiceError) *PauseForbiddenResponseBody {
+	body := &PauseForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4600,6 +5170,20 @@ func NewResumeBadRequestResponseBody(res *goa.ServiceError) *ResumeBadRequestRes
 	return body
 }
 
+// NewResumeForbiddenResponseBody builds the HTTP response body from the result
+// of the "resume" endpoint of the "jobs" service.
+func NewResumeForbiddenResponseBody(res *goa.ServiceError) *ResumeForbiddenResponseBody {
+	body := &ResumeForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewPauseJobsBadRequestResponseBody builds the HTTP response body from the
 // result of the "pause_jobs" endpoint of the "jobs" service.
 func NewPauseJobsBadRequestResponseBody(res *goa.ServiceError) *PauseJobsBadRequestResponseBody {
@@ -4614,10 +5198,38 @@ func NewPauseJobsBadRequestResponseBody(res *goa.ServiceError) *PauseJobsBadRequ
 	return body
 }
 
+// NewPauseJobsForbiddenResponseBody builds the HTTP response body from the
+// result of the "pause_jobs" endpoint of the "jobs" service.
+func NewPauseJobsForbiddenResponseBody(res *goa.ServiceError) *PauseJobsForbiddenResponseBody {
+	body := &PauseJobsForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewResumeJobsBadRequestResponseBody builds the HTTP response body from the
 // result of the "resume_jobs" endpoint of the "jobs" service.
 func NewResumeJobsBadRequestResponseBody(res *goa.ServiceError) *ResumeJobsBadRequestResponseBody {
 	body := &ResumeJobsBadRequestResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewResumeJobsForbiddenResponseBody builds the HTTP response body from the
+// result of the "resume_jobs" endpoint of the "jobs" service.
+func NewResumeJobsForbiddenResponseBody(res *goa.ServiceError) *ResumeJobsForbiddenResponseBody {
+	body := &ResumeJobsForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4646,6 +5258,20 @@ func NewRunNotFoundResponseBody(res *goa.ServiceError) *RunNotFoundResponseBody 
 // the "run" endpoint of the "jobs" service.
 func NewRunConflictResponseBody(res *goa.ServiceError) *RunConflictResponseBody {
 	body := &RunConflictResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewRunForbiddenResponseBody builds the HTTP response body from the result of
+// the "run" endpoint of the "jobs" service.
+func NewRunForbiddenResponseBody(res *goa.ServiceError) *RunForbiddenResponseBody {
+	body := &RunForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4698,10 +5324,38 @@ func NewRerunConflictResponseBody(res *goa.ServiceError) *RerunConflictResponseB
 	return body
 }
 
+// NewRerunForbiddenResponseBody builds the HTTP response body from the result
+// of the "rerun" endpoint of the "jobs" service.
+func NewRerunForbiddenResponseBody(res *goa.ServiceError) *RerunForbiddenResponseBody {
+	body := &RerunForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewDryRunNotFoundResponseBody builds the HTTP response body from the result
 // of the "dry_run" endpoint of the "jobs" service.
 func NewDryRunNotFoundResponseBody(res *goa.ServiceError) *DryRunNotFoundResponseBody {
 	body := &DryRunNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewDryRunForbiddenResponseBody builds the HTTP response body from the result
+// of the "dry_run" endpoint of the "jobs" service.
+func NewDryRunForbiddenResponseBody(res *goa.ServiceError) *DryRunForbiddenResponseBody {
+	body := &DryRunForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4726,10 +5380,38 @@ func NewListItemsNotFoundResponseBody(res *goa.ServiceError) *ListItemsNotFoundR
 	return body
 }
 
+// NewListItemsForbiddenResponseBody builds the HTTP response body from the
+// result of the "list_items" endpoint of the "jobs" service.
+func NewListItemsForbiddenResponseBody(res *goa.ServiceError) *ListItemsForbiddenResponseBody {
+	body := &ListItemsForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewResetItemsNotFoundResponseBody builds the HTTP response body from the
 // result of the "reset_items" endpoint of the "jobs" service.
 func NewResetItemsNotFoundResponseBody(res *goa.ServiceError) *ResetItemsNotFoundResponseBody {
 	body := &ResetItemsNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewResetItemsForbiddenResponseBody builds the HTTP response body from the
+// result of the "reset_items" endpoint of the "jobs" service.
+func NewResetItemsForbiddenResponseBody(res *goa.ServiceError) *ResetItemsForbiddenResponseBody {
+	body := &ResetItemsForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4768,10 +5450,38 @@ func NewCancelConflictResponseBody(res *goa.ServiceError) *CancelConflictRespons
 	return body
 }
 
+// NewCancelForbiddenResponseBody builds the HTTP response body from the result
+// of the "cancel" endpoint of the "jobs" service.
+func NewCancelForbiddenResponseBody(res *goa.ServiceError) *CancelForbiddenResponseBody {
+	body := &CancelForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewLogNotFoundResponseBody builds the HTTP response body from the result of
 // the "log" endpoint of the "jobs" service.
 func NewLogNotFoundResponseBody(res *goa.ServiceError) *LogNotFoundResponseBody {
 	body := &LogNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewLogForbiddenResponseBody builds the HTTP response body from the result of
+// the "log" endpoint of the "jobs" service.
+func NewLogForbiddenResponseBody(res *goa.ServiceError) *LogForbiddenResponseBody {
+	body := &LogForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4796,10 +5506,80 @@ func NewListRunsNotFoundResponseBody(res *goa.ServiceError) *ListRunsNotFoundRes
 	return body
 }
 
+// NewListRunsForbiddenResponseBody builds the HTTP response body from the
+// result of the "list_runs" endpoint of the "jobs" service.
+func NewListRunsForbiddenResponseBody(res *goa.ServiceError) *ListRunsForbiddenResponseBody {
+	body := &ListRunsForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewListQueueForbiddenResponseBody builds the HTTP response body from the
+// result of the "list_queue" endpoint of the "jobs" service.
+func NewListQueueForbiddenResponseBody(res *goa.ServiceError) *ListQueueForbiddenResponseBody {
+	body := &ListQueueForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewListTimelineForbiddenResponseBody builds the HTTP response body from the
+// result of the "list_timeline" endpoint of the "jobs" service.
+func NewListTimelineForbiddenResponseBody(res *goa.ServiceError) *ListTimelineForbiddenResponseBody {
+	body := &ListTimelineForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewListGroupsForbiddenResponseBody builds the HTTP response body from the
+// result of the "list_groups" endpoint of the "jobs" service.
+func NewListGroupsForbiddenResponseBody(res *goa.ServiceError) *ListGroupsForbiddenResponseBody {
+	body := &ListGroupsForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewGetGroupNotFoundResponseBody builds the HTTP response body from the
 // result of the "get_group" endpoint of the "jobs" service.
 func NewGetGroupNotFoundResponseBody(res *goa.ServiceError) *GetGroupNotFoundResponseBody {
 	body := &GetGroupNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewGetGroupForbiddenResponseBody builds the HTTP response body from the
+// result of the "get_group" endpoint of the "jobs" service.
+func NewGetGroupForbiddenResponseBody(res *goa.ServiceError) *GetGroupForbiddenResponseBody {
+	body := &GetGroupForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4828,6 +5608,20 @@ func NewCreateGroupBadRequestResponseBody(res *goa.ServiceError) *CreateGroupBad
 // result of the "create_group" endpoint of the "jobs" service.
 func NewCreateGroupConflictResponseBody(res *goa.ServiceError) *CreateGroupConflictResponseBody {
 	body := &CreateGroupConflictResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewCreateGroupForbiddenResponseBody builds the HTTP response body from the
+// result of the "create_group" endpoint of the "jobs" service.
+func NewCreateGroupForbiddenResponseBody(res *goa.ServiceError) *CreateGroupForbiddenResponseBody {
+	body := &CreateGroupForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4880,6 +5674,20 @@ func NewUpdateGroupConflictResponseBody(res *goa.ServiceError) *UpdateGroupConfl
 	return body
 }
 
+// NewUpdateGroupForbiddenResponseBody builds the HTTP response body from the
+// result of the "update_group" endpoint of the "jobs" service.
+func NewUpdateGroupForbiddenResponseBody(res *goa.ServiceError) *UpdateGroupForbiddenResponseBody {
+	body := &UpdateGroupForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewDeleteGroupNotFoundResponseBody builds the HTTP response body from the
 // result of the "delete_group" endpoint of the "jobs" service.
 func NewDeleteGroupNotFoundResponseBody(res *goa.ServiceError) *DeleteGroupNotFoundResponseBody {
@@ -4908,6 +5716,20 @@ func NewDeleteGroupConflictResponseBody(res *goa.ServiceError) *DeleteGroupConfl
 	return body
 }
 
+// NewDeleteGroupForbiddenResponseBody builds the HTTP response body from the
+// result of the "delete_group" endpoint of the "jobs" service.
+func NewDeleteGroupForbiddenResponseBody(res *goa.ServiceError) *DeleteGroupForbiddenResponseBody {
+	body := &DeleteGroupForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewListEventsBadRequestResponseBody builds the HTTP response body from the
 // result of the "list_events" endpoint of the "jobs" service.
 func NewListEventsBadRequestResponseBody(res *goa.ServiceError) *ListEventsBadRequestResponseBody {
@@ -4922,10 +5744,52 @@ func NewListEventsBadRequestResponseBody(res *goa.ServiceError) *ListEventsBadRe
 	return body
 }
 
+// NewListEventsForbiddenResponseBody builds the HTTP response body from the
+// result of the "list_events" endpoint of the "jobs" service.
+func NewListEventsForbiddenResponseBody(res *goa.ServiceError) *ListEventsForbiddenResponseBody {
+	body := &ListEventsForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewPreviewScheduleBadRequestResponseBody builds the HTTP response body from
 // the result of the "preview_schedule" endpoint of the "jobs" service.
 func NewPreviewScheduleBadRequestResponseBody(res *goa.ServiceError) *PreviewScheduleBadRequestResponseBody {
 	body := &PreviewScheduleBadRequestResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewPreviewScheduleForbiddenResponseBody builds the HTTP response body from
+// the result of the "preview_schedule" endpoint of the "jobs" service.
+func NewPreviewScheduleForbiddenResponseBody(res *goa.ServiceError) *PreviewScheduleForbiddenResponseBody {
+	body := &PreviewScheduleForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewStatusForbiddenResponseBody builds the HTTP response body from the result
+// of the "status" endpoint of the "jobs" service.
+func NewStatusForbiddenResponseBody(res *goa.ServiceError) *StatusForbiddenResponseBody {
+	body := &StatusForbiddenResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,

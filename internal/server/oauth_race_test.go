@@ -48,7 +48,6 @@ func newOAuthClientOf(t *testing.T, st OAuthStore) (*Server, *mcpClient, func() 
 	f := newFakeIdP(t)
 	s, _ := newOIDCServer(t, f)
 	s.SetOAuth(st, func(string) string { return "write" })
-	s.api.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
 	c := &mcpClient{t: t, h: s.Handler(), f: f, redirect: "http://localhost:60123/callback"}
 	w := c.do("POST", "/oauth/register", `{"redirect_uris":["http://localhost/callback"],"client_name":"x"}`, nil)
 	if w.Code != http.StatusCreated {
@@ -142,7 +141,7 @@ func TestOAuthRefreshTakenBackUnderWay(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("refresh: %d", status)
 	}
-	if w := c.mcp(next.Access, listTools); w.Code != http.StatusTeapot {
+	if w := c.mcp(next.Access, listTools); !codeIs(w.Code, answered) {
 		t.Errorf("the refreshed token: %d", w.Code)
 	}
 }
@@ -191,7 +190,7 @@ func TestOAuthRegistrationsCannotFillTheClients(t *testing.T) {
 	now = now.Add(time.Minute)
 	if next, status := c.refresh(tok.Refresh); status != http.StatusOK {
 		t.Errorf("refresh of the client let in: %d", status)
-	} else if w := c.mcp(next.Access, listTools); w.Code != http.StatusTeapot {
+	} else if w := c.mcp(next.Access, listTools); !codeIs(w.Code, answered) {
 		t.Errorf("the client let in: %d", w.Code)
 	}
 }

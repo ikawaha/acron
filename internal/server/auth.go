@@ -1,21 +1,18 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/ikawaha/acron/internal/store"
-	"goa.design/goa/v3/jsonrpc"
 )
 
 // The kinds of the identities of the requests on the TCP address.
@@ -36,6 +33,9 @@ type Identity struct {
 	// Session is a person logged in with a session of acron (the OIDC
 	// provider), who logs out at acron, not at the load balancer.
 	Session bool
+	// Limited is an OAuth token of a person who could change over MCP
+	// with a wider scope: a refusal tells the client to ask for it.
+	Limited bool
 }
 
 type identityKey struct{}
@@ -89,117 +89,19 @@ type guardConfig struct {
 	challenge     func(errCode, scope string) string
 }
 
-// readOnlyTools are the MCP tools that a role that reads may call: those
-// that change nothing and run nothing (dry_run_job runs the check of a job).
-var readOnlyTools = map[string]bool{
-	"list_jobs": true, "get_job": true, "get_log": true, "list_runs": true, "list_events": true,
-	"list_items": true, "list_queue": true, "list_groups": true, "get_group": true,
-}
-
-// needsWrite reports whether a request changes or runs something, which a
-// role that only reads may not: all but GET and HEAD, the preview of a
-// schedule and the logout, and for MCP the calls of the tools that are not
-// readOnlyTools. It reads the body of an MCP request, and leaves it to be
-// read again.
-func needsWrite(r *http.Request) (bool, error) {
+// needsWrite reports whether a request that no method of the jobs service
+// serves changes something, which a role that only reads may not send: all
+// but GET and HEAD, and the logout. The methods of the jobs service (the
+// REST API under /api/ and the MCP tools on /mcp) check the role of each
+// call themselves (access), on the request as Goa decoded it.
+func needsWrite(r *http.Request) bool {
 	switch {
 	case r.Method == http.MethodGet || r.Method == http.MethodHead:
-		return false, nil
-	case r.URL.Path == "/api/schedule/preview" || r.URL.Path == "/logout":
-		return false, nil
-	case r.URL.Path != "/mcp":
-		return true, nil
-	}
-	b, err := io.ReadAll(io.LimitReader(r.Body, MaxBodyBytes+1))
-	if err != nil {
-		return false, fmt.Errorf("read the request: %w", err)
-	}
-	r.Body = io.NopCloser(bytes.NewReader(b))
-	m := readMCP(b)
-	if m.ambiguous {
-		return true, nil // refuse rather than guess
-	}
-	return m.method == "tools/call" && !readOnlyTools[m.tool], nil
-}
-
-// mcpMessage is what an MCP request asks: its method, and for tools/call the
-// tool and the name in its arguments (the job or the group).
-type mcpMessage struct {
-	method, tool, target string
-	// ambiguous is a request whose method or tool the parts of the daemon
-	// may read differently, or that is not one message: see readMCP.
-	ambiguous bool
-}
-
-// repeatedKeys reports whether the JSON object b has a key more than once,
-// counting keys that differ only in case as one; false for what is not an
-// object.
-func repeatedKeys(b []byte) bool {
-	dec := json.NewDecoder(bytes.NewReader(b))
-	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
+		return false
+	case r.URL.Path == "/logout" || r.URL.Path == "/mcp" || strings.HasPrefix(r.URL.Path, "/api/"):
 		return false
 	}
-	seen := map[string]bool{}
-	for dec.More() {
-		t, err := dec.Token()
-		if err != nil {
-			return true
-		}
-		k := strings.ToLower(t.(string))
-		if seen[k] {
-			return true
-		}
-		seen[k] = true
-		var skip json.RawMessage
-		if err := dec.Decode(&skip); err != nil {
-			return true
-		}
-	}
-	return false
-}
-
-// readMCP reads an MCP request the ways the MCP server does, and tells it
-// ambiguous when they differ. The server reads the envelope with
-// jsonrpc.RawRequest (keys as they are written), the name of the tool
-// both from a map of params (as written) and into a struct (keys in any
-// case, the last of keys given twice): a request with "method" and
-// "Method", or "name" and "Name", would be read as a tool that only reads
-// here and run as another there. A key given twice (in any case) at the top
-// or in params is ambiguous too. No client of MCP writes such keys.
-func readMCP(b []byte) mcpMessage {
-	var env jsonrpc.RawRequest
-	if err := env.UnmarshalJSON(b); err != nil || env.Invalid {
-		return mcpMessage{ambiguous: true} // not one message (a batch, say)
-	}
-	// A key given twice, or in two cases, is read differently by parsers
-	// that take the first, the last or only the exact one.
-	if repeatedKeys(b) || repeatedKeys(env.Params) {
-		return mcpMessage{method: env.Method, ambiguous: true}
-	}
-	var loose struct {
-		Method string `json:"method"`
-		Params struct {
-			Name      string `json:"name"`
-			Arguments struct {
-				Name string `json:"name"`
-			} `json:"arguments"`
-		} `json:"params"`
-	}
-	if json.Unmarshal(b, &loose) != nil || loose.Method != env.Method {
-		return mcpMessage{method: env.Method, ambiguous: true}
-	}
-	m := mcpMessage{method: env.Method}
-	if env.Method != "tools/call" {
-		return m
-	}
-	var params map[string]json.RawMessage
-	var name string
-	if json.Unmarshal(env.Params, &params) != nil || json.Unmarshal(params["name"], &name) != nil || name != loose.Params.Name {
-		m.ambiguous = true
-		return m
-	}
-	m.tool, m.target = name, loose.Params.Arguments.Name
-	return m
+	return true
 }
 
 // keyName is the form of the name of an API key.

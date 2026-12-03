@@ -138,7 +138,6 @@ func TestUsersOfTheALB(t *testing.T) {
 		return map[string]string{"alice@example.com": "write", "dave@example.com": "read"}[email]
 	})
 	s.alb = f.verifier()
-	s.api.Handle("/api/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) }))
 	h := s.Handler()
 	as := func(email string) string {
 		return f.jwt(t, goodHead(), map[string]any{"email": email, "exp": time.Now().Add(time.Minute).Unix()}, true)
@@ -162,9 +161,9 @@ func TestUsersOfTheALB(t *testing.T) {
 		header                   map[string]string
 		want                     int
 	}{
-		{"a reader sees", "GET", "/api/jobs", as("dave@example.com"), nil, http.StatusTeapot},
+		{"a reader sees", "GET", "/api/jobs", as("dave@example.com"), nil, answered},
 		{"a reader runs", "POST", "/api/jobs/x/run", as("dave@example.com"), fromDashboard, http.StatusForbidden},
-		{"a writer runs", "POST", "/api/jobs/x/run", as("alice@example.com"), fromDashboard, http.StatusTeapot},
+		{"a writer runs", "POST", "/api/jobs/x/run", as("alice@example.com"), fromDashboard, answered},
 		{"a writer runs without the header of the dashboard", "POST", "/api/jobs/x/run", as("alice@example.com"), nil, http.StatusForbidden},
 		{"a writer runs from another origin", "POST", "/api/jobs/x/run", as("alice@example.com"), map[string]string{csrfHeader: "1", "Origin": "https://evil.example"}, http.StatusForbidden},
 		{"someone not in the list", "GET", "/api/jobs", as("eve@example.com"), nil, http.StatusForbidden},
@@ -172,7 +171,7 @@ func TestUsersOfTheALB(t *testing.T) {
 		{"no identity", "GET", "/api/jobs", "", nil, http.StatusUnauthorized},
 		{"the token is not taken beside it", "GET", "/api/jobs", "", map[string]string{"Authorization": "Bearer secret"}, http.StatusUnauthorized},
 	} {
-		if w := do(tt.method, tt.path, tt.data, tt.header); w.Code != tt.want {
+		if w := do(tt.method, tt.path, tt.data, tt.header); !codeIs(w.Code, tt.want) {
 			t.Errorf("%s: %d, want %d (%s)", tt.name, w.Code, tt.want, w.Body)
 		}
 	}

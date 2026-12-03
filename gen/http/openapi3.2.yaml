@@ -135,6 +135,19 @@ paths:
                                 name: bad_request
                                 temporary: false
                                 timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
     /api/groups:
         get:
             tags:
@@ -203,6 +216,19 @@ paths:
                                     - Repellendus quo sint est cumque.
                                     - Deserunt amet perspiciatis.
                                     - Et in quia voluptatem dolores.
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
         post:
             tags:
                 - jobs
@@ -277,6 +303,19 @@ paths:
                                 name: bad_request
                                 temporary: false
                                 timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "409":
                     description: 'conflict: A group with the name exists'
                     content:
@@ -311,6 +350,19 @@ paths:
             responses:
                 "204":
                     description: No Content response.
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No group has the name'
                     content:
@@ -387,6 +439,19 @@ paths:
                                     - Occaecati suscipit iure est quia libero.
                                     - Dolores quae eveniet perspiciatis alias iusto.
                                     - Vel ut rerum laborum facere.
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No group has the name'
                     content:
@@ -480,6 +545,19 @@ paths:
                                 id: 123abc
                                 message: parameter 'p' must be an integer
                                 name: bad_request
+                                temporary: false
+                                timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
                                 temporary: false
                                 timeout: false
                 "404":
@@ -1169,6 +1247,19 @@ paths:
                                     - jobs: 2622487477468700416
                                       name: Corrupti molestiae ut accusamus quisquam qui et.
                                 total: 256239016215447187
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
         post:
             tags:
                 - jobs
@@ -1574,6 +1665,19 @@ paths:
                                 name: bad_request
                                 temporary: false
                                 timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "409":
                     description: 'conflict: A job with the name exists'
                     content:
@@ -1608,6 +1712,19 @@ paths:
             responses:
                 "204":
                     description: No Content response.
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -2025,6 +2142,19 @@ paths:
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: aborted
                                       trigger: schedule
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -2406,6 +2536,19 @@ paths:
                                 name: bad_request
                                 temporary: false
                                 timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -2453,6 +2596,19 @@ paths:
             responses:
                 "204":
                     description: No Content response.
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -2534,6 +2690,19 @@ paths:
                                 wait_reason: Quibusdam sint sit.
                                 workdir: Maiores voluptatem et quae.
                                 would_run: true
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -2599,6 +2768,19 @@ paths:
                                       run: 4409264115953562336
                                       status: failed
                                       updated_at: "2026-11-26T09:00:00+09:00"
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -2653,6 +2835,19 @@ paths:
                                 $ref: '#/components/schemas/ResetItemsResponseBody'
                             example:
                                 reset: 5930098145468083533
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -2782,6 +2977,19 @@ paths:
                                     status: aborted
                                     trigger: schedule
                                 truncated: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name, the run is not one of the job''s, or the job never ran'
                     content:
@@ -3061,6 +3269,19 @@ paths:
                                     - Ut quia ratione.
                                 weight: 4483254574590494583
                                 workdir: /Users/me/src/project
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -3347,6 +3568,19 @@ paths:
                                 name: bad_request
                                 temporary: false
                                 timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -3423,6 +3657,19 @@ paths:
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: success
                                 trigger: catchup
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -3583,6 +3830,19 @@ paths:
                                       status: aborted
                                       trigger: schedule
                                 total: 161457285928999155
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -3680,6 +3940,19 @@ paths:
                                 id: 123abc
                                 message: parameter 'p' must be an integer
                                 name: bad_request
+                                temporary: false
+                                timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
                                 temporary: false
                                 timeout: false
                 "404":
@@ -4798,6 +5071,19 @@ paths:
                                 name: bad_request
                                 temporary: false
                                 timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
     /api/jobs/resume:
         post:
             tags:
@@ -5632,6 +5918,19 @@ paths:
                                 name: bad_request
                                 temporary: false
                                 timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
     /api/queue:
         get:
             tags:
@@ -5919,6 +6218,19 @@ paths:
                                 undefined:
                                     - Enim fugit nihil id nisi soluta.
                                     - Adipisci cumque aut in unde.
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
     /api/schedule/preview:
         post:
             tags:
@@ -5990,6 +6302,19 @@ paths:
                                 name: bad_request
                                 temporary: false
                                 timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
     /api/status:
         get:
             tags:
@@ -6056,6 +6381,19 @@ paths:
                                       message: Distinctio nihil.
                                     - kind: mcp_over_tcp
                                       message: Distinctio nihil.
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
     /api/timeline:
         get:
             tags:
@@ -6300,6 +6638,19 @@ paths:
                                       state: overdue
                                 now: "2026-11-26T09:00:00+09:00"
                                 to: "2026-11-26T09:00:00+09:00"
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
 components:
     schemas:
         BlockedRun:
@@ -9055,7 +9406,7 @@ components:
                 temporary:
                     type: boolean
                     description: Is the error temporary?
-                    example: false
+                    example: true
                 timeout:
                     type: boolean
                     description: Is the error a timeout?
@@ -9066,7 +9417,7 @@ components:
                 id: 123abc
                 message: parameter 'p' must be an integer
                 name: bad_request
-                temporary: false
+                temporary: true
                 timeout: false
             required:
                 - name
