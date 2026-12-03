@@ -22,6 +22,8 @@ import (
 	goahttp "goa.design/goa/v3/http"
 	goa "goa.design/goa/v3/pkg"
 
+	gendaemon "github.com/ikawaha/acron/gen/daemon"
+	gendaemonsvr "github.com/ikawaha/acron/gen/http/daemon/server"
 	genjobssvr "github.com/ikawaha/acron/gen/http/jobs/server"
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	mcpjobssvr "github.com/ikawaha/acron/gen/jsonrpc/mcp_jobs/server"
@@ -229,14 +231,28 @@ func New(svc genjobs.Service, token, addr string, sessions Sessions) *Server {
 	mcpEndpoints.ToolsCall = mcpWriteGate(mcpEndpoints.ToolsCall)
 	mcpjobssvr.Mount(mux, mcpjobssvr.New(mcpEndpoints, mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh))
 
+	s := &Server{token: token, addr: addr, codes: newLoginCodes(), sessions: sessions, cookie: sessionCookie(addr)}
+	// What the daemon tells of itself: who a request is from, and the
+	// record of operations.
+	gendaemonsvr.Mount(mux, gendaemonsvr.New(gendaemon.NewEndpoints(daemonService{s}, daemonAccess{}), mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh, nil))
+
 	api := http.NewServeMux()
 	api.Handle("/api/", mux)
+	// Who the request is from, and the record of operations, are not to be
+	// kept by a cache.
+	noStore := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		mux.ServeHTTP(w, r)
+	})
+	api.Handle("/whoami", noStore)
+	api.Handle("/audit", noStore)
 	// Requests from MCP clients are marked, so that list gives them a
 	// smaller page by default.
 	api.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mux.ServeHTTP(w, r.WithContext(service.WithMCP(r.Context())))
 	}))
-	return &Server{api: api, token: token, addr: addr, codes: newLoginCodes(), sessions: sessions, cookie: sessionCookie(addr)}
+	s.api = api
+	return s
 }
 
 // Handler is the handler of the TCP address.
@@ -261,19 +277,6 @@ func (s *Server) Handler() http.Handler {
 		s.deleteSessions(w, r)
 	})
 	handlePage(root)
-	// Who the request is from, for the dashboard: its kind, name and role.
-	root.HandleFunc("GET /whoami", func(w http.ResponseWriter, r *http.Request) {
-		id := IdentityFrom(r.Context())
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		json.NewEncoder(w).Encode(struct {
-			Kind    string `json:"kind"`
-			Name    string `json:"name"`
-			Role    string `json:"role"`
-			Session bool   `json:"session,omitempty"` // logs out at acron
-		}{id.Kind, id.Name, id.Role, id.Session})
-	})
-	s.handleAudit(root)
 	g := guardConfig{token: s.token, tcpToken: s.tcpToken(), addr: s.addr,
 		// The token of the data directory over TCP to /mcp is what a
 		// registration of an older acron sends: tell of it (mcp_over_tcp).
@@ -371,7 +374,6 @@ func (s *Server) LocalHandler() http.Handler {
 	})
 	root.HandleFunc("GET /healthz", s.healthz)
 	root.HandleFunc("GET /instance", s.instance)
-	s.handleAudit(root)
 	return limitBody(s.audited(root, true))
 }
 

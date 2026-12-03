@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 
+	daemonc "github.com/ikawaha/acron/gen/http/daemon/client"
 	jobsc "github.com/ikawaha/acron/gen/http/jobs/client"
 	goahttp "goa.design/goa/v3/http"
 	goa "goa.design/goa/v3/pkg"
@@ -24,12 +25,14 @@ import (
 func UsageCommands() []string {
 	return []string{
 		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
+		"daemon (whoami|audit)",
 	}
 }
 
 // UsageExamples produces an example of a valid invocation of the CLI tool.
 func UsageExamples() string {
 	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"queued\",\n      \"paused\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091" + "\n" +
+		os.Args[0] + " " + "daemon whoami" + "\n" +
 		""
 }
 
@@ -165,6 +168,15 @@ func ParseEndpoint(
 		jobsPreviewScheduleBodyFlag = new(cliStringFlag)
 
 		jobsStatusFlags = flag.NewFlagSet("status", flag.ExitOnError)
+
+		daemonFlags = flag.NewFlagSet("daemon", flag.ContinueOnError)
+
+		daemonWhoamiFlags = flag.NewFlagSet("whoami", flag.ExitOnError)
+
+		daemonAuditFlags      = flag.NewFlagSet("audit", flag.ExitOnError)
+		daemonAuditTargetFlag = new(cliStringFlag)
+		daemonAuditBeforeFlag = new(cliStringFlag)
+		daemonAuditLimitFlag  = new(cliStringFlag)
 	)
 	jobsListFlags.Var(jobsListOrderFlag, "order", "")
 	jobsListFlags.Var(jobsListStateFlag, "state", "")
@@ -204,6 +216,9 @@ func ParseEndpoint(
 	jobsListEventsFlags.Var(jobsListEventsAfterFlag, "after", "")
 	jobsListEventsFlags.Var(jobsListEventsSinceFlag, "since", "")
 	jobsPreviewScheduleFlags.Var(jobsPreviewScheduleBodyFlag, "body", "")
+	daemonAuditFlags.Var(daemonAuditTargetFlag, "target", "")
+	daemonAuditFlags.Var(daemonAuditBeforeFlag, "before", "")
+	daemonAuditFlags.Var(daemonAuditLimitFlag, "limit", "")
 
 	jobsFlags.Usage = jobsUsage
 	jobsListFlags.Usage = jobsListUsage
@@ -234,6 +249,10 @@ func ParseEndpoint(
 	jobsPreviewScheduleFlags.Usage = jobsPreviewScheduleUsage
 	jobsStatusFlags.Usage = jobsStatusUsage
 
+	daemonFlags.Usage = daemonUsage
+	daemonWhoamiFlags.Usage = daemonWhoamiUsage
+	daemonAuditFlags.Usage = daemonAuditUsage
+
 	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
 		return nil, nil, err
 	}
@@ -251,6 +270,8 @@ func ParseEndpoint(
 		switch svcn {
 		case "jobs":
 			svcf = jobsFlags
+		case "daemon":
+			svcf = daemonFlags
 		default:
 			return nil, nil, fmt.Errorf("unknown service %q", svcn)
 		}
@@ -348,6 +369,16 @@ func ParseEndpoint(
 
 			case "status":
 				epf = jobsStatusFlags
+
+			}
+
+		case "daemon":
+			switch epn {
+			case "whoami":
+				epf = daemonWhoamiFlags
+
+			case "audit":
+				epf = daemonAuditFlags
 
 			}
 
@@ -453,6 +484,15 @@ func ParseEndpoint(
 				data, err = jobsc.BuildPreviewSchedulePayload(jobsPreviewScheduleBodyFlag.value)
 			case "status":
 				endpoint = c.Status()
+			}
+		case "daemon":
+			c := daemonc.NewClient(scheme, host, doer, enc, dec, restore)
+			switch epn {
+			case "whoami":
+				endpoint = c.Whoami()
+			case "audit":
+				endpoint = c.Audit()
+				data, err = daemonc.BuildAuditPayload(daemonAuditTargetFlag.value, daemonAuditBeforeFlag.value, daemonAuditLimitFlag.value)
 			}
 		}
 	}
@@ -1025,4 +1065,53 @@ func jobsStatusUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs status")
+}
+
+// daemonUsage displays the usage of the daemon command and its subcommands.
+func daemonUsage() {
+	fmt.Fprintln(os.Stderr, `The daemon itself: who a request is from, and the record of operations.`)
+	fmt.Fprintf(os.Stderr, "Usage:\n    %s [globalflags] daemon COMMAND [flags]\n\n", os.Args[0])
+	fmt.Fprintln(os.Stderr, "COMMAND:")
+	fmt.Fprintln(os.Stderr, `    whoami: Who the request is from, for the dashboard: its kind, name and role.`)
+	fmt.Fprintln(os.Stderr, `    audit: The record of operations, the newest first.`)
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Additional help:")
+	fmt.Fprintf(os.Stderr, "    %s daemon COMMAND --help\n", os.Args[0])
+}
+func daemonWhoamiUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] daemon whoami", os.Args[0])
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Who the request is from, for the dashboard: its kind, name and role.`)
+
+	// Flags list
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "daemon whoami")
+}
+
+func daemonAuditUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] daemon audit", os.Args[0])
+	fmt.Fprint(os.Stderr, " -target STRING")
+	fmt.Fprint(os.Stderr, " -before INT64")
+	fmt.Fprint(os.Stderr, " -limit INT")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `The record of operations, the newest first.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -target STRING: `)
+	fmt.Fprintln(os.Stderr, `    -before INT64: `)
+	fmt.Fprintln(os.Stderr, `    -limit INT: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "daemon audit --target \"Sunt ad.\" --before 6136628806348799135 --limit 3408735528615315164")
 }
