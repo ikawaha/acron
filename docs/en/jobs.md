@@ -25,7 +25,7 @@
 - These, and `model`, `permission_mode`, `prompt` and `sandbox`, are fields of prompt jobs only. If you write them in a command job, acron does not ignore them silently. It treats the file as a job file that cannot be used (bad_request in the API).
 - acron receives the result as JSON and keeps it in `~/.acron/logs/<job ID>/<run ID>.json`. The log holds the answer (`result`) and the standard error.
 - The state of a run comes from the result, not from the exit code.
-  - It ended, but a tool that asked for confirmation was refused: `denied`. It counts as a failure, and acron records the refused tools in `denied_tools`. Add them to `allowed_tools`, or look at the prompt again.
+  - It ended, but a tool that asked for confirmation was refused: `denied`. It counts as a failure, and acron records the refused tools in `denied_tools`, and what they were called for in `denied_calls`, as `Bash(git fetch origin)` (the form of `allowed_tools`; each call once, up to 20, the argument cut to 200 characters). The run history of the dashboard and the error of the run show them too. Add them to `allowed_tools` (such as `Bash(git fetch:*)`), or look at the prompt again.
   - An error of the API, or the limit of turns or budget: `failed`. acron records the kind of failure in `error_kind` (`transient`: temporary, such as congestion or the network; `permanent`: a mistake of the model, or not logged in; `config`: a problem in the settings of the job).
 - The record of a run also keeps the cost (`cost_usd`) and the number of turns (`num_turns`).
 

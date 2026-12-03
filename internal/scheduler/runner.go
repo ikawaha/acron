@@ -92,6 +92,7 @@ func (r *Runner) perItem(ctx context.Context, j *store.Job, run *store.Run, f io
 		failures []string
 		kinds    = map[string]bool{}
 		denied   []string
+		calls    []string
 		last     store.Run
 		failed   *int // the exit code of the last item that failed
 	)
@@ -110,9 +111,10 @@ func (r *Runner) perItem(ctx context.Context, j *store.Job, run *store.Run, f io
 		}
 		run.Turns += sub.Turns
 		denied = append(denied, sub.DeniedTools...)
+		calls = append(calls, sub.DeniedCalls...)
 		if sub.Status == store.StatusStopped || sub.Status == store.StatusAborted {
 			run.Status, run.Error, run.ExitCode, run.FinishedAt = sub.Status, sub.Error, sub.ExitCode, sub.FinishedAt
-			run.DeniedTools = uniq(denied)
+			run.DeniedTools, run.DeniedCalls = uniq(denied), firstN(uniq(calls), maxDeniedCalls)
 			return
 		}
 		if sub.Status == store.StatusSuccess {
@@ -129,7 +131,7 @@ func (r *Runner) perItem(ctx context.Context, j *store.Job, run *store.Run, f io
 		kinds[kind] = true
 	}
 	run.ExitCode, run.FinishedAt = last.ExitCode, last.FinishedAt
-	run.DeniedTools = uniq(denied)
+	run.DeniedTools, run.DeniedCalls = uniq(denied), firstN(uniq(calls), maxDeniedCalls)
 	if len(run.FailedItems) == 0 {
 		run.Status, run.Error = store.StatusSuccess, ""
 		return
@@ -146,6 +148,13 @@ func (r *Runner) perItem(ctx context.Context, j *store.Job, run *store.Run, f io
 	case !kinds[""] && !kinds[store.ErrorTransient]:
 		run.ErrorKind = store.ErrorPermanent
 	}
+}
+
+func firstN(s []string, n int) []string {
+	if len(s) > n {
+		return s[:n]
+	}
+	return s
 }
 
 func uniq(s []string) []string {

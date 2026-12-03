@@ -25,7 +25,7 @@
 - これらと `model`、`permission_mode`、`prompt`、`sandbox` は prompt ジョブだけの項目です。command ジョブに書くと、黙って無視せずに、使えないジョブファイル（API では bad_request）として扱います
 - 結果は JSON で受け取り、`~/.acron/logs/<ジョブ ID>/<実行 ID>.json` に残します。ログには返答（`result`）と標準エラーを書きます
 - 実行の状態は、終了コードではなく結果で決めます
-  - 終わったが、確認を求めたツールが拒否された → `denied`（拒否）。失敗として数え、拒否されたツールを `denied_tools` に記録します。`allowed_tools` に足すか、プロンプトを見直してください
+  - 終わったが、確認を求めたツールが拒否された → `denied`（拒否）。失敗として数え、拒否されたツールを `denied_tools` に、何をしようとして拒否されたかを `denied_calls` に `Bash(git fetch origin)` の形（`allowed_tools` の書き方）で記録します（同じ呼び出しは 1 回、20 件まで、引数は 200 文字まで）。ダッシュボードの実行履歴と、実行のエラーにも出ます。`allowed_tools` に足すか（`Bash(git fetch:*)` など）、プロンプトを見直してください
   - API のエラー、ターン数や予算の上限 → `failed`。失敗の種類を `error_kind` に記録します（`transient`: 混雑やネットワークなど一時的、`permanent`: モデルの誤りやログインしていないなど、`config`: ジョブの設定の問題）
 - 実行の記録に、費用（`cost_usd`）とターン数（`num_turns`）も残します
 

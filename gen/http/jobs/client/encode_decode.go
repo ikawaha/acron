@@ -3575,6 +3575,12 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 			res.DeniedTools[i] = val
 		}
 	}
+	if v.DeniedCalls != nil {
+		res.DeniedCalls = make([]string, len(v.DeniedCalls))
+		for i, val := range v.DeniedCalls {
+			res.DeniedCalls[i] = val
+		}
+	}
 
 	return res
 }

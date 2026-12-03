@@ -3,6 +3,7 @@ package scheduler
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -25,6 +26,8 @@ func TestClassify(t *testing.T) {
 			store.StatusSuccess, "", ""},
 		{"denied", `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash","tool_use_id":"x"},{"tool_name":"Edit"},{"tool_name":"Bash"}]}`,
 			store.StatusDenied, store.ErrorConfig, "denied: Bash, Edit"},
+		{"denied calls", `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash","tool_use_id":"x","tool_input":{"command":"git fetch origin","description":"Fetch"}},{"tool_name":"Edit","tool_input":{"file_path":"/w/a.go","old_string":"x"}}]}`,
+			store.StatusDenied, store.ErrorConfig, "denied: Bash(git fetch origin), Edit(/w/a.go)"},
 		{"max turns", `{"is_error":true,"subtype":"error_max_turns","terminal_reason":"max_turns","errors":["Reached maximum number of turns"]}`,
 			store.StatusFailed, store.ErrorConfig, "max_turns: Reached maximum number of turns"},
 		{"budget", `{"is_error":true,"terminal_reason":"budget_exhausted","errors":["Reached maximum budget"]}`,
@@ -195,7 +198,15 @@ func TestRunPrompt(t *testing.T) {
 
 	t.Run("denied", func(t *testing.T) {
 		rn, _, _ := run(t, job(t), `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash"}]}`, "0")
-		if rn.Status != store.StatusDenied || rn.ErrorKind != store.ErrorConfig || rn.Error != "denied: Bash" || strings.Join(rn.DeniedTools, ",") != "Bash" {
+		if rn.Status != store.StatusDenied || rn.ErrorKind != store.ErrorConfig || rn.Error != "denied: Bash" || strings.Join(rn.DeniedTools, ",") != "Bash" || len(rn.DeniedCalls) != 1 || rn.DeniedCalls[0] != "Bash" {
+			t.Errorf("run = %+v", rn)
+		}
+	})
+
+	// The calls denied tell what Bash was denied for, each once.
+	t.Run("denied calls", func(t *testing.T) {
+		rn, _, _ := run(t, job(t), `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash","tool_input":{"command":"git fetch origin"}},{"tool_name":"Bash","tool_input":{"command":"git fetch origin"}}]}`, "0")
+		if rn.Status != store.StatusDenied || rn.Error != "denied: Bash(git fetch origin)" || strings.Join(rn.DeniedTools, ",") != "Bash" || strings.Join(rn.DeniedCalls, ",") != "Bash(git fetch origin)" {
 			t.Errorf("run = %+v", rn)
 		}
 	})
@@ -254,5 +265,42 @@ func TestResultTooLarge(t *testing.T) {
 	}
 	if log.Len() != len(big) {
 		t.Errorf("log has %d bytes, want %d", log.Len(), len(big))
+	}
+}
+
+func TestDeniedCalls(t *testing.T) {
+	long := strings.Repeat("あ", maxDeniedArg+10)
+	var many []string
+	for i := range maxDeniedCalls + 5 {
+		many = append(many, fmt.Sprintf(`{"tool_name":"Bash","tool_input":{"command":"echo %d"}}`, i))
+	}
+	for _, c := range []struct {
+		name, denials string
+		want          []string
+	}{
+		{"command", `[{"tool_name":"Bash","tool_input":{"command":"git fetch origin","description":"Fetch"}}]`, []string{"Bash(git fetch origin)"}},
+		{"file", `[{"tool_name":"Write","tool_input":{"file_path":"/w/out.md","content":"secret"}}]`, []string{"Write(/w/out.md)"}},
+		{"url", `[{"tool_name":"WebFetch","tool_input":{"url":"https://example.com","prompt":"read"}}]`, []string{"WebFetch(https://example.com)"}},
+		{"other input", `[{"tool_name":"mcp__x__send","tool_input":{"to":"a","n":1}}]`, []string{`mcp__x__send({"n":1,"to":"a"})`}},
+		{"no input", `[{"tool_name":"Bash"},{"tool_name":"Edit","tool_input":{}}]`, []string{"Bash", "Edit"}},
+		{"one line", `[{"tool_name":"Bash","tool_input":{"command":"git fetch\n  origin"}}]`, []string{"Bash(git fetch origin)"}},
+		{"long", `[{"tool_name":"Bash","tool_input":{"command":"` + long + `"}}]`, []string{"Bash(" + long[:len("あ")*maxDeniedArg] + "…)"}},
+		{"no tool", `["Bash",{"tool_input":{"command":"ls"}}]`, nil},
+		{"many", "[" + strings.Join(many, ",") + "]", nil},
+	} {
+		var r claudeResult
+		if err := json.Unmarshal([]byte(`{"permission_denials":`+c.denials+`}`), &r); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		got := r.deniedCalls()
+		if c.name == "many" {
+			if len(got) != maxDeniedCalls || got[0] != "Bash(echo 0)" {
+				t.Errorf("many: got %d calls, first %q", len(got), got[0])
+			}
+			continue
+		}
+		if strings.Join(got, "\x00") != strings.Join(c.want, "\x00") {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
 	}
 }

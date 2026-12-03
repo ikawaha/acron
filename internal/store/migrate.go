@@ -51,7 +51,8 @@ import (
 //	    authorization server of its MCP).
 //	29: oauth_tokens.resource (what a token is for: mcp, the MCP, or api,
 //	    the REST API).
-const schemaVersion = 29
+//	30: runs.denied_calls (what the denied tools were called for).
+const schemaVersion = 30
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -77,6 +78,7 @@ CREATE TABLE IF NOT EXISTS runs (
 	cost_usd     REAL,
 	num_turns    INTEGER NOT NULL DEFAULT 0,
 	denied_tools TEXT NOT NULL DEFAULT '[]',
+	denied_calls TEXT NOT NULL DEFAULT '[]',
 	error_kind   TEXT NOT NULL DEFAULT '',
 	attempt      INTEGER NOT NULL DEFAULT 1,
 	retry_of     INTEGER,
@@ -402,6 +404,7 @@ CREATE TABLE IF NOT EXISTS oauth_tokens (
 CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
 `,
 	28: `ALTER TABLE oauth_tokens ADD COLUMN resource TEXT NOT NULL DEFAULT 'mcp';`,
+	29: `ALTER TABLE runs ADD COLUMN denied_calls TEXT NOT NULL DEFAULT '[]';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
