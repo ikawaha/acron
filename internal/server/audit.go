@@ -133,6 +133,13 @@ func (s *Server) audited(next http.Handler, socket bool) http.Handler {
 			action, target, ok = auditAction(r)
 		}
 		next.ServeHTTP(sw, r)
+		if refusedBefore(r, call, sw.status) {
+			// Not an operation, so not in the audit (whose room it would
+			// take), but told, for a client that keeps sending broken
+			// requests or one that tries the API.
+			id := IdentityFrom(r.Context())
+			slog.WarnContext(r.Context(), "a request refused before an operation", "who", id.Kind+":"+id.Name, "role", id.Role, "method", r.Method, "path", r.URL.Path, "status", sw.status)
+		}
 		if s.audit == nil {
 			return
 		}
@@ -148,6 +155,16 @@ func (s *Server) audited(next http.Handler, socket bool) http.Handler {
 		}
 		s.record(r.Context(), IdentityFrom(r.Context()), action, target, status)
 	})
+}
+
+// refusedBefore reports whether r, a request to the methods of the jobs
+// service that may change something, ended with status 4xx before it
+// reached a method that changes or runs something: a body that is not well
+// formed, headers of MCP that do not match it, a path that no method
+// serves. The body is not read for it.
+func refusedBefore(r *http.Request, call *auditCall, status int) bool {
+	return jobsPath(r.URL.Path) && r.Method != http.MethodGet && r.Method != http.MethodHead &&
+		call.action == "" && status >= 400 && status < 500
 }
 
 // jobsPath reports whether the methods of the jobs service serve path: the

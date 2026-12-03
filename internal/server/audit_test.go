@@ -1,8 +1,10 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -138,4 +140,62 @@ func TestAuditRecord(t *testing.T) {
 func itoa(n int) string {
 	b, _ := json.Marshal(n)
 	return string(b)
+}
+
+// A request that changes nothing because it was refused before an operation
+// (a body that is not well formed, MCP headers that do not match) is not in
+// the audit, but in the log with who sent it.
+func TestRefusedBeforeAnOperation(t *testing.T) {
+	var buf bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(old) })
+	s, st := newKeyServer(t)
+	s.SetAudit(st)
+	writer := makeKey(t, s, "ci", "write")
+	h := s.Handler()
+	send := func(method, path, body string, header ...string) int {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Host = "127.0.0.1:7319"
+		r.Header.Set("Authorization", "Bearer "+writer)
+		r.Header.Set("Content-Type", "application/json")
+		if path == "/mcp" {
+			setMCPHeaders(r, body)
+		}
+		for i := 0; i+1 < len(header); i += 2 {
+			r.Header.Set(header[i], header[i+1])
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	for _, tt := range []struct {
+		name, method, path, body string
+		header                   []string
+		status                   int
+	}{
+		{"a body not well formed", "POST", "/api/jobs", `{"name":"a"}`, nil, 400},
+		{"MCP headers that do not match", "POST", "/mcp", toolCall("run_job", `{"name":"a"}`), []string{"Mcp-Name", "list_jobs"}, 400},
+		{"no method", "POST", "/api/nothing", "{}", nil, 404},
+	} {
+		buf.Reset()
+		if code := send(tt.method, tt.path, tt.body, tt.header...); code != tt.status {
+			t.Errorf("%s: %d, want %d", tt.name, code, tt.status)
+		}
+		line := buf.String()
+		if !strings.Contains(line, "a request refused before an operation") || !strings.Contains(line, "who=key:ci") ||
+			!strings.Contains(line, "path="+tt.path) || !strings.Contains(line, "status="+itoa(tt.status)) {
+			t.Errorf("%s: the log: %s", tt.name, line)
+		}
+	}
+	// Not for a request that reads, nor for one the audit has.
+	buf.Reset()
+	send("GET", "/api/nothing", "")
+	send("POST", "/api/jobs/a/run", "")
+	if strings.Contains(buf.String(), "refused before") {
+		t.Errorf("the log: %s", buf.String())
+	}
+	if es, _ := st.Audit(context.Background(), "", 0, 10); len(es) != 2 || es[0].Action != "run_job" {
+		t.Errorf("the audit: %+v", es)
+	}
 }
