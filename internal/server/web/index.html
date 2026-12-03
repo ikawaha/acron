@@ -36,7 +36,14 @@
   .logout { font-size: 12px; padding: 2px 10px; }
   .updated .tz { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; }
   main { padding: 8px 24px 32px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-  @media (min-width: 1100px) { main.has-detail { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+  .splitter { display: none; }
+  @media (min-width: 1100px) {
+    main.has-detail { grid-template-columns: minmax(0, var(--split, 55%)) 8px minmax(0, 1fr); column-gap: 4px; }
+    .splitter { display: block; cursor: col-resize; border-radius: 4px; touch-action: none; position: relative; }
+    .splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; border-radius: 1px; background: var(--line); }
+    .splitter:hover::after, .splitter:focus-visible::after { background: var(--accent, var(--muted)); }
+    .splitter:focus-visible { outline: none; }
+  }
   .file-errors { margin: 8px 24px 0; padding: 10px 14px; border: 1px solid var(--fail); border-radius: 10px;
     background: color-mix(in srgb, var(--fail) 8%, var(--panel)); font-size: 13px; overflow-wrap: anywhere; }
   .file-errors ul { margin: 6px 0 0; padding-left: 18px; }
@@ -52,7 +59,18 @@
   tbody tr:hover, tbody tr.selected { background: color-mix(in srgb, var(--text) 5%, transparent); }
   tbody tr:last-child td { border-bottom: 0; }
   .name { font-weight: 600; }
+  td > .name { white-space: nowrap; }
+  .col > .panel { overflow-x: auto; }
   .desc { color: var(--muted); font-size: 12px; }
+  .desc.one-line { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  td.sched { min-width: 8em; overflow-wrap: break-word; }
+  button[data-unfold] { font-size: 12px; font-family: inherit; }
+  pre.folded { max-height: 10.5em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+  pre + button.link { display: inline-block; margin-top: 4px; }
+  details.settings { margin: 4px 0 12px; }
+  details.settings > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+  details.settings > summary:hover { color: var(--text); }
+  details.settings > dl { margin-top: 8px; }
   code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
   .state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); flex: none; }

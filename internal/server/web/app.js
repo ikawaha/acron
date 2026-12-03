@@ -30,6 +30,17 @@ let detailAudit = [];
 let viewer = null;
 let dryResult = null; // { job, res }: the latest dry run
 let showNoItems = false; // the runs whose check found nothing, folded by default
+// The settings of the job in the detail: open or not as the viewer chose
+// last (null: open when the list and the detail stand side by side).
+let settingsOpen = null;
+try { const v = localStorage.getItem("acron.settingsOpen"); if (v === "1" || v === "0") settingsOpen = v === "1"; } catch {}
+// unfolded: the long contents of the detail opened in full (tools, the
+// prompt or command), by job and what.
+let unfolded = new Set();
+// split: the width of the list beside the detail, in % of the page.
+let split = 55, splitting = false;
+try { const v = Number(localStorage.getItem("acron.split")); if (v >= 25 && v <= 80) split = v; } catch {}
+const wide = () => window.matchMedia("(min-width: 1100px)").matches;
 // The runs of the detail: the filter by status (a key of runFilters, "" for
 // all), how many are shown, and how many there are and whether there are more.
 let runFilter = "", runsShown = 30, runsTotal = 0, runsMore = false;
@@ -297,8 +308,8 @@ async function bulkAct(action) {
 }
 
 async function refresh({ auto = false } = {}) {
-  // Rendering would replace the form being filled in.
-  if (editing) return;
+  // Rendering would replace the form being filled in, or the bar dragged.
+  if (editing || splitting) return;
   try {
     // The socket of the app does not tell (it can do all).
     if (!viewer) viewer = await api("/whoami").catch(() => ({}));
@@ -466,8 +477,61 @@ async function act(action) {
   await refresh();
 }
 
-function tagsOf(j) {
-  return j.tags?.length ? `<div class="tags">${j.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : "";
+// bindSplitter lets the bar between the list and the detail set their
+// widths: dragged, or with the arrow keys; a double click goes back to the
+// default. The width is kept in the browser.
+function bindSplitter(bar) {
+  const main = bar.parentElement;
+  const set = (v, save) => {
+    split = Math.round(Math.min(80, Math.max(25, v)));
+    main.style.setProperty("--split", split + "%");
+    bar.setAttribute("aria-valuenow", split);
+    if (save) try { localStorage.setItem("acron.split", String(split)); } catch {}
+  };
+  bar.onpointerdown = e => {
+    e.preventDefault();
+    bar.setPointerCapture(e.pointerId);
+    splitting = true;
+    const r = main.getBoundingClientRect();
+    bar.onpointermove = m => set((m.clientX - r.left) / r.width * 100, false);
+    bar.onpointerup = bar.onpointercancel = () => {
+      bar.onpointermove = bar.onpointerup = bar.onpointercancel = null;
+      splitting = false;
+      set(split, true);
+    };
+  };
+  bar.ondblclick = () => set(55, true);
+  bar.onkeydown = e => {
+    const d = { ArrowLeft: -2, ArrowRight: 2 }[e.key];
+    if (d) { e.preventDefault(); set(split + d, true); }
+  };
+}
+
+// tagsOf shows the tags of a job, the first max of them when max is given
+// and the others as a count.
+function tagsOf(j, max) {
+  if (!j.tags?.length) return "";
+  const shown = max && j.tags.length > max ? j.tags.slice(0, max) : j.tags;
+  const more = j.tags.length - shown.length;
+  return `<div class="tags">${shown.map(t => `<span class="tag">${esc(t)}</span>`).join("")}${more ? `<span class="tag" title="${esc(j.tags.slice(max).join(", "))}">+${more}</span>` : ""}</div>`;
+}
+
+// foldList shows a list of the detail, such as tools: the first few, and a
+// button for the others, which shows them all.
+function foldList(key, list, empty) {
+  if (!list?.length) return esc(empty);
+  const open = unfolded.has(key) || list.length <= 6;
+  const shown = open ? list : list.slice(0, 5);
+  return `${esc(shown.join(", "))}${open ? (list.length > 6 ? ` <button class="link" data-unfold="${esc(key)}">${t("たたむ")}</button>` : "")
+    : ` <button class="link" data-unfold="${esc(key)}">${t("ほか {n} 件", { n: list.length - shown.length })}</button>`}`;
+}
+
+// foldPre shows a long text (the prompt or the command) by its first lines,
+// with a button that shows it all.
+function foldPre(key, text) {
+  const long = text.split("\n").length > 8 || text.length > 800;
+  const open = !long || unfolded.has(key);
+  return `<pre class="${open ? "" : "folded"}">${esc(text)}</pre>${long ? `<button class="link" data-unfold="${esc(key)}">${open ? t("たたむ") : t("全部表示（{n} 行）", { n: text.split("\n").length })}</button>` : ""}`;
 }
 
 // The states to filter the list by, in the order of sort=state; those in
@@ -1055,8 +1119,8 @@ function render() {
     <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
       <td class="pick"><input type="checkbox" data-pick="${esc(j.name)}" ${checked.has(j.name) ? "checked" : ""} aria-label="${esc(t("{name} を選ぶ", { name: j.name }))}"></td>
       <td><span class="state s-${j.state}" title="${esc(stateDesc[j.state] || "")}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
-      <td><div class="name">${esc(j.name)}${j.warnings?.length ? ` <span class="error" title="${t("定義に注意点があります")}">⚠</span>` : ""}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}${tagsOf(j)}${j.usage ? `<div class="desc">${t("7 日で {n} 回", { n: j.usage.runs_7d })}${j.usage.cost_usd_7d ? paren("$" + j.usage.cost_usd_7d.toFixed(2)) : ""}</div>` : ""}</td>
-      <td class="hide-sm"><span class="nowrap">${esc(j.schedule_text)}</span><div class="desc">${isOnce(j) ? t("1回だけ") + " · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
+      <td><div class="name">${esc(j.name)}${j.warnings?.length ? ` <span class="error" title="${t("定義に注意点があります")}">⚠</span>` : ""}</div>${j.description ? `<div class="desc one-line" title="${esc(j.description)}">${esc(j.description)}</div>` : ""}${tagsOf(j, 2)}${j.usage ? `<div class="desc">${t("7 日で {n} 回", { n: j.usage.runs_7d })}${j.usage.cost_usd_7d ? paren("$" + j.usage.cost_usd_7d.toFixed(2)) : ""}</div>` : ""}</td>
+      <td class="hide-sm sched">${esc(j.schedule_text)}<div class="desc">${isOnce(j) ? t("1回だけ") + " · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
       <td class="nowrap">${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
       <td class="nowrap">${recentRuns(j)}</td>
       <td class="nowrap hide-sm">${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}<div class="desc">${rel(j.last_success.started_at)}</div></button>` : '<span class="muted">—</span>'}</td>
@@ -1114,9 +1178,9 @@ function render() {
       ${t("<b>使えないジョブファイルが {n} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。", { n: fileErrors.length })}
       <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
     </section>` : ""}
-    ${view === "queue" ? renderQueuePage() : view === "timeline" ? renderTimelinePage() : view === "overview" ? renderOverview() : `<main class="${detail ? "has-detail" : ""}">
+    ${view === "queue" ? renderQueuePage() : view === "timeline" ? renderTimelinePage() : view === "overview" ? renderOverview() : `<main class="${detail ? "has-detail" : ""}" ${detail ? `style="--split:${split}%"` : ""}>
       <div class="col"><section class="panel">${list}</section></div>
-      ${detail ? renderDetail() : ""}
+      ${detail ? `<div class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="25" aria-valuemax="80" aria-valuenow="${split}" aria-label="${t("一覧と詳細の幅")}" title="${t("ドラッグで幅を変えます（ダブルクリックで戻します）")}"></div>${renderDetail()}` : ""}
     </main>`}`;
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
   $app.querySelectorAll("[data-back]").forEach(b => b.onclick = goBack);
@@ -1159,6 +1223,20 @@ function render() {
     showEvents = false; await refresh();
   };
   $app.querySelectorAll("button[data-open]").forEach(b => b.onclick = () => select(b.dataset.open));
+  $app.querySelectorAll("[data-unfold]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const k = b.dataset.unfold;
+    unfolded.has(k) ? unfolded.delete(k) : unfolded.add(k);
+    render();
+  });
+  const settings = $app.querySelector("details.settings");
+  if (settings) settings.ontoggle = () => {
+    if (settings.open === (settingsOpen ?? wide())) return;
+    settingsOpen = settings.open;
+    try { localStorage.setItem("acron.settingsOpen", settingsOpen ? "1" : "0"); } catch {}
+  };
+  const splitter = $app.querySelector(".splitter");
+  if (splitter) bindSplitter(splitter);
   $app.querySelectorAll("button[data-job][data-run]").forEach(b => b.onclick = async e => {
     e.stopPropagation(); // not the selection of the row alone
     if (selected !== b.dataset.job) { selected = b.dataset.job; logRun = Number(b.dataset.run); await loadDetail(false); render(); }
@@ -1294,24 +1372,27 @@ function renderDetail() {
     <dl>
       <dt>${t("スケジュール")}</dt><dd>${esc(j.schedule_text)}<div class="desc mono">${j.schedule_source ? t("ファイルの記述: ") + esc(j.schedule_source) : esc(scheduleFields(j.schedule))}</div>${oncePassed(j) ? `<div class="desc">${t("1回だけのジョブです。予定の時刻を過ぎました。「今すぐ実行」でやり直せます")}</div>` : ""}</dd>
       <dt>${t("次回")}</dt><dd>${j.next_run_at ? fmtTime(j.next_run_at) + paren(rel(j.next_run_at)) : "—"}${(j.next_runs || []).length > 1 ? `<div class="desc">${t("その後: ")}${j.next_runs.slice(1).map(fmtTime).join(t("、"))}</div>` : ""}</dd>
-      <dt>${t("作業ディレクトリ")}</dt><dd class="mono">${esc(j.workdir)}</dd>
-      ${j.kind === "prompt" ? `<dt>${t("ツール")}</dt><dd>
-        <div><span class="muted">${t("確認なしで使える（allowed_tools）:")}</span> <span class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</span></div>
-        <div><span class="muted">${t("使えない（disallowed_tools）:")}</span> <span class="mono">${esc((j.disallowed_tools || []).join(", ") || "—")}</span></div>
-        <div><span class="muted">${t("組み込みツール（tools）:")}</span> <span class="mono">${j.default_tools ? t("既定") : esc((j.tools || []).join(", ") || t("なし（MCP だけ）"))}</span></div></dd>
-      <dt>${t("サンドボックス")}</dt><dd>${sandboxText(j.sandbox)}</dd>
-      <dt>${t("モデル")}</dt><dd>${j.model ? `<span class="mono">${esc(j.model)}</span>` : t("既定")}${j.permission_mode ? `<div class="desc">permission mode: <span class="mono">${esc(j.permission_mode)}</span></div>` : ""}</dd>` : ""}
       ${j.deadline ? `<dt>${t("期限")}</dt><dd>${fmtTime(j.deadline) + paren(rel(j.deadline))}${j.state === "overdue" ? `<div class="desc error">${t("期限を過ぎています。起動できしだい、ほかのジョブより先に起動します")}</div>` : `<div class="desc">${t("この時刻までに次の実行を起動します")}</div>`}</dd>` : ""}
       ${j.queue_reason ? `<dt>${t("待機中")}</dt><dd class="${j.state === "blocked" ? "error" : "queue-reason"}">${esc(j.queue_reason)}${j.state === "blocked" ? `<div class="desc">${esc(blockedFix(j.queue_wait))}</div>` : ""}${j.queue_deadline && j.schedule.type !== "within" ? `<div class="desc">${t("{at} までに起動しなければスキップ（max_wait）", { at: fmtTime(j.queue_deadline) })}</div>` : ""}</dd>` : ""}
-      ${j.max_wait ? `<dt>${t("待ちの上限")}</dt><dd>${esc(j.max_wait)}</dd>` : ""}
       ${j.tags?.length ? `<dt>${t("タグ")}</dt><dd>${tagsOf(j)}</dd>` : ""}
-      ${j.check ? `<dt>${t("事前チェック")}</dt><dd class="mono">${esc(j.check.command)}<div class="desc">${t(j.check.mode === "per_item" ? "新しい項目があるときだけ、1 回に {n} 件まで、項目ごとに 1 回ずつ実行" : "新しい項目があるときだけ、1 回に {n} 件までまとめて実行", { n: j.check.max_items })}${j.check.dedupe ? t("。済みの項目は {days} 日覚え、{n} 回失敗した項目は止める", { days: j.check.dedupe_ttl_days, n: j.check.max_item_attempts }) : ""}</div></dd>` : ""}
-      ${j.blackout?.length ? `<dt>${t("起動しない時間帯")}</dt><dd>${j.blackout.map(esc).join(t("、"))}${j.schedule.timezone ? paren(esc(j.schedule.timezone)) : ""}<div class="desc">${t("この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます")}</div></dd>` : ""}
       <dt>${t("グループ")}</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? paren(`slot ${j.weight}`) : ""}` : "—"}</dd>
       <dt>${t("最後の成功")}</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at) + paren(`${rel(j.last_success.started_at)}${t("、")}#${j.last_success.id}`)}</button>` : t("まだありません")}${j.consecutive_failures ? `<div class="desc error">${t(j.last_success ? "そのあと {n} 回連続で失敗" : "これまで {n} 回連続で失敗", { n: j.consecutive_failures })}</div>` : ""}</dd>
       ${detail.duration ? `<dt>${t("ふだんの実行時間")}</dt><dd>${detail.duration.tentative
         ? `<span class="muted">${t("{d}ほど（参考値）", { d: dur(detail.duration.median_seconds) })}</span><div class="desc">${t("成功した {n} 回から。成功が 10 回たまるまでは参考値で、ふだんより長くても知らせません", { n: detail.duration.runs })}</div>`
         : `${t("{d}ほど", { d: dur(detail.duration.median_seconds) })}<div class="desc">${t("10 回に 9 回は {d} 以内（直近の成功した {n} 回から。待ち行列で待った時間は含めない）", { d: dur(detail.duration.p90_seconds), n: detail.duration.runs })}</div>`}</dd>` : ""}
+    </dl>
+    <details class="settings" ${(settingsOpen ?? wide()) ? "open" : ""}><summary>${t("設定")}</summary>
+    <dl>
+      <dt>${t("作業ディレクトリ")}</dt><dd class="mono">${esc(j.workdir)}</dd>
+      ${j.kind === "prompt" ? `<dt>${t("ツール")}</dt><dd>
+        <div><span class="muted">${t("確認なしで使える（allowed_tools）:")}</span> <span class="mono">${foldList(j.name + ":allowed", j.allowed_tools, "—")}</span></div>
+        <div><span class="muted">${t("使えない（disallowed_tools）:")}</span> <span class="mono">${foldList(j.name + ":disallowed", j.disallowed_tools, "—")}</span></div>
+        <div><span class="muted">${t("組み込みツール（tools）:")}</span> <span class="mono">${j.default_tools ? t("既定") : foldList(j.name + ":tools", j.tools, t("なし（MCP だけ）"))}</span></div></dd>
+      <dt>${t("サンドボックス")}</dt><dd>${sandboxText(j.sandbox)}</dd>
+      <dt>${t("モデル")}</dt><dd>${j.model ? `<span class="mono">${esc(j.model)}</span>` : t("既定")}${j.permission_mode ? `<div class="desc">permission mode: <span class="mono">${esc(j.permission_mode)}</span></div>` : ""}</dd>` : ""}
+      ${j.max_wait ? `<dt>${t("待ちの上限")}</dt><dd>${esc(j.max_wait)}</dd>` : ""}
+      ${j.check ? `<dt>${t("事前チェック")}</dt><dd class="mono">${esc(j.check.command)}<div class="desc">${t(j.check.mode === "per_item" ? "新しい項目があるときだけ、1 回に {n} 件まで、項目ごとに 1 回ずつ実行" : "新しい項目があるときだけ、1 回に {n} 件までまとめて実行", { n: j.check.max_items })}${j.check.dedupe ? t("。済みの項目は {days} 日覚え、{n} 回失敗した項目は止める", { days: j.check.dedupe_ttl_days, n: j.check.max_item_attempts }) : ""}</div></dd>` : ""}
+      ${j.blackout?.length ? `<dt>${t("起動しない時間帯")}</dt><dd>${j.blackout.map(esc).join(t("、"))}${j.schedule.timezone ? paren(esc(j.schedule.timezone)) : ""}<div class="desc">${t("この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます")}</div></dd>` : ""}
       ${j.usage ? `<dt>${t("起動回数")}</dt><dd>${t("24 時間で {day} 回、7 日で {week} 回", { day: j.usage.runs_24h, week: j.usage.runs_7d })}${j.usage.cost_usd_7d ? `<div class="desc">${t("費用 24 時間 {day}、7 日 {week}", { day: "$" + j.usage.cost_usd_24h.toFixed(2), week: "$" + j.usage.cost_usd_7d.toFixed(2) })}</div>` : ""}</dd>` : ""}
       <dt>${t("タイムアウト")}</dt><dd>${t("{n}分", { n: j.timeout_minutes })}</dd>
       <dt>${t("実行中の停止")}</dt><dd>${j.interruptible ? t("一時停止で止められる") : t("一時停止では止めない")}<div class="desc">${t("止めるときは SIGTERM のあと {d} 待って SIGKILL", { d: esc(j.stop_grace || "10s") })}</div></dd>
@@ -1322,10 +1403,7 @@ function renderDetail() {
         ? t("失敗のほか、{on}も知らせる", { on: j.notify_on.length > 1 ? t("始まったときと終わったとき") : t(notifyOnLabel[j.notify_on[0]] || j.notify_on[0]) })
         : t("失敗を知らせる")}</dd>
     </dl>
-    <h3>${j.kind === "prompt" ? t("プロンプト") : t("コマンド")}</h3>
-    <pre>${esc(j.kind === "prompt" ? j.prompt : j.command)}</pre>
-    ${detailItems ? renderItems() : ""}
-    ${renderAudit()}
+    </details>
     <h3>${t("実行履歴")} <span class="muted">${t("{n} 回", { n: runsTotal })}${runFilter ? paren(t(runFilters[runFilter].label)) : ""}</span></h3>
     <div class="filters run-filters" role="group" aria-label="${t("実行を状態で絞り込む")}">${Object.entries(runFilters).map(([k, f]) =>
       `<button class="chip ${runFilter === k ? "on" : ""}" data-run-filter="${k}" aria-pressed="${runFilter === k}">${t(f.label)}</button>`).join("")}</div>
@@ -1334,6 +1412,10 @@ function renderDetail() {
     ${runsMore ? `<div class="actions"><button id="runs-more">${t("もっと見る（{shown} / {n} 回）", { shown: detail.runs.length, n: runsTotal })}</button></div>` : ""}
     ${detail.runs.length && !runsMore ? `<div class="desc">${(j.history_days ?? defaultHistoryDays) ? t("残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は {d} 日間だけ記録を残して、そのあと消します。", { n: j.history ?? defaultHistory, d: j.history_days ?? defaultHistoryDays }) : t("残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は消します。", { n: j.history ?? defaultHistory })}</div>` : ""}
     ${logRun !== null ? renderLog() : ""}
+    <h3>${j.kind === "prompt" ? t("プロンプト") : t("コマンド")}</h3>
+    ${foldPre(j.name + ":body", j.kind === "prompt" ? j.prompt : j.command)}
+    ${detailItems ? renderItems() : ""}
+    ${renderAudit()}
   </section>`;
 }
 
