@@ -38,9 +38,13 @@ for (const k of Object.keys(opened)) try { const v = localStorage.getItem(`acron
 // unfolded: the long contents of the detail opened in full (tools, the
 // prompt or command), by job and what.
 let unfolded = new Set();
-// split: the width of the list beside the detail, in % of the page.
-let split = 55, splitting = false;
-try { const v = Number(localStorage.getItem("acron.split")); if (v >= 25 && v <= 80) split = v; } catch {}
+// colWidths: the widths of the columns of the list of jobs as the viewer
+// dragged them, in px by column (the last one takes what is left), kept in
+// the browser; null: the widths follow the contents. resizing: a border of a
+// column is being dragged.
+const listCols = ["pick", "state", "name", "schedule", "next", "recent", "last_ok"];
+let colWidths = null, resizing = false;
+try { const v = JSON.parse(localStorage.getItem("acron.colWidths") || "null"); if (v && typeof v === "object") colWidths = v; } catch {}
 const wide = () => window.matchMedia("(min-width: 1100px)").matches;
 // The runs of the detail: the filter by status (a key of runFilters, "" for
 // all), how many are shown, and how many there are and whether there are more.
@@ -310,7 +314,7 @@ async function bulkAct(action) {
 
 async function refresh({ auto = false } = {}) {
   // Rendering would replace the form being filled in, or the bar dragged.
-  if (editing || splitting) return;
+  if (editing || resizing) return;
   try {
     // The socket of the app does not tell (it can do all).
     if (!viewer) viewer = await api("/whoami").catch(() => ({}));
@@ -445,6 +449,13 @@ async function select(name) {
   // On a narrow screen the detail comes below the list.
   if (matchMedia("(max-width: 1099px)").matches) document.querySelector(".detail")?.scrollIntoView({ behavior: "smooth" });
 }
+// closeDetail closes the detail of the job, which leaves the list the whole
+// width.
+function closeDetail() {
+  if (editing && !confirm(t("編集中の内容を破棄します。"))) return;
+  editing = null; selected = null; detail = null; logRun = null; dryResult = null;
+  render();
+}
 async function showLog(id) { logRun = id; await loadDetail(false); render(); }
 
 async function act(action) {
@@ -478,34 +489,45 @@ async function act(action) {
   await refresh();
 }
 
-// bindSplitter lets the bar between the list and the detail set their
-// widths: dragged, or with the arrow keys; a double click goes back to the
-// default. The width is kept in the browser.
-function bindSplitter(bar) {
-  const main = bar.parentElement;
-  const set = (v, save) => {
-    split = Math.round(Math.min(80, Math.max(25, v)));
-    main.style.setProperty("--split", split + "%");
-    bar.setAttribute("aria-valuenow", split);
-    if (save) try { localStorage.setItem("acron.split", String(split)); } catch {}
+// bindColumns lets the borders of the columns of the list of jobs be
+// dragged. The first drag fixes the widths of all the columns as they are;
+// a double click on a border lets the contents decide them again.
+function bindColumns(table) {
+  const cols = Object.fromEntries([...table.querySelectorAll("col[data-col]")].map(c => [c.dataset.col, c]));
+  const fix = () => {
+    table.querySelectorAll("thead th[data-col]").forEach(th => cols[th.dataset.col].style.width = th.getBoundingClientRect().width + "px");
+    colWidths = Object.fromEntries(Object.entries(cols).filter(([k]) => k !== "last_ok").map(([k, c]) => [k, Math.round(parseFloat(c.style.width) || 0)]));
+    cols.last_ok.style.width = "";
+    table.classList.add("fixed");
+    fit();
   };
-  bar.onpointerdown = e => {
-    e.preventDefault();
-    bar.setPointerCapture(e.pointerId);
-    splitting = true;
-    const r = main.getBoundingClientRect();
-    bar.onpointermove = m => set((m.clientX - r.left) / r.width * 100, false);
-    bar.onpointerup = bar.onpointercancel = () => {
-      bar.onpointermove = bar.onpointerup = bar.onpointercancel = null;
-      splitting = false;
-      set(split, true);
+  const fit = () => table.style.width = `max(100%, ${Object.values(colWidths).reduce((a, b) => a + b, 0) + 100}px)`;
+  table.querySelectorAll("[data-grip]").forEach(g => {
+    g.onclick = e => e.stopPropagation();
+    g.onpointerdown = e => {
+      e.preventDefault(); e.stopPropagation();
+      if (!table.classList.contains("fixed") || !colWidths) fix();
+      const k = g.dataset.grip, x0 = e.clientX, w0 = colWidths[k];
+      g.setPointerCapture(e.pointerId);
+      resizing = true;
+      g.onpointermove = m => {
+        colWidths[k] = Math.round(Math.max(48, w0 + m.clientX - x0));
+        cols[k].style.width = colWidths[k] + "px";
+        fit();
+      };
+      g.onpointerup = g.onpointercancel = () => {
+        g.onpointermove = g.onpointerup = g.onpointercancel = null;
+        resizing = false;
+        try { localStorage.setItem("acron.colWidths", JSON.stringify(colWidths)); } catch {}
+      };
     };
-  };
-  bar.ondblclick = () => set(55, true);
-  bar.onkeydown = e => {
-    const d = { ArrowLeft: -2, ArrowRight: 2 }[e.key];
-    if (d) { e.preventDefault(); set(split + d, true); }
-  };
+    g.ondblclick = e => {
+      e.stopPropagation();
+      colWidths = null;
+      try { localStorage.removeItem("acron.colWidths"); } catch {}
+      render();
+    };
+  });
 }
 
 // tagsOf shows the tags of a job, the first max of them when max is given
@@ -1107,10 +1129,15 @@ function render() {
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
   const attention = count("failing") + count("blocked");
   const shown = jobs;
-  const th = (key, label, cls = "") => {
+  const grip = col => `<span class="grip" data-grip="${col}" title="${t("ドラッグで列の幅を変えます（ダブルクリックで戻します）")}"></span>`;
+  const th = (key, label, col, cls = "") => {
     const on = sort.key === key, desc = sort.desc ?? naturalDesc[key];
-    return `<th data-sort="${key}" class="${cls} ${on ? "sorted" : ""}" aria-sort="${on ? (desc ? "descending" : "ascending") : "none"}">${label}${on ? (desc ? " ↓" : " ↑") : ""}</th>`;
+    return `<th data-sort="${key}" data-col="${col}" class="${cls} ${on ? "sorted" : ""}" aria-sort="${on ? (desc ? "descending" : "ascending") : "none"}">${label}${on ? (desc ? " ↓" : " ↑") : ""}${grip(col)}</th>`;
   };
+  // The widths dragged are used when the columns are all shown.
+  const widths = colWidths && !matchMedia("(max-width: 700px)").matches ? colWidths : null;
+  const colgroup = `<colgroup>${listCols.map(c => `<col data-col="${c}"${widths?.[c] ? ` style="width:${widths[c]}px"` : ""}>`).join("")}</colgroup>`;
+  const tableAttrs = widths ? ` class="jobs fixed" style="width:max(100%, ${Object.values(widths).reduce((a, b) => a + b, 0) + 100}px)"` : ` class="jobs"`;
   const pages = byGroup ? 1 : Math.ceil(total / pageSize);
   const pager = pages > 1 ? `<div class="pager">
       <span>${page * pageSize + 1}–${Math.min((page + 1) * pageSize, total)} / ${total}</span>
@@ -1138,7 +1165,7 @@ function render() {
       ${total > shown.length && allShown ? `<button id="pick-matching">${t("絞り込みに合う {n} 件をすべて選ぶ", { n: total })}</button>` : ""}
       <button id="pick-clear">${t("選択を解除")}</button>
     </div>` : "";
-  const list = renderStates() + renderFilters() + bulk + (shown.length ? `<table><thead><tr><th class="pick"><input type="checkbox" id="pick-all" ${allShown ? "checked" : ""} aria-label="${t("表示中のジョブをすべて選ぶ")}"></th>${th("state", t("状態"))}${th("name", t("ジョブ"))}<th class="hide-sm">${t("スケジュール")}</th>${th("next_run", t("次回"))}${th("last_run", t("直近"))}<th class="hide-sm nowrap">${t("最後の成功")}</th></tr></thead><tbody>${rows}</tbody></table>${pager}${byGroup && total > groupedLimit ? `<div class="desc" style="padding:10px 12px">${t("{limit} 件まで表示しています（全 {n} 件）。タグやグループで絞り込んでください。", { limit: groupedLimit, n: total })}</div>` : ""}`
+  const list = renderStates() + renderFilters() + bulk + (shown.length ? `<table${tableAttrs}>${colgroup}<thead><tr><th class="pick" data-col="pick"><input type="checkbox" id="pick-all" ${allShown ? "checked" : ""} aria-label="${t("表示中のジョブをすべて選ぶ")}"></th>${th("state", t("状態"), "state")}${th("name", t("ジョブ"), "name")}<th class="hide-sm" data-col="schedule">${t("スケジュール")}${grip("schedule")}</th>${th("next_run", t("次回"), "next")}${th("last_run", t("直近"), "recent")}<th class="hide-sm nowrap" data-col="last_ok">${t("最後の成功")}</th></tr></thead><tbody>${rows}</tbody></table>${pager}${byGroup && total > groupedLimit ? `<div class="desc" style="padding:10px 12px">${t("{limit} 件まで表示しています（全 {n} 件）。タグやグループで絞り込んでください。", { limit: groupedLimit, n: total })}</div>` : ""}`
     : filtering ? `<div class="empty">${t("条件に合うジョブはありません。")}<br><button class="chip" id="clear-filters">${t("絞り込みを外す")}</button></div>`
     : stateFilter ? `<div class="empty">${t("{state}のジョブはありません。", { state: esc(stateLabel[stateFilter] || stateFilter) })}<br><button class="chip" data-state="">${t("すべてを表示")}</button></div>`
     : all ? `<div class="empty">${t("完了したジョブだけです。上の「完了も表示」で表示できます。")}</div>`
@@ -1179,9 +1206,9 @@ function render() {
       ${t("<b>使えないジョブファイルが {n} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。", { n: fileErrors.length })}
       <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
     </section>` : ""}
-    ${view === "queue" ? renderQueuePage() : view === "timeline" ? renderTimelinePage() : view === "overview" ? renderOverview() : `<main class="${detail ? "has-detail" : ""}" ${detail ? `style="--split:${split}%"` : ""}>
+    ${view === "queue" ? renderQueuePage() : view === "timeline" ? renderTimelinePage() : view === "overview" ? renderOverview() : `<main class="${detail ? "has-detail" : ""}">
       <div class="col"><section class="panel">${list}</section></div>
-      ${detail ? `<div class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="25" aria-valuemax="80" aria-valuenow="${split}" aria-label="${t("一覧と詳細の幅")}" title="${t("ドラッグで幅を変えます（ダブルクリックで戻します）")}"></div>${renderDetail()}` : ""}
+      ${detail ? renderDetail() : ""}
     </main>`}`;
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
   $app.querySelectorAll("[data-back]").forEach(b => b.onclick = goBack);
@@ -1236,8 +1263,10 @@ function render() {
     opened[k] = d.open;
     try { localStorage.setItem(`acron.${k}Open`, d.open ? "1" : "0"); } catch {}
   });
-  const splitter = $app.querySelector(".splitter");
-  if (splitter) bindSplitter(splitter);
+  const jobsTable = $app.querySelector("table.jobs");
+  if (jobsTable) bindColumns(jobsTable);
+  const close = $app.querySelector("[data-close-detail]");
+  if (close) close.onclick = closeDetail;
   $app.querySelectorAll("button[data-job][data-run]").forEach(b => b.onclick = async e => {
     e.stopPropagation(); // not the selection of the row alone
     if (selected !== b.dataset.job) { selected = b.dataset.job; logRun = Number(b.dataset.run); await loadDetail(false); render(); }
@@ -1355,6 +1384,7 @@ function renderDetail() {
       <td>${r.status === "queued" ? t("待機 ") : ""}${dur(r.duration_sec)}${runningNote(r, detail.duration)}${r.duration_note ? `<div class="desc error" title="${r.duration_note === "long" ? t("10 回に 9 回が収まる長さの 2 倍（と 5 分）を超えました") : t("ふだんの 10 分の 1 未満で終わりました。何もせずに終わったのかもしれません")}">${r.duration_note === "long" ? t("ふだんより長い") : t("ふだんより短い")}</div>` : ""}${r.items ? `<div class="desc">${t("項目 {n}", { n: r.items })}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${t("{n} ターン", { n: r.num_turns })}` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${t("{n}回目", { n: r.attempt })}` : ""}${r.not_before ? `<div class="desc">${t("{at} から", { at: fmtTime(r.not_before) })}</div>` : ""}${r.rerun_of ? `<div class="desc">${t("#{id} の入力で", { id: r.rerun_of })}</div>` : ""}</td>
     </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? t("拒否されたツール: {tools}（allowed_tools に足すか、プロンプトを見直す）", { tools: esc((r.denied_tools || []).join(", ")) }) : esc(r.error)}${r.error_kind ? `<span class="muted">${paren(errorKindLabel[r.error_kind])}</span>` : ""}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
+    ${view === "jobs" ? `<button class="close" data-close-detail aria-label="${t("詳細を閉じる")}" title="${t("詳細を閉じる（Esc）")}">×</button>` : ""}
     <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
     ${(j.warnings || []).map(w => `<div class="desc error">⚠ ${esc(w)}</div>`).join("")}
     ${j.file_error ? `<div class="desc error">${t("ジョブファイルを使えません（最後に読めた定義で動いています）: ")}${esc(j.file_error)}</div>` : ""}
@@ -1719,6 +1749,7 @@ function bindEdit() {
 
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !editing && (view === "cjob" || view === "cstate")) goBack();
+  else if (e.key === "Escape" && !editing && view === "jobs" && selected && !e.target.closest?.("input, textarea, select, dialog")) closeDetail();
 });
 window.addEventListener("hashchange", () => {
   if (editing && !confirm(t("編集中の内容を破棄します。"))) { history.replaceState(null, "", "#jobs"); return; }

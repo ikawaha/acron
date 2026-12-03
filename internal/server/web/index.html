@@ -36,14 +36,19 @@
   .logout { font-size: 12px; padding: 2px 10px; }
   .updated .tz { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; }
   main { padding: 8px 24px 32px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-  .splitter { display: none; }
-  @media (min-width: 1100px) {
-    main.has-detail { grid-template-columns: minmax(0, var(--split, 55%)) 8px minmax(0, 1fr); column-gap: 4px; }
-    .splitter { display: block; cursor: col-resize; border-radius: 4px; touch-action: none; position: relative; }
-    .splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; border-radius: 1px; background: var(--line); }
-    .splitter:hover::after, .splitter:focus-visible::after { background: var(--accent, var(--muted)); }
-    .splitter:focus-visible { outline: none; }
-  }
+  @media (min-width: 1100px) { main.has-detail { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+  th[data-col] { position: relative; }
+  .grip { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 1; touch-action: none; }
+  .grip::after { content: ""; position: absolute; top: 25%; bottom: 25%; left: 3px; width: 2px; border-radius: 1px; background: transparent; }
+  th:hover .grip::after, .grip:hover::after { background: var(--line); }
+  .grip:hover::after { background: var(--muted); }
+  table.fixed { table-layout: fixed; }
+  table.fixed td, table.fixed th { overflow: hidden; }
+  table.fixed td > .name { overflow: hidden; text-overflow: ellipsis; }
+  .detail { position: relative; }
+  .detail button.close { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; padding: 0; border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); border-radius: 6px; }
+  .detail button.close:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .detail h2 { padding-right: 32px; }
   .file-errors { margin: 8px 24px 0; padding: 10px 14px; border: 1px solid var(--fail); border-radius: 10px;
     background: color-mix(in srgb, var(--fail) 8%, var(--panel)); font-size: 13px; overflow-wrap: anywhere; }
   .file-errors ul { margin: 6px 0 0; padding-left: 18px; }
