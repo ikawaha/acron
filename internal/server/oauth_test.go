@@ -250,6 +250,12 @@ func TestMCPOAuth(t *testing.T) {
 	if w := c.mcp(tok.Access, runJob); w.Code != http.StatusForbidden || !strings.Contains(w.Header().Get("WWW-Authenticate"), `error="insufficient_scope", scope="acron:write"`) {
 		t.Errorf("run_job with acron:read: %d %q", w.Code, w.Header().Get("WWW-Authenticate"))
 	}
+	// The same for a client that takes JSON only, without a stream.
+	jsonOnly := map[string]string{"Authorization": "Bearer " + tok.Access, "Content-Type": "application/json", "Accept": "application/json",
+		"MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call", "Mcp-Name": "run_job"}
+	if w := c.do("POST", "/mcp", runJob, jsonOnly); w.Code != http.StatusForbidden || !strings.Contains(w.Header().Get("WWW-Authenticate"), `error="insufficient_scope"`) {
+		t.Errorf("run_job with acron:read, JSON only: %d %q", w.Code, w.Header().Get("WWW-Authenticate"))
+	}
 	if w := c.do("GET", "/api/status", "", map[string]string{"Authorization": "Bearer " + tok.Access}); w.Code != http.StatusUnauthorized {
 		t.Errorf("the token on the API: %d", w.Code)
 	}

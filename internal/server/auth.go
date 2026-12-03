@@ -98,7 +98,7 @@ func needsWrite(r *http.Request) bool {
 	switch {
 	case r.Method == http.MethodGet || r.Method == http.MethodHead:
 		return false
-	case r.URL.Path == "/logout" || r.URL.Path == "/mcp" || strings.HasPrefix(r.URL.Path, "/api/"):
+	case r.URL.Path == "/logout" || jobsPath(r.URL.Path):
 		return false
 	}
 	return true

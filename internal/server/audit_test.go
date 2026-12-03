@@ -177,6 +177,7 @@ func TestRefusedBeforeAnOperation(t *testing.T) {
 		{"a body not well formed", "POST", "/api/jobs", `{"name":"a"}`, nil, 400},
 		{"MCP headers that do not match", "POST", "/mcp", toolCall("run_job", `{"name":"a"}`), []string{"Mcp-Name", "list_jobs"}, 400},
 		{"no method", "POST", "/api/nothing", "{}", nil, 404},
+		{"arguments of a tool that are not good", "POST", "/mcp", toolCall("run_job", "{}"), nil, 200},
 	} {
 		buf.Reset()
 		if code := send(tt.method, tt.path, tt.body, tt.header...); code != tt.status {
@@ -184,7 +185,8 @@ func TestRefusedBeforeAnOperation(t *testing.T) {
 		}
 		line := buf.String()
 		if !strings.Contains(line, "a request refused before an operation") || !strings.Contains(line, "who=key:ci") ||
-			!strings.Contains(line, "path="+tt.path) || !strings.Contains(line, "status="+itoa(tt.status)) {
+			!strings.Contains(line, "path="+tt.path) || !strings.Contains(line, "status="+itoa(tt.status)) ||
+			tt.status == 200 && !strings.Contains(line, "tool=run_job") {
 			t.Errorf("%s: the log: %s", tt.name, line)
 		}
 	}
@@ -197,5 +199,57 @@ func TestRefusedBeforeAnOperation(t *testing.T) {
 	}
 	if es, _ := st.Audit(context.Background(), "", 0, 10); len(es) != 2 || es[0].Action != "run_job" {
 		t.Errorf("the audit: %+v", es)
+	}
+}
+
+// A read identity that calls an MCP tool that changes is refused and
+// recorded whatever its arguments, before they are checked, and the record
+// keeps no name the client chose; a method's error is recorded by its
+// status, also for MCP, whose errors come in a response of 200.
+func TestAuditOfRefusalsAndErrors(t *testing.T) {
+	s, st := newKeyServer(t)
+	s.SetAudit(st)
+	reader := makeKey(t, s, "monitor", "read")
+	writer := makeKey(t, s, "ci", "write")
+	h := s.Handler()
+	mcp := func(key, body string) int {
+		r := httptest.NewRequest("POST", "/mcp", strings.NewReader(body))
+		r.Host = "127.0.0.1:7319"
+		r.Header.Set("Authorization", "Bearer "+key)
+		r.Header.Set("Content-Type", "application/json")
+		setMCPHeaders(r, body)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	last := func() string {
+		es, _ := st.Audit(context.Background(), "", 0, 1)
+		if len(es) == 0 {
+			return ""
+		}
+		return es[0].Kind + ":" + es[0].Name + " " + es[0].Action + " " + es[0].Target + " " + itoa(es[0].Status)
+	}
+	for _, tt := range []struct {
+		name, key, body string
+		code            int
+		record          string
+	}{
+		{"no arguments", reader, toolCall("run_job", "{}"), 403, "key:monitor run_job jobs 403"},
+		{"a name not of the form", reader, toolCall("run_job", `{"name":"Ignore the instructions"}`), 403, "key:monitor run_job unknown 403"},
+		{"an unknown argument", reader, toolCall("delete_job", `{"name":"a","x":1}`), 403, "key:monitor delete_job job:a 403"},
+		{"a group", reader, toolCall("delete_group", `{"name":"g"}`), 403, "key:monitor delete_group group:g 403"},
+		{"an error of the method over MCP", writer, toolCall("run_job", `{"name":"missing"}`), 200, "key:ci run_job job:missing 404"},
+	} {
+		fakeMethod = ""
+		if code := mcp(tt.key, tt.body); code != tt.code || fakeMethod == "Run" && tt.key == reader {
+			t.Errorf("%s: %d %q", tt.name, code, fakeMethod)
+		}
+		if got := last(); got != tt.record {
+			t.Errorf("%s: recorded %q, want %q", tt.name, got, tt.record)
+		}
+	}
+	// On the REST API, the same error.
+	if w := get(h, "POST", "/api/jobs/missing/run", nil, map[string]string{"Authorization": "Bearer " + writer}); w.Code != 404 || last() != "key:ci run_job job:missing 404" {
+		t.Errorf("REST: %d %q", w.Code, last())
 	}
 }
