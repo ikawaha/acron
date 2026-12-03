@@ -429,6 +429,49 @@ func TestHealthz(t *testing.T) {
 	}
 }
 
+// The health check of a load balancer names the target by its address, not
+// by server.url: in server mode, /healthz takes any host, and only /healthz.
+func TestHealthzAnyHost(t *testing.T) {
+	send := func(s *Server, method, path string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, nil)
+		r.Host = "10.0.1.23:7319"
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, r)
+		return w
+	}
+	s, _ := newTestServer()
+	s.SetPublic("acron.example.internal", "https://acron.example.internal", true)
+	var health error
+	s.SetHealth(func(context.Context) error { return health })
+	if w := send(s, "GET", "/healthz"); w.Code != http.StatusOK || strings.TrimSpace(w.Body.String()) != "ok" {
+		t.Errorf("healthy = %d %q", w.Code, w.Body.String())
+	}
+	if w := send(s, "HEAD", "/healthz"); w.Code != http.StatusOK {
+		t.Errorf("HEAD = %d", w.Code)
+	}
+	health = errors.New("scheduler_stalled")
+	w := send(s, "GET", "/healthz")
+	if w.Code != http.StatusServiceUnavailable || strings.TrimSpace(w.Body.String()) != "scheduler_stalled" {
+		t.Errorf("stalled = %d %q", w.Code, w.Body.String())
+	}
+	if w.Header().Get("X-Frame-Options") != "DENY" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Errorf("headers = %v", w.Header())
+	}
+	// The other paths and methods still need the host.
+	for _, c := range []struct{ method, path string }{
+		{"GET", "/api/status"}, {"GET", "/"}, {"GET", "/instance"}, {"POST", "/healthz"}, {"GET", "/healthz/"},
+	} {
+		if w := send(s, c.method, c.path); w.Code != http.StatusForbidden {
+			t.Errorf("%s %s = %d, want 403", c.method, c.path, w.Code)
+		}
+	}
+	// Without server mode, the host is checked as before.
+	local, _ := newTestServer()
+	if w := send(local, "GET", "/healthz"); w.Code != http.StatusForbidden {
+		t.Errorf("not in server mode = %d, want 403", w.Code)
+	}
+}
+
 // The name of the daemon is told without the token, on TCP and on the
 // socket, for the dashboard to show which daemon it is before it logs in;
 // the login code tells the URL of the dashboard, for acron ui with only the
