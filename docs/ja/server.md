@@ -177,7 +177,7 @@ server:
         }
       }
       ```
-- **操作の記録（監査）**: 書き換えと実行の操作を、誰が（ALB の人のメールアドレス、API キーの名前、トークン、`acron ui` のログイン、このマシンの CLI）、何を（`run_job`、`pause_job`、`create_key` などの名前）、どれに（`job:<name>`、`group:<name>`、`key:<name>`）、いつ、どう終わったか（HTTP の状態。権限がなく断られた 403 も。MCP の道具も、REST の API と同じ状態で）で記録します。見るだけの操作と、形が正しくなく操作まで届かなかった要求（入力の検査で断られた 400 など）は記録しません（入力の検査などで断った書き換えの要求は、だれが・どのパスに・どの状態で送ったかを、daemon のログに警告「a request refused before an operation」として書きます）。直近 10000 件を残し、`acron audit [-job name | -group name] [-n 50]`、ジョブの詳細の「操作の記録」（直近 10 件）、`GET /audit?target=job:<name>&limit=50` で見られます。デーモンのログ（と OTel のログ）にも `audit` の行で書きます。server モードでなくても記録します
+- **操作の記録（監査）**: 書き換えと実行の操作を、誰が（ALB の人のメールアドレス、API キーの名前、トークン、`acron ui` のログイン、このマシンの CLI）、何を（`run_job`、`pause_job`、`create_key` などの名前）、どれに（`job:<name>`、`group:<name>`、`key:<name>`）、いつ、どう終わったか（HTTP の状態。権限がなく断られた 403 も。MCP の道具も、REST の API と同じ状態で）で記録します。見るだけの操作と、形が正しくなく操作まで届かなかった要求（入力の検査で断られた 400 など）は記録しません（入力の検査などで断った書き換えの要求は、だれが・どのパスに・どの状態で送ったかを、daemon のログに警告「a request refused before an operation」として書きます）。直近 10000 件を残し、`acron audit [-job name | -group name] [-n 50]`、ジョブの詳細の「操作の記録」（直近 10 件）、`GET /audit?target=job:<name>&limit=50`、MCP の `list_audit` で見られます。デーモンのログ（と OTel のログ）にも `audit` の行で書きます。server モードでなくても記録します
 
 ## 権限と出来ること
 
@@ -210,7 +210,7 @@ server:
 | グループの一覧・詳細 | `GET /api/groups`、`GET /api/groups/{name}` | `list_groups`、`get_group` | `groups` | ○ | ○ |
 | タイムライン | `GET /api/timeline` | — | — | ○ | ○ |
 | スケジュールのプレビュー | `POST /api/schedule/preview` | — | — | ○ | ○ |
-| 操作の記録 | `GET /audit` | — | `audit` | ○ | ○ |
+| 操作の記録 | `GET /audit` | `list_audit` | `audit` | ○ | ○ |
 | ジョブを作る・変える・消す | `POST /api/jobs`、`PATCH`・`DELETE /api/jobs/{name}` | `create_job`、`update_job`、`delete_job` | `create`、`rm` | — | ○ |
 | 一時停止・再開（1 つ、まとめて） | `POST /api/jobs/{name}/pause`・`resume`、`POST /api/jobs/pause`・`resume` | `pause_job`、`resume_job`、`pause_jobs`、`resume_jobs` | `pause`、`resume` | — | ○ |
 | 今すぐ実行・やり直し・取り消し | `POST /api/jobs/{name}/run`、`…/runs/{run}/rerun`、`…/cancel` | `run_job`、`rerun_job`、`cancel_job` | `run`、`rerun`、`cancel` | — | ○ |
@@ -218,7 +218,7 @@ server:
 | 項目を戻す | `POST /api/jobs/{name}/items/reset` | `reset_items` | `items -reset` | — | ○ |
 | グループを作る・変える・消す | `POST /api/groups`、`PATCH`・`DELETE /api/groups/{name}` | `create_group`、`update_group`、`delete_group` | — | — | ○ |
 
-- MCP で `read` が呼べるのは、読むだけの 9 つのツール（`list_jobs`、`get_job`、`get_log`、`list_runs`、`list_events`、`list_items`、`list_queue`、`list_groups`、`get_group`）と、`tools/list` などのツールを呼ばない要求だけです。`dry_run_job` は事前チェックのコマンドを動かすので `write` です
+- MCP で `read` が呼べるのは、読むだけの 10 のツール（`list_jobs`、`get_job`、`get_log`、`list_runs`、`list_events`、`list_audit`、`list_items`、`list_queue`、`list_groups`、`get_group`）と、`tools/list` などのツールを呼ばない要求だけです。`dry_run_job` は事前チェックのコマンドを動かすので `write` です
 - MCP の要求は、1 つの JSON-RPC のメッセージで、キーを小文字で 1 度ずつ書いたものだけを受け付けます。まとめた要求（バッチ）や、`method` と `Method` のように同じキーを 2 度書いた要求は、ロールにかかわらず 400 で断ります
 - `read` でも、ジョブの定義（コマンド、プロンプト）と実行の出力は読めます。出力に秘密の値を書くジョブがあるなら、`read` を渡す相手に気をつけてください
 - 断られた書き換えの要求（403）も、操作の記録に残ります

@@ -566,6 +566,21 @@ type (
 		// Whether only the tail of the output is included
 		Truncated bool
 	}
+	// ListAuditPayload defines the JSON payload for the acron.list_audit tool.
+	ListAuditPayload = struct {
+		// Only the entries on this target, such as job:daily-report or
+		// group:example-api
+		Target *string
+		// Only the entries older than this ID, such as the id of the last entry of a
+		// previous call, for the next page
+		Before *int64
+		// Maximum number of entries: 50 when left out or not positive, at most 500
+		Limit *int
+	}
+	// ListAuditResult defines the JSON result for the acron.list_audit tool.
+	ListAuditResult = struct {
+		Entries []*AuditEntry
+	}
 	// ListEventsPayload defines the JSON payload for the acron.list_events tool.
 	ListEventsPayload = struct {
 		// Only the events after this ID, such as the last_id of a previous call
@@ -1730,6 +1745,26 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string
+	}
+	// AuditEntry is a nested type used by the generated JSON contract.
+	AuditEntry = struct {
+		// ID of the entry, for the next page (before)
+		ID int64
+		// When it was answered
+		At string
+		// How the request came, as in whoami
+		Kind string
+		// Who sent it, as in whoami
+		Name string
+		// The role of who sent it
+		Role string
+		// What it did, in the words of the MCP tools (run_job, pause_job, create_key,
+		// ...)
+		Action string
+		// What it did it on: job:<name>, group:<name>, key:<name>, jobs for many
+		Target string
+		// The HTTP status it ended with: 403 for a refusal for lack of permission
+		Status int
 	}
 	// BulkItem is a nested type used by the generated JSON contract.
 	BulkItem = struct {

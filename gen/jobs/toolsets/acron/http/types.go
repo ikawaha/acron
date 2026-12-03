@@ -611,6 +611,27 @@ type (
 		// Whether only the tail of the output is included
 		Truncated *bool `json:"truncated"`
 	}
+	// ListAuditPayloadTransport is the internal JSON transport type for ListAuditPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListAuditPayloadTransport struct {
+		// Only the entries on this target, such as job:daily-report or
+		// group:example-api
+		Target *string `json:"target,omitempty"`
+		// Only the entries older than this ID, such as the id of the last entry of a
+		// previous call, for the next page
+		Before *int64 `json:"before,omitempty"`
+		// Maximum number of entries: 50 when left out or not positive, at most 500
+		Limit *int `json:"limit,omitempty"`
+	}
+	// ListAuditResultTransport is the internal JSON transport type for ListAuditResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListAuditResultTransport struct {
+		Entries []*AuditEntryTransport `json:"entries"`
+	}
 	// ListEventsPayloadTransport is the internal JSON transport type for ListEventsPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -1865,6 +1886,29 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
+	}
+	// AuditEntryTransport is the internal JSON transport type for AuditEntryTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	AuditEntryTransport struct {
+		// ID of the entry, for the next page (before)
+		ID *int64 `json:"id"`
+		// When it was answered
+		At *string `json:"at"`
+		// How the request came, as in whoami
+		Kind *string `json:"kind"`
+		// Who sent it, as in whoami
+		Name *string `json:"name"`
+		// The role of who sent it
+		Role *string `json:"role"`
+		// What it did, in the words of the MCP tools (run_job, pause_job, create_key,
+		// ...)
+		Action *string `json:"action"`
+		// What it did it on: job:<name>, group:<name>, key:<name>, jobs for many
+		Target *string `json:"target"`
+		// The HTTP status it ended with: 403 for a refusal for lack of permission
+		Status *int `json:"status"`
 	}
 	// BulkItemTransport is the internal JSON transport type for BulkItemTransport.
 	// It lives in the toolset-local http package and is used only for JSON

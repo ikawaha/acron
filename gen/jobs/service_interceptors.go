@@ -99,6 +99,12 @@ type (
 	readAccessListEventsServerUnaryInfo struct {
 		readAccessListEventsInfo
 	}
+	readAccessAuditInfo struct {
+		rawPayload any
+	}
+	readAccessAuditServerUnaryInfo struct {
+		readAccessAuditInfo
+	}
 	readAccessPreviewScheduleInfo struct {
 		rawPayload any
 	}
@@ -428,6 +434,15 @@ func WrapListEventsEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.End
 	return endpoint
 }
 
+// WrapAuditEndpoint wraps the audit endpoint with the server-side interceptors
+// defined in the design.
+func WrapAuditEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	if i != nil {
+		endpoint = wrapAuditReadAccess(endpoint, i)
+	}
+	return endpoint
+}
+
 // WrapPreviewScheduleEndpoint wraps the preview_schedule endpoint with the
 // server-side interceptors defined in the design.
 func WrapPreviewScheduleEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
@@ -645,6 +660,26 @@ func (info *readAccessListEventsInfo) RawPayload() any {
 
 // CallType reports that this is a server endpoint call.
 func (info *readAccessListEventsServerUnaryInfo) CallType() goa.InterceptorCallType {
+	return goa.InterceptorUnary
+}
+
+// Service returns the service selected for this interceptor call.
+func (info *readAccessAuditInfo) Service() string {
+	return "jobs"
+}
+
+// Method returns the method selected for this interceptor call.
+func (info *readAccessAuditInfo) Method() string {
+	return "Audit"
+}
+
+// RawPayload returns the payload supplied for this interceptor call.
+func (info *readAccessAuditInfo) RawPayload() any {
+	return info.rawPayload
+}
+
+// CallType reports that this is a server endpoint call.
+func (info *readAccessAuditServerUnaryInfo) CallType() goa.InterceptorCallType {
 	return goa.InterceptorUnary
 }
 

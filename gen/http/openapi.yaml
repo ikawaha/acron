@@ -1654,19 +1654,19 @@ paths:
     /audit:
         get:
             tags:
-                - daemon
-            summary: audit daemon
+                - jobs
+            summary: audit jobs
             description: The record of operations, the newest first.
-            operationId: daemon#audit
+            operationId: jobs#audit
             parameters:
                 - name: target
                   in: query
-                  description: Only the entries on this target, such as job:daily-report
+                  description: Only the entries on this target, such as job:daily-report or group:example-api
                   required: false
                   type: string
                 - name: before
                   in: query
-                  description: Only the entries older than this ID, for the next page
+                  description: Only the entries older than this ID, such as the id of the last entry of a previous call, for the next page
                   required: false
                   type: integer
                   format: int64
@@ -1684,27 +1684,15 @@ paths:
                         required:
                             - entries
                 "403":
-                    description: 'forbidden: The request has no identity'
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
                     schema:
-                        $ref: '#/definitions/DaemonAuditForbiddenResponseBody'
+                        $ref: '#/definitions/JobsAuditForbiddenResponseBody'
                     examples:
                         application/vnd.goa.error:
                             fault: false
                             id: 123abc
                             message: parameter 'p' must be an integer
                             name: forbidden
-                            temporary: false
-                            timeout: false
-                "404":
-                    description: 'not_found: The daemon keeps no record of operations'
-                    schema:
-                        $ref: '#/definitions/DaemonAuditNotFoundResponseBody'
-                    examples:
-                        application/vnd.goa.error:
-                            fault: false
-                            id: 123abc
-                            message: parameter 'p' must be an integer
-                            name: not_found
                             temporary: false
                             timeout: false
             schemes:
@@ -1823,25 +1811,9 @@ definitions:
                       role: Magni nobis ex libero voluptate.
                       status: 200
                       target: job:daily-report
-                    - action: run_job
-                      at: "2026-11-26T09:00:00+09:00"
-                      id: 393831725172831149
-                      kind: Dolor tempora sint.
-                      name: Magnam nesciunt eos suscipit dolorum deserunt in.
-                      role: Magni nobis ex libero voluptate.
-                      status: 200
-                      target: job:daily-report
         description: Entries of the record of operations, the newest first
         example:
             entries:
-                - action: run_job
-                  at: "2026-11-26T09:00:00+09:00"
-                  id: 393831725172831149
-                  kind: Dolor tempora sint.
-                  name: Magnam nesciunt eos suscipit dolorum deserunt in.
-                  role: Magni nobis ex libero voluptate.
-                  status: 200
-                  target: job:daily-report
                 - action: run_job
                   at: "2026-11-26T09:00:00+09:00"
                   id: 393831725172831149
@@ -4343,92 +4315,6 @@ definitions:
             timeout: Ea vero.
         required:
             - command
-    DaemonAuditForbiddenResponseBody:
-        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
-        type: object
-        properties:
-            fault:
-                type: boolean
-                description: Is the error a server-side fault?
-                example: false
-            id:
-                type: string
-                description: ID is a unique identifier for this particular occurrence of the problem.
-                example: 123abc
-            message:
-                type: string
-                description: Message is a human-readable explanation specific to this occurrence of the problem.
-                example: parameter 'p' must be an integer
-            name:
-                type: string
-                description: Name is the name of this class of errors.
-                example: bad_request
-            temporary:
-                type: boolean
-                description: Is the error temporary?
-                example: true
-            timeout:
-                type: boolean
-                description: Is the error a timeout?
-                example: true
-        description: Error response result type (default view)
-        example:
-            fault: false
-            id: 123abc
-            message: parameter 'p' must be an integer
-            name: bad_request
-            temporary: true
-            timeout: true
-        required:
-            - name
-            - id
-            - message
-            - temporary
-            - timeout
-            - fault
-    DaemonAuditNotFoundResponseBody:
-        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
-        type: object
-        properties:
-            fault:
-                type: boolean
-                description: Is the error a server-side fault?
-                example: false
-            id:
-                type: string
-                description: ID is a unique identifier for this particular occurrence of the problem.
-                example: 123abc
-            message:
-                type: string
-                description: Message is a human-readable explanation specific to this occurrence of the problem.
-                example: parameter 'p' must be an integer
-            name:
-                type: string
-                description: Name is the name of this class of errors.
-                example: bad_request
-            temporary:
-                type: boolean
-                description: Is the error temporary?
-                example: true
-            timeout:
-                type: boolean
-                description: Is the error a timeout?
-                example: false
-        description: Error response result type (default view)
-        example:
-            fault: false
-            id: 123abc
-            message: parameter 'p' must be an integer
-            name: bad_request
-            temporary: true
-            timeout: false
-        required:
-            - name
-            - id
-            - message
-            - temporary
-            - timeout
-            - fault
     DaemonWarning:
         title: DaemonWarning
         type: object
@@ -7807,6 +7693,49 @@ definitions:
             - runs_7d
             - cost_usd_24h
             - cost_usd_7d
+    JobsAuditForbiddenResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: true
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: true
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: true
+        description: Error response result type (default view)
+        example:
+            fault: true
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: true
+            timeout: true
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
     JobsCancelConflictResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object

@@ -18,6 +18,146 @@ import (
 	goa "goa.design/goa/v3/pkg"
 )
 
+// AuditPayloadInt64Transport stores JSON fields until they have been validated.
+type AuditPayloadInt64Transport int64
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *AuditPayloadInt64Transport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int64](data)
+	if err != nil {
+		return fmt.Errorf("decode AuditPayloadInt64Transport integer: %w", err)
+	}
+	*value = AuditPayloadInt64Transport(number)
+	return nil
+}
+
+// ValidateAuditPayloadInt64Transport checks decoded JSON before it becomes a service value.
+func ValidateAuditPayloadInt64Transport(value AuditPayloadInt64Transport) (err error) {
+
+	return err
+}
+
+// AuditPayloadIntTransport stores JSON fields until they have been validated.
+type AuditPayloadIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *AuditPayloadIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode AuditPayloadIntTransport integer: %w", err)
+	}
+	*value = AuditPayloadIntTransport(number)
+	return nil
+}
+
+// ValidateAuditPayloadIntTransport checks decoded JSON before it becomes a service value.
+func ValidateAuditPayloadIntTransport(value AuditPayloadIntTransport) (err error) {
+
+	return err
+}
+
+// AuditPayloadTransport stores JSON fields until they have been validated.
+type AuditPayloadTransport struct {
+	// Only the entries on this target, such as job:daily-report or
+	// group:example-api
+	Target *string `json:"target,omitempty"`
+	// Only the entries older than this ID, such as the id of the last entry of a
+	// previous call, for the next page
+	Before *AuditPayloadInt64Transport `json:"before,omitempty"`
+	// Maximum number of entries: 50 when left out or not positive, at most 500
+	Limit *AuditPayloadIntTransport `json:"limit,omitempty"`
+}
+
+// ValidateAuditPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateAuditPayloadTransport(value *AuditPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
+	return err
+}
+
+// AuditResultAuditEntryTransport stores JSON fields until they have been validated.
+type AuditResultAuditEntryTransport struct {
+	// ID of the entry, for the next page (before)
+	ID *int64 `json:"id"`
+	// When it was answered
+	At *string `json:"at"`
+	// How the request came, as in whoami
+	Kind *string `json:"kind"`
+	// Who sent it, as in whoami
+	Name *string `json:"name"`
+	// The role of who sent it
+	Role *string `json:"role"`
+	// What it did, in the words of the MCP tools (run_job, pause_job, create_key,
+	// ...)
+	Action *string `json:"action"`
+	// What it did it on: job:<name>, group:<name>, key:<name>, jobs for many
+	Target *string `json:"target"`
+	// The HTTP status it ended with: 403 for a refusal for lack of permission
+	Status *int `json:"status"`
+}
+
+// ValidateAuditResultAuditEntryTransport checks decoded JSON before it becomes a service value.
+func ValidateAuditResultAuditEntryTransport(value *AuditResultAuditEntryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Role == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("role", "body"))
+	}
+	if value.Action == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("action", "body"))
+	}
+	if value.Target == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("target", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	return err
+}
+
+// AuditResultTransport stores JSON fields until they have been validated.
+type AuditResultTransport struct {
+	Entries []*AuditResultAuditEntryTransport `json:"entries"`
+}
+
+// ValidateAuditResultTransport checks decoded JSON before it becomes a service value.
+func ValidateAuditResultTransport(value *AuditResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Entries == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("entries", "body"))
+	}
+	for _, e := range value.Entries {
+		if e != nil {
+			if err2 := ValidateAuditResultAuditEntryTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // CancelPayloadTransport stores JSON fields until they have been validated.
 type CancelPayloadTransport struct {
 	// Job name
@@ -10163,6 +10303,63 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	return err
 }
 
+// DecodeAuditPayload checks JSON field names from the Goa design and returns a service value.
+func DecodeAuditPayload(data []byte) (out *jobs.AuditPayload, err error) {
+	var body *AuditPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode AuditPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode AuditPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode AuditPayload JSON after first value: %w", err)
+	}
+	if err := ValidateAuditPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate AuditPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.AuditPayload{
+			Target: body.Target,
+		}
+		if body.Before != nil {
+			before := int64(*body.Before)
+			out.Before = &before
+		}
+		if body.Limit != nil {
+			limit := int(*body.Limit)
+			out.Limit = &limit
+		}
+	}
+	return out, nil
+}
+
+// EncodeAuditResult turns a service value into JSON using the field names in the Goa design.
+func EncodeAuditResult(in *jobs.AuditList) ([]byte, error) {
+	var body *AuditResultTransport
+	{
+		body = &AuditResultTransport{}
+		body.Entries = make([]*AuditResultAuditEntryTransport, len(in.Entries))
+		for i, val := range in.Entries {
+			if val == nil {
+				body.Entries[i] = nil
+				continue
+			}
+			body.Entries[i] = encodeAuditEntryToAuditResultAuditEntryTransport(val)
+		}
+	}
+	if err := ValidateAuditResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate AuditResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode AuditResult JSON: %w", err)
+	}
+	return data, nil
+}
+
 // DecodeCancelPayload checks JSON field names from the Goa design and returns a service value.
 func DecodeCancelPayload(data []byte) (out *jobs.CancelPayload, err error) {
 	var body *CancelPayloadTransport
@@ -12431,6 +12628,21 @@ func decodeUpdatePayloadScheduleTransportToSchedule(v *UpdatePayloadScheduleTran
 		for i, val := range v.Days {
 			res.Days[i] = val
 		}
+	}
+
+	return res
+}
+
+func encodeAuditEntryToAuditResultAuditEntryTransport(v *jobs.AuditEntry) *AuditResultAuditEntryTransport {
+	res := &AuditResultAuditEntryTransport{
+		ID:     &v.ID,
+		At:     &v.At,
+		Kind:   &v.Kind,
+		Name:   &v.Name,
+		Role:   &v.Role,
+		Action: &v.Action,
+		Target: &v.Target,
+		Status: &v.Status,
 	}
 
 	return res

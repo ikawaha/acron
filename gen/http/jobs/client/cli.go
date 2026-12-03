@@ -1259,6 +1259,47 @@ func BuildListEventsPayload(jobsListEventsAfter *string, jobsListEventsSince *st
 	return v, nil
 }
 
+// BuildAuditPayload builds the payload for the jobs audit endpoint from CLI
+// flags.
+func BuildAuditPayload(jobsAuditTarget *string, jobsAuditBefore *string, jobsAuditLimit *string) (*jobs.AuditPayload, error) {
+	var err error
+	var target *string
+	{
+		if jobsAuditTarget != nil {
+			target = jobsAuditTarget
+		}
+	}
+	var before *int64
+	{
+		if jobsAuditBefore != nil {
+			var val int64
+			val, err = strconv.ParseInt(*jobsAuditBefore, 10, 64)
+			before = &val
+			if err != nil {
+				return nil, fmt.Errorf("invalid value for before, must be INT64")
+			}
+		}
+	}
+	var limit *int
+	{
+		if jobsAuditLimit != nil {
+			var v int64
+			v, err = strconv.ParseInt(*jobsAuditLimit, 10, strconv.IntSize)
+			val := int(v)
+			limit = &val
+			if err != nil {
+				return nil, fmt.Errorf("invalid value for limit, must be INT")
+			}
+		}
+	}
+	v := &jobs.AuditPayload{}
+	v.Target = target
+	v.Before = before
+	v.Limit = limit
+
+	return v, nil
+}
+
 // BuildPreviewSchedulePayload builds the payload for the jobs preview_schedule
 // endpoint from CLI flags.
 func BuildPreviewSchedulePayload(jobsPreviewScheduleBody *string) (*jobs.Schedule, error) {

@@ -232,9 +232,8 @@ func New(svc genjobs.Service, token, addr string, sessions Sessions) *Server {
 	mcpjobssvr.Mount(mux, mcpjobssvr.New(mcpEndpoints, mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh))
 
 	s := &Server{token: token, addr: addr, codes: newLoginCodes(), sessions: sessions, cookie: sessionCookie(addr)}
-	// What the daemon tells of itself: who a request is from, and the
-	// record of operations.
-	gendaemonsvr.Mount(mux, gendaemonsvr.New(gendaemon.NewEndpoints(daemonService{s}, daemonAccess{}), mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh, nil))
+	// What the daemon tells of itself: who a request is from.
+	gendaemonsvr.Mount(mux, gendaemonsvr.New(gendaemon.NewEndpoints(daemonService{}, daemonAccess{}), mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh, nil))
 
 	api := http.NewServeMux()
 	api.Handle("/api/", mux)

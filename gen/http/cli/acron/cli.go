@@ -24,8 +24,8 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
-		"daemon (whoami|audit)",
+		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|audit|preview-schedule|status)",
+		"daemon whoami",
 	}
 }
 
@@ -164,6 +164,11 @@ func ParseEndpoint(
 		jobsListEventsSinceFlag = new(cliStringFlag)
 		jobsListEventsLimitFlag = jobsListEventsFlags.String("limit", "50", "")
 
+		jobsAuditFlags      = flag.NewFlagSet("audit", flag.ExitOnError)
+		jobsAuditTargetFlag = new(cliStringFlag)
+		jobsAuditBeforeFlag = new(cliStringFlag)
+		jobsAuditLimitFlag  = new(cliStringFlag)
+
 		jobsPreviewScheduleFlags    = flag.NewFlagSet("preview-schedule", flag.ExitOnError)
 		jobsPreviewScheduleBodyFlag = new(cliStringFlag)
 
@@ -172,11 +177,6 @@ func ParseEndpoint(
 		daemonFlags = flag.NewFlagSet("daemon", flag.ContinueOnError)
 
 		daemonWhoamiFlags = flag.NewFlagSet("whoami", flag.ExitOnError)
-
-		daemonAuditFlags      = flag.NewFlagSet("audit", flag.ExitOnError)
-		daemonAuditTargetFlag = new(cliStringFlag)
-		daemonAuditBeforeFlag = new(cliStringFlag)
-		daemonAuditLimitFlag  = new(cliStringFlag)
 	)
 	jobsListFlags.Var(jobsListOrderFlag, "order", "")
 	jobsListFlags.Var(jobsListStateFlag, "state", "")
@@ -215,10 +215,10 @@ func ParseEndpoint(
 	jobsDeleteGroupFlags.Var(jobsDeleteGroupNameFlag, "name", "Group name")
 	jobsListEventsFlags.Var(jobsListEventsAfterFlag, "after", "")
 	jobsListEventsFlags.Var(jobsListEventsSinceFlag, "since", "")
+	jobsAuditFlags.Var(jobsAuditTargetFlag, "target", "")
+	jobsAuditFlags.Var(jobsAuditBeforeFlag, "before", "")
+	jobsAuditFlags.Var(jobsAuditLimitFlag, "limit", "")
 	jobsPreviewScheduleFlags.Var(jobsPreviewScheduleBodyFlag, "body", "")
-	daemonAuditFlags.Var(daemonAuditTargetFlag, "target", "")
-	daemonAuditFlags.Var(daemonAuditBeforeFlag, "before", "")
-	daemonAuditFlags.Var(daemonAuditLimitFlag, "limit", "")
 
 	jobsFlags.Usage = jobsUsage
 	jobsListFlags.Usage = jobsListUsage
@@ -246,12 +246,12 @@ func ParseEndpoint(
 	jobsUpdateGroupFlags.Usage = jobsUpdateGroupUsage
 	jobsDeleteGroupFlags.Usage = jobsDeleteGroupUsage
 	jobsListEventsFlags.Usage = jobsListEventsUsage
+	jobsAuditFlags.Usage = jobsAuditUsage
 	jobsPreviewScheduleFlags.Usage = jobsPreviewScheduleUsage
 	jobsStatusFlags.Usage = jobsStatusUsage
 
 	daemonFlags.Usage = daemonUsage
 	daemonWhoamiFlags.Usage = daemonWhoamiUsage
-	daemonAuditFlags.Usage = daemonAuditUsage
 
 	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
 		return nil, nil, err
@@ -364,6 +364,9 @@ func ParseEndpoint(
 			case "list-events":
 				epf = jobsListEventsFlags
 
+			case "audit":
+				epf = jobsAuditFlags
+
 			case "preview-schedule":
 				epf = jobsPreviewScheduleFlags
 
@@ -376,9 +379,6 @@ func ParseEndpoint(
 			switch epn {
 			case "whoami":
 				epf = daemonWhoamiFlags
-
-			case "audit":
-				epf = daemonAuditFlags
 
 			}
 
@@ -479,6 +479,9 @@ func ParseEndpoint(
 			case "list-events":
 				endpoint = c.ListEvents()
 				data, err = jobsc.BuildListEventsPayload(jobsListEventsAfterFlag.value, jobsListEventsSinceFlag.value, *jobsListEventsLimitFlag)
+			case "audit":
+				endpoint = c.Audit()
+				data, err = jobsc.BuildAuditPayload(jobsAuditTargetFlag.value, jobsAuditBeforeFlag.value, jobsAuditLimitFlag.value)
 			case "preview-schedule":
 				endpoint = c.PreviewSchedule()
 				data, err = jobsc.BuildPreviewSchedulePayload(jobsPreviewScheduleBodyFlag.value)
@@ -490,9 +493,6 @@ func ParseEndpoint(
 			switch epn {
 			case "whoami":
 				endpoint = c.Whoami()
-			case "audit":
-				endpoint = c.Audit()
-				data, err = daemonc.BuildAuditPayload(daemonAuditTargetFlag.value, daemonAuditBeforeFlag.value, daemonAuditLimitFlag.value)
 			}
 		}
 	}
@@ -533,6 +533,7 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    update-group: Change a group of jobs; the fields left out stay as they are.`)
 	fmt.Fprintln(os.Stderr, `    delete-group: Delete a group of jobs that no job is in.`)
 	fmt.Fprintln(os.Stderr, `    list-events: List the events of jobs: failures beginning, going on and over, and files that cannot be used, oldest first. acron does not keep what a client has seen: give after (the last_id seen before) or since to get the new ones.`)
+	fmt.Fprintln(os.Stderr, `    audit: The record of operations, the newest first.`)
 	fmt.Fprintln(os.Stderr, `    preview-schedule: Check a schedule without saving it, and tell it in words with its next run times. The dashboard uses it while a schedule is edited.`)
 	fmt.Fprintln(os.Stderr, `    status: Tell the version of the daemon and count the jobs by state.`)
 	fmt.Fprintln(os.Stderr)
@@ -1033,6 +1034,28 @@ func jobsListEventsUsage() {
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-events --after 7158067629321283437 --since \"24h\" --limit 116")
 }
 
+func jobsAuditUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs audit", os.Args[0])
+	fmt.Fprint(os.Stderr, " -target STRING")
+	fmt.Fprint(os.Stderr, " -before INT64")
+	fmt.Fprint(os.Stderr, " -limit INT")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `The record of operations, the newest first.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -target STRING: `)
+	fmt.Fprintln(os.Stderr, `    -before INT64: `)
+	fmt.Fprintln(os.Stderr, `    -limit INT: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs audit --target \"job:daily-report\" --before 2840622948079952754 --limit 3904095223655055854")
+}
+
 func jobsPreviewScheduleUsage() {
 	// Header with flags
 	fmt.Fprintf(os.Stderr, "%s [flags] jobs preview-schedule", os.Args[0])
@@ -1069,11 +1092,10 @@ func jobsStatusUsage() {
 
 // daemonUsage displays the usage of the daemon command and its subcommands.
 func daemonUsage() {
-	fmt.Fprintln(os.Stderr, `The daemon itself: who a request is from, and the record of operations.`)
+	fmt.Fprintln(os.Stderr, `The daemon itself: who a request is from.`)
 	fmt.Fprintf(os.Stderr, "Usage:\n    %s [globalflags] daemon COMMAND [flags]\n\n", os.Args[0])
 	fmt.Fprintln(os.Stderr, "COMMAND:")
 	fmt.Fprintln(os.Stderr, `    whoami: Who the request is from, for the dashboard: its kind, name and role.`)
-	fmt.Fprintln(os.Stderr, `    audit: The record of operations, the newest first.`)
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Additional help:")
 	fmt.Fprintf(os.Stderr, "    %s daemon COMMAND --help\n", os.Args[0])
@@ -1092,26 +1114,4 @@ func daemonWhoamiUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "daemon whoami")
-}
-
-func daemonAuditUsage() {
-	// Header with flags
-	fmt.Fprintf(os.Stderr, "%s [flags] daemon audit", os.Args[0])
-	fmt.Fprint(os.Stderr, " -target STRING")
-	fmt.Fprint(os.Stderr, " -before INT64")
-	fmt.Fprint(os.Stderr, " -limit INT")
-	fmt.Fprintln(os.Stderr)
-
-	// Description
-	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `The record of operations, the newest first.`)
-
-	// Flags list
-	fmt.Fprintln(os.Stderr, `    -target STRING: `)
-	fmt.Fprintln(os.Stderr, `    -before INT64: `)
-	fmt.Fprintln(os.Stderr, `    -limit INT: `)
-
-	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "daemon audit --target \"Sunt ad.\" --before 6136628806348799135 --limit 3408735528615315164")
 }

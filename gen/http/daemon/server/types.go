@@ -30,12 +30,6 @@ type WhoamiResponseBody struct {
 	Session *bool `form:"session,omitempty" json:"session,omitempty" xml:"session,omitempty"`
 }
 
-// AuditResponseBody is the type of the "daemon" service "audit" endpoint HTTP
-// response body.
-type AuditResponseBody struct {
-	Entries []*AuditEntryResponseBody `form:"entries" json:"entries" xml:"entries"`
-}
-
 // WhoamiForbiddenResponseBody is the type of the "daemon" service "whoami"
 // endpoint HTTP response body for the "forbidden" error.
 type WhoamiForbiddenResponseBody struct {
@@ -54,63 +48,6 @@ type WhoamiForbiddenResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
-// AuditNotFoundResponseBody is the type of the "daemon" service "audit"
-// endpoint HTTP response body for the "not_found" error.
-type AuditNotFoundResponseBody struct {
-	// Name is the name of this class of errors.
-	Name string `form:"name" json:"name" xml:"name"`
-	// ID is a unique identifier for this particular occurrence of the problem.
-	ID string `form:"id" json:"id" xml:"id"`
-	// Message is a human-readable explanation specific to this occurrence of the
-	// problem.
-	Message string `form:"message" json:"message" xml:"message"`
-	// Is the error temporary?
-	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
-	// Is the error a timeout?
-	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
-	// Is the error a server-side fault?
-	Fault bool `form:"fault" json:"fault" xml:"fault"`
-}
-
-// AuditForbiddenResponseBody is the type of the "daemon" service "audit"
-// endpoint HTTP response body for the "forbidden" error.
-type AuditForbiddenResponseBody struct {
-	// Name is the name of this class of errors.
-	Name string `form:"name" json:"name" xml:"name"`
-	// ID is a unique identifier for this particular occurrence of the problem.
-	ID string `form:"id" json:"id" xml:"id"`
-	// Message is a human-readable explanation specific to this occurrence of the
-	// problem.
-	Message string `form:"message" json:"message" xml:"message"`
-	// Is the error temporary?
-	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
-	// Is the error a timeout?
-	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
-	// Is the error a server-side fault?
-	Fault bool `form:"fault" json:"fault" xml:"fault"`
-}
-
-// AuditEntryResponseBody is used to define fields on response body types.
-type AuditEntryResponseBody struct {
-	// ID of the entry, for the next page (before)
-	ID int64 `form:"id" json:"id" xml:"id"`
-	// When it was answered
-	At string `form:"at" json:"at" xml:"at"`
-	// How the request came, as in whoami
-	Kind string `form:"kind" json:"kind" xml:"kind"`
-	// Who sent it, as in whoami
-	Name string `form:"name" json:"name" xml:"name"`
-	// The role of who sent it
-	Role string `form:"role" json:"role" xml:"role"`
-	// What it did, in the words of the MCP tools (run_job, pause_job, create_key,
-	// ...)
-	Action string `form:"action" json:"action" xml:"action"`
-	// What it did it on: job:<name>, group:<name>, key:<name>, jobs for many
-	Target string `form:"target" json:"target" xml:"target"`
-	// The HTTP status it ended with: 403 for a refusal for lack of permission
-	Status int `form:"status" json:"status" xml:"status"`
-}
-
 // NewWhoamiResponseBody builds the HTTP response body from the result of the
 // "whoami" endpoint of the "daemon" service.
 func NewWhoamiResponseBody(res *daemon.WhoAmI) *WhoamiResponseBody {
@@ -119,25 +56,6 @@ func NewWhoamiResponseBody(res *daemon.WhoAmI) *WhoamiResponseBody {
 		Name:    res.Name,
 		Role:    res.Role,
 		Session: res.Session,
-	}
-	return body
-}
-
-// NewAuditResponseBody builds the HTTP response body from the result of the
-// "audit" endpoint of the "daemon" service.
-func NewAuditResponseBody(res *daemon.AuditList) *AuditResponseBody {
-	body := &AuditResponseBody{}
-	if res.Entries != nil {
-		body.Entries = make([]*AuditEntryResponseBody, len(res.Entries))
-		for i, val := range res.Entries {
-			if val == nil {
-				body.Entries[i] = nil
-				continue
-			}
-			body.Entries[i] = marshalDaemonAuditEntryToAuditEntryResponseBody(val)
-		}
-	} else {
-		body.Entries = []*AuditEntryResponseBody{}
 	}
 	return body
 }
@@ -154,42 +72,4 @@ func NewWhoamiForbiddenResponseBody(res *goa.ServiceError) *WhoamiForbiddenRespo
 		Fault:     res.Fault,
 	}
 	return body
-}
-
-// NewAuditNotFoundResponseBody builds the HTTP response body from the result
-// of the "audit" endpoint of the "daemon" service.
-func NewAuditNotFoundResponseBody(res *goa.ServiceError) *AuditNotFoundResponseBody {
-	body := &AuditNotFoundResponseBody{
-		Name:      res.Name,
-		ID:        res.ID,
-		Message:   res.Message,
-		Temporary: res.Temporary,
-		Timeout:   res.Timeout,
-		Fault:     res.Fault,
-	}
-	return body
-}
-
-// NewAuditForbiddenResponseBody builds the HTTP response body from the result
-// of the "audit" endpoint of the "daemon" service.
-func NewAuditForbiddenResponseBody(res *goa.ServiceError) *AuditForbiddenResponseBody {
-	body := &AuditForbiddenResponseBody{
-		Name:      res.Name,
-		ID:        res.ID,
-		Message:   res.Message,
-		Temporary: res.Temporary,
-		Timeout:   res.Timeout,
-		Fault:     res.Fault,
-	}
-	return body
-}
-
-// NewAuditPayload builds a daemon service audit endpoint payload.
-func NewAuditPayload(target *string, before *int64, limit *int) *daemon.AuditPayload {
-	v := &daemon.AuditPayload{}
-	v.Target = target
-	v.Before = before
-	v.Limit = limit
-
-	return v
 }

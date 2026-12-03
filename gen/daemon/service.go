@@ -17,16 +17,13 @@ import (
 	strconv "strconv"
 	utf8 "unicode/utf8"
 
-	rawjson "goa.design/goa-ai/runtime/agent/rawjson"
 	goa "goa.design/goa/v3/pkg"
 )
 
-// The daemon itself: who a request is from, and the record of operations.
+// The daemon itself: who a request is from.
 type Service interface {
 	// Who the request is from, for the dashboard: its kind, name and role.
 	Whoami(context.Context) (res *WhoAmI, err error)
-	// The record of operations, the newest first.
-	Audit(context.Context, *AuditPayload) (res *AuditList, err error)
 }
 
 // APIName is the name of the API as defined in the design.
@@ -43,43 +40,7 @@ const ServiceName = "daemon"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [2]string{"whoami", "audit"}
-
-// An operation that changed or ran something, or was refused
-type AuditEntry struct {
-	// ID of the entry, for the next page (before)
-	ID int64
-	// When it was answered
-	At string
-	// How the request came, as in whoami
-	Kind string
-	// Who sent it, as in whoami
-	Name string
-	// The role of who sent it
-	Role string
-	// What it did, in the words of the MCP tools (run_job, pause_job, create_key,
-	// ...)
-	Action string
-	// What it did it on: job:<name>, group:<name>, key:<name>, jobs for many
-	Target string
-	// The HTTP status it ended with: 403 for a refusal for lack of permission
-	Status int
-}
-
-// AuditList is the result type of the daemon service audit method.
-type AuditList struct {
-	Entries []*AuditEntry
-}
-
-// AuditPayload is the payload type of the daemon service audit method.
-type AuditPayload struct {
-	// Only the entries on this target, such as job:daily-report
-	Target *string
-	// Only the entries older than this ID, for the next page
-	Before *int64
-	// Maximum number of entries: 50 when left out or not positive, at most 500
-	Limit *int
-}
+var MethodNames = [1]string{"whoami"}
 
 // WhoAmI is the result type of the daemon service whoami method.
 type WhoAmI struct {
@@ -101,130 +62,6 @@ type WhoAmI struct {
 // MakeForbidden builds a goa.ServiceError from an error.
 func MakeForbidden(err error) *goa.ServiceError {
 	return goa.NewServiceError(err, "forbidden", false, false, false)
-}
-
-// MakeNotFound builds a goa.ServiceError from an error.
-func MakeNotFound(err error) *goa.ServiceError {
-	return goa.NewServiceError(err, "not_found", false, false, false)
-}
-
-// auditEntryInt64Transport stores JSON fields until they have been validated.
-type auditEntryInt64Transport int64
-
-// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
-// declared range. Decimal and exponent spellings do not change its value.
-func (value *auditEntryInt64Transport) UnmarshalJSON(data []byte) error {
-	number, err := rawjson.DecodeInteger[int64](data)
-	if err != nil {
-		return fmt.Errorf("decode auditEntryInt64Transport integer: %w", err)
-	}
-	*value = auditEntryInt64Transport(number)
-	return nil
-}
-
-// ValidateauditEntryInt64Transport checks decoded JSON before it becomes a service value.
-func ValidateauditEntryInt64Transport(value auditEntryInt64Transport) (err error) {
-
-	return err
-}
-
-// auditEntryIntTransport stores JSON fields until they have been validated.
-type auditEntryIntTransport int
-
-// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
-// declared range. Decimal and exponent spellings do not change its value.
-func (value *auditEntryIntTransport) UnmarshalJSON(data []byte) error {
-	number, err := rawjson.DecodeInteger[int](data)
-	if err != nil {
-		return fmt.Errorf("decode auditEntryIntTransport integer: %w", err)
-	}
-	*value = auditEntryIntTransport(number)
-	return nil
-}
-
-// ValidateauditEntryIntTransport checks decoded JSON before it becomes a service value.
-func ValidateauditEntryIntTransport(value auditEntryIntTransport) (err error) {
-
-	return err
-}
-
-// jsonAuditEntryTransport stores JSON fields until they have been validated.
-type jsonAuditEntryTransport struct {
-	// ID of the entry, for the next page (before)
-	ID *auditEntryInt64Transport `json:"id"`
-	// When it was answered
-	At *string `json:"at"`
-	// How the request came, as in whoami
-	Kind *string `json:"kind"`
-	// Who sent it, as in whoami
-	Name *string `json:"name"`
-	// The role of who sent it
-	Role *string `json:"role"`
-	// What it did, in the words of the MCP tools (run_job, pause_job, create_key,
-	// ...)
-	Action *string `json:"action"`
-	// What it did it on: job:<name>, group:<name>, key:<name>, jobs for many
-	Target *string `json:"target"`
-	// The HTTP status it ended with: 403 for a refusal for lack of permission
-	Status *auditEntryIntTransport `json:"status"`
-}
-
-// validatejsonAuditEntryTransport checks decoded JSON before it becomes a service value.
-func validatejsonAuditEntryTransport(value *jsonAuditEntryTransport) (err error) {
-	if value == nil {
-		return goa.MissingFieldError("body", "JSON value")
-	}
-	if value.ID == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
-	}
-	if value.At == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
-	}
-	if value.Kind == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
-	}
-	if value.Name == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
-	}
-	if value.Role == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("role", "body"))
-	}
-	if value.Action == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("action", "body"))
-	}
-	if value.Target == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("target", "body"))
-	}
-	if value.Status == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
-	}
-	if value.At != nil {
-		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
-	}
-	return err
-}
-
-// jsonAuditListTransport stores JSON fields until they have been validated.
-type jsonAuditListTransport struct {
-	Entries []*jsonAuditEntryTransport `json:"entries"`
-}
-
-// validatejsonAuditListTransport checks decoded JSON before it becomes a service value.
-func validatejsonAuditListTransport(value *jsonAuditListTransport) (err error) {
-	if value == nil {
-		return goa.MissingFieldError("body", "JSON value")
-	}
-	if value.Entries == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("entries", "body"))
-	}
-	for _, e := range value.Entries {
-		if e != nil {
-			if err2 := validatejsonAuditEntryTransport(e); err2 != nil {
-				err = goa.MergeErrors(err, err2)
-			}
-		}
-	}
-	return err
 }
 
 // jsonWhoAmITransport stores JSON fields until they have been validated.
@@ -266,242 +103,12 @@ func validatejsonWhoAmITransport(value *jsonWhoAmITransport) (err error) {
 	return err
 }
 
-// validateAuditEntryOriginal checks the original typed value before JSON conversion.
-func validateAuditEntryOriginal(value *AuditEntry) (err error) {
-	err = goa.MergeErrors(err, goa.ValidateFormat("value.at", value.At, goa.FormatDateTime))
-	return err
-}
-
-// validateAuditListOriginal checks the original typed value before JSON conversion.
-func validateAuditListOriginal(value *AuditList) (err error) {
-	if value.Entries == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("entries", "value"))
-	}
-	for _, e := range value.Entries {
-		if e != nil {
-			if err2 := validateAuditEntryOriginal(e); err2 != nil {
-				err = goa.MergeErrors(err, err2)
-			}
-		}
-	}
-	return err
-}
-
 // validateWhoAmIOriginal checks the original typed value before JSON conversion.
 func validateWhoAmIOriginal(value *WhoAmI) (err error) {
 	if !(value.Role == "read" || value.Role == "write") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.role", value.Role, []any{"read", "write"}))
 	}
 	return err
-}
-
-// EncodeAuditEntry turns a service value into JSON using the field names in the Goa design.
-func EncodeAuditEntry(in *AuditEntry) ([]byte, error) {
-	if err := checkAuditEntryValue(in); err != nil {
-		return nil, fmt.Errorf("encode AuditEntry JSON: %w", err)
-	}
-	if err := validateAuditEntryOriginal(in); err != nil {
-		return nil, fmt.Errorf("validate AuditEntry value: %w", err)
-	}
-	var body *jsonAuditEntryTransport
-	{
-		body = &jsonAuditEntryTransport{
-			At:     &in.At,
-			Kind:   &in.Kind,
-			Name:   &in.Name,
-			Role:   &in.Role,
-			Action: &in.Action,
-			Target: &in.Target,
-		}
-		id := auditEntryInt64Transport(in.ID)
-		body.ID = &id
-		status := auditEntryIntTransport(in.Status)
-		body.Status = &status
-	}
-	if err := validatejsonAuditEntryTransport(body); err != nil {
-		return nil, fmt.Errorf("validate AuditEntry JSON: %w", err)
-	}
-	data, err := json.Marshal(body)
-	if err != nil {
-		return nil, fmt.Errorf("encode AuditEntry JSON: %w", err)
-	}
-	return data, nil
-}
-
-// ValidateAuditEntryValue checks the original Go fields against their declared constraints.
-// It returns validation errors without encoding the value as JSON.
-
-func ValidateAuditEntryValue(in *AuditEntry) error {
-	if err := checkAuditEntryValue(in); err != nil {
-		return fmt.Errorf("validate AuditEntry value: %w", err)
-	}
-	if err := validateAuditEntryOriginal(in); err != nil {
-		return fmt.Errorf("validate AuditEntry value: %w", err)
-	}
-
-	if in == nil {
-		return goa.MissingFieldError("result", "AuditEntry")
-	}
-
-	var body *jsonAuditEntryTransport
-	{
-		body = &jsonAuditEntryTransport{
-			At:     &in.At,
-			Kind:   &in.Kind,
-			Name:   &in.Name,
-			Role:   &in.Role,
-			Action: &in.Action,
-			Target: &in.Target,
-		}
-		id := auditEntryInt64Transport(in.ID)
-		body.ID = &id
-		status := auditEntryIntTransport(in.Status)
-		body.Status = &status
-	}
-	if err := validatejsonAuditEntryTransport(body); err != nil {
-		return fmt.Errorf("validate AuditEntry value: %w", err)
-	}
-	return nil
-}
-
-// DecodeAuditEntry checks JSON field names from the Goa design and returns a service value.
-func DecodeAuditEntry(data []byte) (out *AuditEntry, err error) {
-	root, err := readStrictJSON(data)
-	if err != nil {
-		return out, fmt.Errorf("decode AuditEntry JSON: %w", err)
-	}
-	if err := validateAuditEntryJSONValue("", root, ""); err != nil {
-		return out, fmt.Errorf("decode AuditEntry JSON: %w", err)
-	}
-	var body *jsonAuditEntryTransport
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&body); err != nil {
-		return out, fmt.Errorf("decode AuditEntry JSON: %w", err)
-	}
-	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		if err == nil {
-			return out, fmt.Errorf("decode AuditEntry JSON: multiple JSON values")
-		}
-		return out, fmt.Errorf("decode AuditEntry JSON after first value: %w", err)
-	}
-	if err := validatejsonAuditEntryTransport(body); err != nil {
-		return out, fmt.Errorf("validate AuditEntry JSON: %w", err)
-	}
-	{
-		out = &AuditEntry{
-			ID:     int64(*body.ID),
-			At:     *body.At,
-			Kind:   *body.Kind,
-			Name:   *body.Name,
-			Role:   *body.Role,
-			Action: *body.Action,
-			Target: *body.Target,
-			Status: int(*body.Status),
-		}
-	}
-	return out, nil
-}
-
-// EncodeAuditList turns a service value into JSON using the field names in the Goa design.
-func EncodeAuditList(in *AuditList) ([]byte, error) {
-	if err := checkAuditListValue(in); err != nil {
-		return nil, fmt.Errorf("encode AuditList JSON: %w", err)
-	}
-	if err := validateAuditListOriginal(in); err != nil {
-		return nil, fmt.Errorf("validate AuditList value: %w", err)
-	}
-	var body *jsonAuditListTransport
-	{
-		body = &jsonAuditListTransport{}
-		body.Entries = make([]*jsonAuditEntryTransport, len(in.Entries))
-		for i, val := range in.Entries {
-			if val == nil {
-				body.Entries[i] = nil
-				continue
-			}
-			body.Entries[i] = encodeAuditEntryToAuditEntryTransport(val)
-		}
-	}
-	if err := validatejsonAuditListTransport(body); err != nil {
-		return nil, fmt.Errorf("validate AuditList JSON: %w", err)
-	}
-	data, err := json.Marshal(body)
-	if err != nil {
-		return nil, fmt.Errorf("encode AuditList JSON: %w", err)
-	}
-	return data, nil
-}
-
-// ValidateAuditListValue checks the original Go fields against their declared constraints.
-// It returns validation errors without encoding the value as JSON.
-
-func ValidateAuditListValue(in *AuditList) error {
-	if err := checkAuditListValue(in); err != nil {
-		return fmt.Errorf("validate AuditList value: %w", err)
-	}
-	if err := validateAuditListOriginal(in); err != nil {
-		return fmt.Errorf("validate AuditList value: %w", err)
-	}
-
-	if in == nil {
-		return goa.MissingFieldError("result", "AuditList")
-	}
-
-	var body *jsonAuditListTransport
-	{
-		body = &jsonAuditListTransport{}
-		body.Entries = make([]*jsonAuditEntryTransport, len(in.Entries))
-		for i, val := range in.Entries {
-			if val == nil {
-				body.Entries[i] = nil
-				continue
-			}
-			body.Entries[i] = encodeAuditEntryToAuditEntryTransport(val)
-		}
-	}
-	if err := validatejsonAuditListTransport(body); err != nil {
-		return fmt.Errorf("validate AuditList value: %w", err)
-	}
-	return nil
-}
-
-// DecodeAuditList checks JSON field names from the Goa design and returns a service value.
-func DecodeAuditList(data []byte) (out *AuditList, err error) {
-	root, err := readStrictJSON(data)
-	if err != nil {
-		return out, fmt.Errorf("decode AuditList JSON: %w", err)
-	}
-	if err := validateAuditListJSONValue("", root, ""); err != nil {
-		return out, fmt.Errorf("decode AuditList JSON: %w", err)
-	}
-	var body *jsonAuditListTransport
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&body); err != nil {
-		return out, fmt.Errorf("decode AuditList JSON: %w", err)
-	}
-	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		if err == nil {
-			return out, fmt.Errorf("decode AuditList JSON: multiple JSON values")
-		}
-		return out, fmt.Errorf("decode AuditList JSON after first value: %w", err)
-	}
-	if err := validatejsonAuditListTransport(body); err != nil {
-		return out, fmt.Errorf("validate AuditList JSON: %w", err)
-	}
-	{
-		out = &AuditList{}
-		out.Entries = make([]*AuditEntry, len(body.Entries))
-		for i, val := range body.Entries {
-			if val == nil {
-				out.Entries[i] = nil
-				continue
-			}
-			out.Entries[i] = decodeAuditEntryTransportToAuditEntry(val)
-		}
-	}
-	return out, nil
 }
 
 // EncodeWhoAmI turns a service value into JSON using the field names in the Goa design.
@@ -596,241 +203,6 @@ func DecodeWhoAmI(data []byte) (out *WhoAmI, err error) {
 	return out, nil
 }
 
-func decodeAuditEntryTransportToAuditEntry(v *jsonAuditEntryTransport) *AuditEntry {
-	res := &AuditEntry{
-		ID:     int64(*v.ID),
-		At:     *v.At,
-		Kind:   *v.Kind,
-		Name:   *v.Name,
-		Role:   *v.Role,
-		Action: *v.Action,
-		Target: *v.Target,
-		Status: int(*v.Status),
-	}
-
-	return res
-}
-
-func encodeAuditEntryToAuditEntryTransport(v *AuditEntry) *jsonAuditEntryTransport {
-	res := &jsonAuditEntryTransport{
-		At:     &v.At,
-		Kind:   &v.Kind,
-		Name:   &v.Name,
-		Role:   &v.Role,
-		Action: &v.Action,
-		Target: &v.Target,
-	}
-	id := auditEntryInt64Transport(v.ID)
-	res.ID = &id
-	status := auditEntryIntTransport(v.Status)
-	res.Status = &status
-
-	return res
-}
-
-// validateAuditEntryJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateAuditEntryJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "object", "null", description)
-	}
-	typed, ok := value.(map[string]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
-	}
-	keys := make([]string, 0, len(typed))
-	for key := range typed {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		switch key {
-		case "action":
-			if err := validateAuditEntryJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "What it did, in the words of the MCP tools (run_job, pause_job, create_key, ...)",
-			); err != nil {
-				return err
-			}
-		case "at":
-			if err := validateAuditEntryJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "When it was answered",
-			); err != nil {
-				return err
-			}
-		case "id":
-			if err := validateAuditEntryJSONValue3(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "ID of the entry, for the next page (before)",
-			); err != nil {
-				return err
-			}
-		case "kind":
-			if err := validateAuditEntryJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "How the request came, as in whoami",
-			); err != nil {
-				return err
-			}
-		case "name":
-			if err := validateAuditEntryJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Who sent it, as in whoami",
-			); err != nil {
-				return err
-			}
-		case "role":
-			if err := validateAuditEntryJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "The role of who sent it",
-			); err != nil {
-				return err
-			}
-		case "status":
-			if err := validateAuditEntryJSONValue4(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "The HTTP status it ended with: 403 for a refusal for lack of permission",
-			); err != nil {
-				return err
-			}
-		case "target":
-			if err := validateAuditEntryJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "What it did it on: job:<name>, group:<name>, key:<name>, jobs for many",
-			); err != nil {
-				return err
-			}
-		default:
-			return unknownJSONFieldError(path, key, []string{
-				"action",
-				"at",
-				"id",
-				"kind",
-				"name",
-				"role",
-				"status",
-				"target",
-			})
-		}
-	}
-	return nil
-}
-
-// validateAuditEntryJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateAuditEntryJSONValue2(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "string", "null", description)
-	}
-	_, ok := value.(string)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "string", decodedJSONType(value), description)
-	}
-	return nil
-}
-
-// validateAuditEntryJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateAuditEntryJSONValue3(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
-	}
-	_, ok := value.(json.Number)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
-	}
-	return nil
-}
-
-// validateAuditEntryJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateAuditEntryJSONValue4(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
-	}
-	_, ok := value.(json.Number)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
-	}
-	return nil
-}
-
-// validateAuditListJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateAuditListJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "object", "null", description)
-	}
-	typed, ok := value.(map[string]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
-	}
-	keys := make([]string, 0, len(typed))
-	for key := range typed {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		switch key {
-		case "entries":
-			if err := validateAuditListJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "",
-			); err != nil {
-				return err
-			}
-		default:
-			return unknownJSONFieldError(path, key, []string{
-				"entries",
-			})
-		}
-	}
-	return nil
-}
-
-// validateAuditListJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateAuditListJSONValue2(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if item == nil {
-			continue
-		}
-		if err := validateAuditEntryJSONValue(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // validateWhoAmIJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateWhoAmIJSONValue(path string, value any, description string) error {
 	field := path
@@ -852,28 +224,28 @@ func validateWhoAmIJSONValue(path string, value any, description string) error {
 	for _, key := range keys {
 		switch key {
 		case "kind":
-			if err := validateAuditEntryJSONValue2(
+			if err := validateWhoAmIJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "How the request came: socket (the CLI on the machine of the daemon), session (a login of the dashboard), user (a person the load balancer or the OIDC provider logged in), key (an API key), oauth (a person through an OAuth token of acron), token (the token of the data directory)",
 			); err != nil {
 				return err
 			}
 		case "name":
-			if err := validateAuditEntryJSONValue2(
+			if err := validateWhoAmIJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The name of the identity: the e-mail address of a person, the name of an API key, empty for a login of acron ui",
 			); err != nil {
 				return err
 			}
 		case "role":
-			if err := validateAuditEntryJSONValue2(
+			if err := validateWhoAmIJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "read views only; write may change and run things too",
 			); err != nil {
 				return err
 			}
 		case "session":
-			if err := validateWhoAmIJSONValue2(
+			if err := validateWhoAmIJSONValue3(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "A person logged in with a session of acron (the OIDC provider), who logs out at acron, not at the load balancer; left out otherwise",
 			); err != nil {
@@ -893,6 +265,22 @@ func validateWhoAmIJSONValue(path string, value any, description string) error {
 
 // validateWhoAmIJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
 func validateWhoAmIJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "string", "null", description)
+	}
+	_, ok := value.(string)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "string", decodedJSONType(value), description)
+	}
+	return nil
+}
+
+// validateWhoAmIJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateWhoAmIJSONValue3(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -1062,85 +450,6 @@ func decodedJSONType(value any) string {
 // generatedJSONChildPath appends an unambiguous quoted member or array index.
 func generatedJSONChildPath(path, key string, _ bool) string {
 	return path + "[" + strconv.Quote(key) + "]"
-}
-
-// checkAuditEntryValue checks text and cycles before conversion.
-func checkAuditEntryValue(in *AuditEntry) error {
-	if in == nil {
-		return fmt.Errorf("missing root value")
-	}
-	active := make(map[any]bool)
-	if err := checkAuditEntryAuditEntryValue(in, "$", active); err != nil {
-		return err
-	}
-	return nil
-}
-
-// checkAuditEntryAuditEntryValue checks one generated value on the active path.
-func checkAuditEntryAuditEntryValue(in *AuditEntry, field string, active map[any]bool) error {
-	if in == nil {
-		return nil
-	}
-	if active[in] {
-		return fmt.Errorf("%s: cyclic Go value", field)
-	}
-	active[in] = true
-	defer delete(active, in)
-	if in != nil {
-		if !utf8.ValidString(string(in.At)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "at", false))
-		}
-		if !utf8.ValidString(string(in.Kind)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "kind", false))
-		}
-		if !utf8.ValidString(string(in.Name)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "name", false))
-		}
-		if !utf8.ValidString(string(in.Role)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "role", false))
-		}
-		if !utf8.ValidString(string(in.Action)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "action", false))
-		}
-		if !utf8.ValidString(string(in.Target)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "target", false))
-		}
-	}
-	return nil
-}
-
-// checkAuditListValue checks text and cycles before conversion.
-func checkAuditListValue(in *AuditList) error {
-	if in == nil {
-		return fmt.Errorf("missing root value")
-	}
-	active := make(map[any]bool)
-	if err := checkAuditListAuditListValue(in, "$", active); err != nil {
-		return err
-	}
-	return nil
-}
-
-// checkAuditListAuditListValue checks one generated value on the active path.
-func checkAuditListAuditListValue(in *AuditList, field string, active map[any]bool) error {
-	if in == nil {
-		return nil
-	}
-	if active[in] {
-		return fmt.Errorf("%s: cyclic Go value", field)
-	}
-	active[in] = true
-	defer delete(active, in)
-	if in != nil {
-		for index1, item1 := range in.Entries {
-			_ = index1
-			_ = item1
-			if err := checkAuditEntryAuditEntryValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "entries", false), strconv.Itoa(index1), true), active); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 // checkWhoAmIValue checks text and cycles before conversion.

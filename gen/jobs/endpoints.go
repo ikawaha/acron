@@ -40,6 +40,7 @@ type Endpoints struct {
 	UpdateGroup     goa.Endpoint
 	DeleteGroup     goa.Endpoint
 	ListEvents      goa.Endpoint
+	Audit           goa.Endpoint
 	PreviewSchedule goa.Endpoint
 	Status          goa.Endpoint
 }
@@ -72,6 +73,7 @@ func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
 		UpdateGroup:     NewUpdateGroupEndpoint(s),
 		DeleteGroup:     NewDeleteGroupEndpoint(s),
 		ListEvents:      NewListEventsEndpoint(s),
+		Audit:           NewAuditEndpoint(s),
 		PreviewSchedule: NewPreviewScheduleEndpoint(s),
 		Status:          NewStatusEndpoint(s),
 	}
@@ -100,6 +102,7 @@ func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
 	endpoints.UpdateGroup = WrapUpdateGroupEndpoint(endpoints.UpdateGroup, si)
 	endpoints.DeleteGroup = WrapDeleteGroupEndpoint(endpoints.DeleteGroup, si)
 	endpoints.ListEvents = WrapListEventsEndpoint(endpoints.ListEvents, si)
+	endpoints.Audit = WrapAuditEndpoint(endpoints.Audit, si)
 	endpoints.PreviewSchedule = WrapPreviewScheduleEndpoint(endpoints.PreviewSchedule, si)
 	endpoints.Status = WrapStatusEndpoint(endpoints.Status, si)
 	return endpoints
@@ -132,6 +135,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.UpdateGroup = m(e.UpdateGroup)
 	e.DeleteGroup = m(e.DeleteGroup)
 	e.ListEvents = m(e.ListEvents)
+	e.Audit = m(e.Audit)
 	e.PreviewSchedule = m(e.PreviewSchedule)
 	e.Status = m(e.Status)
 }
@@ -357,6 +361,15 @@ func NewListEventsEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*ListEventsPayload)
 		return s.ListEvents(ctx, p)
+	}
+}
+
+// NewAuditEndpoint returns an endpoint function that calls the method "audit"
+// of service "jobs".
+func NewAuditEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*AuditPayload)
+		return s.Audit(ctx, p)
 	}
 }
 

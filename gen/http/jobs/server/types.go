@@ -1712,6 +1712,12 @@ type ListEventsResponseBody struct {
 	LastID int64 `form:"last_id" json:"last_id" xml:"last_id"`
 }
 
+// AuditResponseBody is the type of the "jobs" service "audit" endpoint HTTP
+// response body.
+type AuditResponseBody struct {
+	Entries []*AuditEntryResponseBody `form:"entries" json:"entries" xml:"entries"`
+}
+
 // PreviewScheduleResponseBody is the type of the "jobs" service
 // "preview_schedule" endpoint HTTP response body.
 type PreviewScheduleResponseBody struct {
@@ -2814,6 +2820,24 @@ type ListEventsForbiddenResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// AuditForbiddenResponseBody is the type of the "jobs" service "audit"
+// endpoint HTTP response body for the "forbidden" error.
+type AuditForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // PreviewScheduleBadRequestResponseBody is the type of the "jobs" service
 // "preview_schedule" endpoint HTTP response body for the "bad_request" error.
 type PreviewScheduleBadRequestResponseBody struct {
@@ -3673,6 +3697,27 @@ type MissedRunsResponseBody struct {
 	// Whether the daemon found them when it started: it was not running, rather
 	// than the machine slept
 	AfterStart *bool `form:"after_start,omitempty" json:"after_start,omitempty" xml:"after_start,omitempty"`
+}
+
+// AuditEntryResponseBody is used to define fields on response body types.
+type AuditEntryResponseBody struct {
+	// ID of the entry, for the next page (before)
+	ID int64 `form:"id" json:"id" xml:"id"`
+	// When it was answered
+	At string `form:"at" json:"at" xml:"at"`
+	// How the request came, as in whoami
+	Kind string `form:"kind" json:"kind" xml:"kind"`
+	// Who sent it, as in whoami
+	Name string `form:"name" json:"name" xml:"name"`
+	// The role of who sent it
+	Role string `form:"role" json:"role" xml:"role"`
+	// What it did, in the words of the MCP tools (run_job, pause_job, create_key,
+	// ...)
+	Action string `form:"action" json:"action" xml:"action"`
+	// What it did it on: job:<name>, group:<name>, key:<name>, jobs for many
+	Target string `form:"target" json:"target" xml:"target"`
+	// The HTTP status it ended with: 403 for a refusal for lack of permission
+	Status int `form:"status" json:"status" xml:"status"`
 }
 
 // BlockedRunResponseBody is used to define fields on response body types.
@@ -4883,6 +4928,25 @@ func NewListEventsResponseBody(res *jobs.EventList) *ListEventsResponseBody {
 	return body
 }
 
+// NewAuditResponseBody builds the HTTP response body from the result of the
+// "audit" endpoint of the "jobs" service.
+func NewAuditResponseBody(res *jobs.AuditList) *AuditResponseBody {
+	body := &AuditResponseBody{}
+	if res.Entries != nil {
+		body.Entries = make([]*AuditEntryResponseBody, len(res.Entries))
+		for i, val := range res.Entries {
+			if val == nil {
+				body.Entries[i] = nil
+				continue
+			}
+			body.Entries[i] = marshalJobsAuditEntryToAuditEntryResponseBody(val)
+		}
+	} else {
+		body.Entries = []*AuditEntryResponseBody{}
+	}
+	return body
+}
+
 // NewPreviewScheduleResponseBody builds the HTTP response body from the result
 // of the "preview_schedule" endpoint of the "jobs" service.
 func NewPreviewScheduleResponseBody(res *jobs.SchedulePreview) *PreviewScheduleResponseBody {
@@ -5758,6 +5822,20 @@ func NewListEventsForbiddenResponseBody(res *goa.ServiceError) *ListEventsForbid
 	return body
 }
 
+// NewAuditForbiddenResponseBody builds the HTTP response body from the result
+// of the "audit" endpoint of the "jobs" service.
+func NewAuditForbiddenResponseBody(res *goa.ServiceError) *AuditForbiddenResponseBody {
+	body := &AuditForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewPreviewScheduleBadRequestResponseBody builds the HTTP response body from
 // the result of the "preview_schedule" endpoint of the "jobs" service.
 func NewPreviewScheduleBadRequestResponseBody(res *goa.ServiceError) *PreviewScheduleBadRequestResponseBody {
@@ -6279,6 +6357,16 @@ func NewListEventsPayload(after *int64, since *string, limit int) *jobs.ListEven
 	v := &jobs.ListEventsPayload{}
 	v.After = after
 	v.Since = since
+	v.Limit = limit
+
+	return v
+}
+
+// NewAuditPayload builds a jobs service audit endpoint payload.
+func NewAuditPayload(target *string, before *int64, limit *int) *jobs.AuditPayload {
+	v := &jobs.AuditPayload{}
+	v.Target = target
+	v.Before = before
 	v.Limit = limit
 
 	return v

@@ -142,6 +142,22 @@ func GetLogResultCodec() tools.JSONCodec[*GetLogResult] {
 	}
 }
 
+// ListAuditPayloadCodec returns a fresh codec for *ListAuditPayload.
+func ListAuditPayloadCodec() tools.JSONCodec[*ListAuditPayload] {
+	return tools.JSONCodec[*ListAuditPayload]{
+		ToJSON:   MarshalListAuditPayload,
+		FromJSON: UnmarshalListAuditPayload,
+	}
+}
+
+// ListAuditResultCodec returns a fresh codec for *ListAuditResult.
+func ListAuditResultCodec() tools.JSONCodec[*ListAuditResult] {
+	return tools.JSONCodec[*ListAuditResult]{
+		ToJSON:   MarshalListAuditResult,
+		FromJSON: UnmarshalListAuditResult,
+	}
+}
+
 // ListEventsPayloadCodec returns a fresh codec for *ListEventsPayload.
 func ListEventsPayloadCodec() tools.JSONCodec[*ListEventsPayload] {
 	return tools.JSONCodec[*ListEventsPayload]{
@@ -576,6 +592,32 @@ var (
 		},
 		FromJSON: func(data []byte) (any, error) {
 			return UnmarshalGetLogResult(data)
+		},
+	}
+	// listAuditPayloadCodec provides an untyped codec for *ListAuditPayload.
+	listAuditPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListAuditPayload); ok {
+				return MarshalListAuditPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListAuditPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListAuditPayload(data)
+		},
+	}
+	// listAuditResultCodec provides an untyped codec for *ListAuditResult.
+	listAuditResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListAuditResult); ok {
+				return MarshalListAuditResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListAuditResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListAuditResult(data)
 		},
 	}
 	// listEventsPayloadCodec provides an untyped codec for *ListEventsPayload.
@@ -4027,6 +4069,81 @@ var getLogResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("truncated")},
 		JSONType:    "boolean",
 		Description: "Whether only the tail of the output is included",
+	},
+}
+var listAuditPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("target")},
+		JSONType:    "string",
+		Description: "Only the entries on this target, such as job:daily-report or group:example-api",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("before")},
+		JSONType:    "integer",
+		Description: "Only the entries older than this ID, such as the id of the last entry of a previous call, for the next page",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("limit")},
+		JSONType:    "integer",
+		Description: "Maximum number of entries: 50 when left out or not positive, at most 500",
+	},
+}
+var listAuditResultFields = []tools.FieldMetadata{
+	{
+		JSONType:    "object",
+		Description: "Entries of the record of operations, the newest first",
+	},
+	{
+		Path:     []tools.FieldPathSegment{tools.FixedField("entries")},
+		JSONType: "array",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("entries"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "An operation that changed or ran something, or was refused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("entries"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "ID of the entry, for the next page (before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("entries"), tools.DynamicField{}, tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it was answered",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("entries"), tools.DynamicField{}, tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "How the request came, as in whoami",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("entries"), tools.DynamicField{}, tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Who sent it, as in whoami",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("entries"), tools.DynamicField{}, tools.FixedField("role")},
+		JSONType:    "string",
+		Description: "The role of who sent it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("entries"), tools.DynamicField{}, tools.FixedField("action")},
+		JSONType:    "string",
+		Description: "What it did, in the words of the MCP tools (run_job, pause_job, create_key, ...)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("entries"), tools.DynamicField{}, tools.FixedField("target")},
+		JSONType:    "string",
+		Description: "What it did it on: job:<name>, group:<name>, key:<name>, jobs for many",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("entries"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "integer",
+		Description: "The HTTP status it ended with: 403 for a refusal for lack of permission",
 	},
 }
 var listEventsPayloadFields = []tools.FieldMetadata{
@@ -11916,6 +12033,23 @@ func enrichGetLogResultValidationError(err error) error {
 	}
 	return tools.NewValidationError(ve.Error(), issues, m)
 }
+func enrichListAuditResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listAuditResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
 func enrichListEventsPayloadValidationError(err error) error {
 	var ve *tools.ValidationError
 	if !errors.As(err, &ve) {
@@ -12854,6 +12988,68 @@ func invalidGetLogResultFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(getLogResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListAuditPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListAuditPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listAuditPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListAuditResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListAuditResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listAuditResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -15025,6 +15221,97 @@ func UnmarshalGetLogResult(data []byte) (*GetLogResult, error) {
 	out.Run = decodeRunTransportToRun(in.Run)
 	if in.Input != nil {
 		out.Input = decodeRunInputTransportToRunInput(in.Input)
+	}
+	return out, nil
+}
+
+// MarshalListAuditPayload serializes *ListAuditPayload into JSON.
+func MarshalListAuditPayload(v *ListAuditPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listAuditPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListAuditPayloadTransport
+	out = &toolhttp.ListAuditPayloadTransport{
+		Target: in.Target,
+		Before: in.Before,
+		Limit:  in.Limit,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListAuditPayload deserializes JSON into *ListAuditPayload.
+func UnmarshalListAuditPayload(data []byte) (*ListAuditPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listAuditPayload JSON is empty")
+	}
+	var tv toolhttp.ListAuditPayloadTransport
+	if err := validateListAuditPayloadJSON(data); err != nil {
+		return nil, invalidListAuditPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListAuditPayloadFieldTypeError(err)
+	}
+	in := &tv
+	_ = in
+	var out *ListAuditPayload
+	out = &ListAuditPayload{
+		Target: in.Target,
+		Before: in.Before,
+		Limit:  in.Limit,
+	}
+	return out, nil
+}
+
+// MarshalListAuditResult serializes *ListAuditResult into JSON.
+func MarshalListAuditResult(v *ListAuditResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listAuditResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListAuditResultTransport
+	out = &toolhttp.ListAuditResultTransport{}
+	out.Entries = make([]*toolhttp.AuditEntryTransport, len(in.Entries))
+	for i, val := range in.Entries {
+		if val == nil {
+			out.Entries[i] = nil
+			continue
+		}
+		out.Entries[i] = encodeAuditEntryToAuditEntryTransport(val)
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListAuditResult deserializes JSON into *ListAuditResult.
+func UnmarshalListAuditResult(data []byte) (*ListAuditResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listAuditResult JSON is empty")
+	}
+	var tv toolhttp.ListAuditResultTransport
+	if err := validateListAuditResultJSON(data); err != nil {
+		return nil, invalidListAuditResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListAuditResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateListAuditResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListAuditResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ListAuditResult
+	out = &ListAuditResult{}
+	out.Entries = make([]*AuditEntry, len(in.Entries))
+	for i, val := range in.Entries {
+		if val == nil {
+			out.Entries[i] = nil
+			continue
+		}
+		out.Entries[i] = decodeAuditEntryTransportToAuditEntry(val)
 	}
 	return out, nil
 }
@@ -18027,6 +18314,26 @@ func validateListEventsResultJSON(data []byte) error {
 		return err
 	}
 	return validateListEventsResultJSONValue("", root, "")
+}
+
+// validateListAuditPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListAuditPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListAuditPayloadJSONValue("", root, "")
+}
+
+// validateListAuditResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListAuditResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListAuditResultJSONValue("", root, "")
 }
 
 // readStrictToolJSON checks the complete JSON document for malformed text and
@@ -23088,6 +23395,210 @@ func validateListEventsResultMissedRunsTransportJSONValue(path string, value any
 	return nil
 }
 
+// validateListAuditPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListAuditPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "before":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the entries older than this ID, such as the id of the last entry of a previous call, for the next page",
+			); err != nil {
+				return err
+			}
+		case "limit":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Maximum number of entries: 50 when left out or not positive, at most 500",
+			); err != nil {
+				return err
+			}
+		case "target":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the entries on this target, such as job:daily-report or group:example-api",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"before",
+				"limit",
+				"target",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListAuditResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListAuditResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "entries":
+			if err := validateListAuditResultRootEntriesJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"entries",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListAuditResultRootEntriesJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListAuditResultRootEntriesJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateListAuditResultAuditEntryTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateListAuditResultAuditEntryTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListAuditResultAuditEntryTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "action":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What it did, in the words of the MCP tools (run_job, pause_job, create_key, ...)",
+			); err != nil {
+				return err
+			}
+		case "at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When it was answered",
+			); err != nil {
+				return err
+			}
+		case "id":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "ID of the entry, for the next page (before)",
+			); err != nil {
+				return err
+			}
+		case "kind":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How the request came, as in whoami",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Who sent it, as in whoami",
+			); err != nil {
+				return err
+			}
+		case "role":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The role of who sent it",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The HTTP status it ended with: 403 for a refusal for lack of permission",
+			); err != nil {
+				return err
+			}
+		case "target":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What it did it on: job:<name>, group:<name>, key:<name>, jobs for many",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"action",
+				"at",
+				"id",
+				"kind",
+				"name",
+				"role",
+				"status",
+				"target",
+			})
+		}
+	}
+	return nil
+}
+
 // generatedJSONChildPath keeps fixed object fields dotted. After an array index
 // or caller-defined map key, it uses slash-separated paths so later keys stay clear.
 func generatedJSONChildPath(path, key string, useSlashPath bool) string {
@@ -23869,6 +24380,34 @@ func encodeRunInputToRunInputTransport(v *RunInput) *toolhttp.RunInputTransport 
 		for i, val := range v.Items {
 			res.Items[i] = val
 		}
+	}
+
+	return res
+}
+func decodeAuditEntryTransportToAuditEntry(v *toolhttp.AuditEntryTransport) *AuditEntry {
+	res := &AuditEntry{
+		ID:     *v.ID,
+		At:     *v.At,
+		Kind:   *v.Kind,
+		Name:   *v.Name,
+		Role:   *v.Role,
+		Action: *v.Action,
+		Target: *v.Target,
+		Status: *v.Status,
+	}
+
+	return res
+}
+func encodeAuditEntryToAuditEntryTransport(v *AuditEntry) *toolhttp.AuditEntryTransport {
+	res := &toolhttp.AuditEntryTransport{
+		ID:     &v.ID,
+		At:     &v.At,
+		Kind:   &v.Kind,
+		Name:   &v.Name,
+		Role:   &v.Role,
+		Action: &v.Action,
+		Target: &v.Target,
+		Status: &v.Status,
 	}
 
 	return res

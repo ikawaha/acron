@@ -38,12 +38,6 @@ type (
 	readAccessWhoamiServerUnaryInfo struct {
 		readAccessWhoamiInfo
 	}
-	readAccessAuditInfo struct {
-		rawPayload any
-	}
-	readAccessAuditServerUnaryInfo struct {
-		readAccessAuditInfo
-	}
 )
 
 // WrapWhoamiEndpoint wraps the whoami endpoint with the server-side
@@ -51,15 +45,6 @@ type (
 func WrapWhoamiEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
 	if i != nil {
 		endpoint = wrapWhoamiReadAccess(endpoint, i)
-	}
-	return endpoint
-}
-
-// WrapAuditEndpoint wraps the audit endpoint with the server-side interceptors
-// defined in the design.
-func WrapAuditEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
-	if i != nil {
-		endpoint = wrapAuditReadAccess(endpoint, i)
 	}
 	return endpoint
 }
@@ -83,25 +68,5 @@ func (info *readAccessWhoamiInfo) RawPayload() any {
 
 // CallType reports that this is a server endpoint call.
 func (info *readAccessWhoamiServerUnaryInfo) CallType() goa.InterceptorCallType {
-	return goa.InterceptorUnary
-}
-
-// Service returns the service selected for this interceptor call.
-func (info *readAccessAuditInfo) Service() string {
-	return "daemon"
-}
-
-// Method returns the method selected for this interceptor call.
-func (info *readAccessAuditInfo) Method() string {
-	return "Audit"
-}
-
-// RawPayload returns the payload supplied for this interceptor call.
-func (info *readAccessAuditInfo) RawPayload() any {
-	return info.rawPayload
-}
-
-// CallType reports that this is a server endpoint call.
-func (info *readAccessAuditServerUnaryInfo) CallType() goa.InterceptorCallType {
 	return goa.InterceptorUnary
 }

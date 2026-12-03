@@ -40,12 +40,13 @@ type Client struct {
 	UpdateGroupEndpoint     goa.Endpoint
 	DeleteGroupEndpoint     goa.Endpoint
 	ListEventsEndpoint      goa.Endpoint
+	AuditEndpoint           goa.Endpoint
 	PreviewScheduleEndpoint goa.Endpoint
 	StatusEndpoint          goa.Endpoint
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listRuns, listQueue, listTimeline, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listRuns, listQueue, listTimeline, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, audit, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -72,6 +73,7 @@ func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, res
 		UpdateGroupEndpoint:     updateGroup,
 		DeleteGroupEndpoint:     deleteGroup,
 		ListEventsEndpoint:      listEvents,
+		AuditEndpoint:           audit,
 		PreviewScheduleEndpoint: previewSchedule,
 		StatusEndpoint:          status,
 	}
@@ -421,6 +423,19 @@ func (c *Client) ListEvents(ctx context.Context, p *ListEventsPayload) (res *Eve
 		return
 	}
 	return ires.(*EventList), nil
+}
+
+// Audit calls the "audit" endpoint of the "jobs" service.
+// Audit may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
+//   - error: internal error
+func (c *Client) Audit(ctx context.Context, p *AuditPayload) (res *AuditList, err error) {
+	var ires any
+	ires, err = c.AuditEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*AuditList), nil
 }
 
 // PreviewSchedule calls the "preview_schedule" endpoint of the "jobs" service.
