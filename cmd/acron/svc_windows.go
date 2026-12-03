@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"os/exec"
 	"os/user"
@@ -164,25 +163,13 @@ func stopDaemon(cfg *config.Config, name string) error {
 	return nil
 }
 
-// askShutdown sends POST /local/shutdown over the socket.
+// askShutdown asks the daemon to stop, over the socket (the local service).
 func askShutdown(cfg *config.Config) error {
-	doer, host, err := daemonHTTP(cfg, 5*time.Second)
+	c, err := newLocalClient(cfg, 5*time.Second)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodPost, "http://"+host+"/local/shutdown", nil)
-	if err != nil {
-		return err
-	}
-	res, err := doer.Do(req)
-	if err != nil {
-		return err
-	}
-	res.Body.Close()
-	if res.StatusCode != http.StatusAccepted {
-		return fmt.Errorf("the daemon answered %s", res.Status)
-	}
-	return nil
+	return c.Shutdown(context.Background())
 }
 
 func schtasks(args ...string) ([]byte, error) {

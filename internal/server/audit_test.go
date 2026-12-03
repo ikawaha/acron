@@ -10,32 +10,51 @@ import (
 	"testing"
 )
 
-// The requests that no method of the jobs service serves are named by the
-// path (auditAction); the methods name their own (TestAuditOfMethods).
-func TestAuditAction(t *testing.T) {
+// The methods of the local service name their operation (LocalAccess), from
+// the payloads Goa checked; the ones that only read are not recorded, nor
+// are the endpoints of OAuth.
+func TestAuditOfLocal(t *testing.T) {
+	s, st := newKeyServer(t)
+	s.SetAudit(st)
+	stopped := false
+	s.SetShutdown(func() { stopped = true })
+	local := s.LocalHandler()
 	for _, tt := range []struct {
 		method, path, body string
-		action, target     string
-		ok                 bool
+		// record is the action, the target and the status recorded, "" for none.
+		record string
 	}{
-		{"POST", "/local/keys", `{"name":"ci","role":"write"}`, "create_key", "key:ci", true},
-		{"DELETE", "/local/keys/ci", "", "delete_key", "key:ci", true},
-		{"DELETE", "/local/sessions", "", "end_sessions", "sessions", true},
-		{"DELETE", "/local/oauth?email=A@example.com&client=acron_client_1", "", "revoke_mcp", "person:a@example.com client:acron_client_1", true},
-		{"DELETE", "/local/oauth?family=0a1b", "", "revoke_mcp", "family:0a1b", true},
-		{"DELETE", "/local/oauth?family=0123456789abcdef0123456789abcdef", "", "revoke_mcp", "family:01234567…", true},
-		{"GET", "/local/oauth", "", "", "", false},
-		{"POST", "/local/login-code", "", "", "", false},
-		{"POST", "/oauth/register", "{}", "", "", false},
-		{"POST", "/oauth/consent", "", "", "", false},
-		{"POST", "/oauth/token", "", "", "", false},
-		{"POST", "/oauth/revoke", "", "", "", false},
+		{"POST", "/local/keys", `{"name":"ci","role":"write"}`, "create_key key:ci 201"},
+		{"POST", "/local/keys", `{"name":"ci","role":"write"}`, "create_key key:ci 409"},
+		{"GET", "/local/keys", "", ""},
+		{"DELETE", "/local/keys/ci", "", "delete_key key:ci 204"},
+		{"DELETE", "/local/keys/ci", "", "delete_key key:ci 404"},
+		{"DELETE", "/local/sessions", "", "end_sessions sessions 200"},
+		// No authorization server here: not found, but recorded by what was asked.
+		{"DELETE", "/local/oauth?email=A@example.com&client=acron_client_1", "", "revoke_mcp person:a@example.com client:acron_client_1 404"},
+		{"DELETE", "/local/oauth?family=0123456789abcdef0123456789abcdef", "", "revoke_mcp family:01234567… 404"},
+		{"GET", "/local/oauth", "", ""},
+		{"POST", "/local/login-code", "", ""},
+		{"POST", "/local/shutdown", "", "shutdown daemon 202"},
+		{"POST", "/oauth/register", "{}", ""},
 	} {
-		r := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
-		action, target, ok := auditAction(r)
-		if action != tt.action || target != tt.target || ok != tt.ok {
-			t.Errorf("%s %s: %q %q %v, want %q %q %v", tt.method, tt.path, action, target, ok, tt.action, tt.target, tt.ok)
+		before, _ := st.Audit(context.Background(), "", 0, 1)
+		w := httptest.NewRecorder()
+		local.ServeHTTP(w, httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body)))
+		after, _ := st.Audit(context.Background(), "", 0, 1)
+		got := ""
+		if len(after) == 1 && (len(before) == 0 || after[0].ID != before[0].ID) {
+			got = after[0].Action + " " + after[0].Target + " " + itoa(after[0].Status)
+			if after[0].Kind != "socket" {
+				t.Errorf("%s %s: by %s", tt.method, tt.path, after[0].Kind)
+			}
 		}
+		if got != tt.record {
+			t.Errorf("%s %s: recorded %q, want %q (%d %s)", tt.method, tt.path, got, tt.record, w.Code, w.Body)
+		}
+	}
+	if !stopped {
+		t.Error("shutdown did not stop")
 	}
 }
 
