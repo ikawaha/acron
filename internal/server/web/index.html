@@ -155,6 +155,9 @@
   .empty .chip { margin-top: 12px; }
   .detail { padding: 16px 18px; }
   .detail h2 { margin: 0 0 4px; font-size: 17px; }
+  button.copy { padding: 0 4px; margin-left: 4px; border: 0; background: none; color: var(--muted); font-size: 13px; line-height: 1.2; vertical-align: baseline; }
+  button.copy:hover { color: var(--text); background: color-mix(in srgb, var(--muted) 15%, transparent); }
+  button.copy.copied { color: var(--ok); }
   .actions { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
   button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; cursor: pointer;
     border: 1px solid var(--line); background: var(--panel); color: var(--text); }

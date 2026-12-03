@@ -260,6 +260,8 @@ const EN = {
   "全部表示（{n} 行）": "Show all ({n} lines)",
   "ドラッグで列の幅を変えます（ダブルクリックで戻します）": "Drag to change the width of the column (double-click to reset)",
   "詳細を閉じる": "Close the detail",
+  "ジョブ名をコピー": "Copy the job name",
+  "ジョブ名と実行 ID をコピー": "Copy the job name and the run ID",
   "詳細を閉じる（Esc）": "Close the detail (Esc)",
   "残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は消します。": "These are all the runs kept. A job keeps its latest {n} runs, its latest success and the first of its failures in a row, and deletes older ones.",
   "試しに実行した結果": "Dry run",

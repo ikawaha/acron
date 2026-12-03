@@ -955,6 +955,29 @@ function openBrowser(hash) {
   window.open("/" + hash, "_blank", "noopener");
 }
 
+// runRef names a run for an agent: the job and the run, as get_log of the
+// MCP takes them, so that one can paste it to Claude.
+function runRef(name, id) { return `job: ${name}, run: ${id}`; }
+
+// copyBtn is a button that copies text, which a click on [data-copy] does.
+function copyBtn(text, label) {
+  return ` <button class="copy" data-copy="${esc(text)}" title="${esc(label)}" aria-label="${esc(label)}">⧉</button>`;
+}
+
+// copyText puts text on the clipboard: through the app of acron, whose page
+// may not write the clipboard itself; in a browser, the Clipboard API, or
+// the old way where the page is not a secure context (plain HTTP).
+async function copyText(text) {
+  if (window.acronApp?.copy) return window.acronApp.copy(text);
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return; } catch {}
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.append(ta); ta.select();
+  try { document.execCommand("copy"); } finally { ta.remove(); }
+}
+
 // browserHash is the page of the full dashboard for the page shown now.
 function browserHash() {
   if (view === "cjob" && selected) return "#jobs/" + encodeURIComponent(selected) + (logRun ? "/" + logRun : "");
@@ -1379,13 +1402,13 @@ function renderDetail() {
   const noItems = detail.runs.filter(r => r.status === "no_items").length;
   const runs = detail.runs.filter(r => showNoItems || runFilter || r.status !== "no_items").map(r => `
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
-      <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}${r.missed ? `<div class="desc">${esc(missedNote(r))}</div>` : ""}</td>
+      <td class="mono nowrap">#${r.id}${copyBtn(runRef(j.name, r.id), t("ジョブ名と実行 ID をコピー"))}</td><td>${fmtTime(r.started_at)}${r.missed ? `<div class="desc">${esc(missedNote(r))}</div>` : ""}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
       <td>${r.status === "queued" ? t("待機 ") : ""}${dur(r.duration_sec)}${runningNote(r, detail.duration)}${r.duration_note ? `<div class="desc error" title="${r.duration_note === "long" ? t("10 回に 9 回が収まる長さの 2 倍（と 5 分）を超えました") : t("ふだんの 10 分の 1 未満で終わりました。何もせずに終わったのかもしれません")}">${r.duration_note === "long" ? t("ふだんより長い") : t("ふだんより短い")}</div>` : ""}${r.items ? `<div class="desc">${t("項目 {n}", { n: r.items })}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${t("{n} ターン", { n: r.num_turns })}` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${t("{n}回目", { n: r.attempt })}` : ""}${r.not_before ? `<div class="desc">${t("{at} から", { at: fmtTime(r.not_before) })}</div>` : ""}${r.rerun_of ? `<div class="desc">${t("#{id} の入力で", { id: r.rerun_of })}</div>` : ""}</td>
     </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? t("拒否されたツール: {tools}（allowed_tools に足すか、プロンプトを見直す）", { tools: esc((r.denied_tools || []).join(", ")) }) : esc(r.error)}${r.error_kind ? `<span class="muted">${paren(errorKindLabel[r.error_kind])}</span>` : ""}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     ${view === "jobs" ? `<button class="close" data-close-detail aria-label="${t("詳細を閉じる")}" title="${t("詳細を閉じる（Esc）")}">×</button>` : ""}
-    <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
+    <h2>${esc(j.name)}${copyBtn(j.name, t("ジョブ名をコピー"))}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
     ${(j.warnings || []).map(w => `<div class="desc error">⚠ ${esc(w)}</div>`).join("")}
     ${j.file_error ? `<div class="desc error">${t("ジョブファイルを使えません（最後に読めた定義で動いています）: ")}${esc(j.file_error)}</div>` : ""}
     <div class="actions">
@@ -1511,7 +1534,7 @@ function renderLog() {
   const done = r && !["queued", "pending", "running"].includes(r.status);
   const body = logInput && (logInput.kind === "prompt" ? logInput.prompt : logInput.command);
   const changed = logInput && body !== (detail.job.kind === "prompt" ? detail.job.prompt : detail.job.command);
-  return `<h3>${t("出力 #{id}", { id: logRun })}${done && r.input_saved ? ` <button data-rerun="${logRun}" title="${t("この回のプロンプト（コマンド）、作業ディレクトリ、ツール、モデルで、もう一度実行します")}">${t("この回の入力でやり直す")}</button>` : ""}</h3>
+  return `<h3>${t("出力 #{id}", { id: logRun })}${copyBtn(runRef(detail.job.name, logRun), t("ジョブ名と実行 ID をコピー"))}${done && r.input_saved ? ` <button data-rerun="${logRun}" title="${t("この回のプロンプト（コマンド）、作業ディレクトリ、ツール、モデルで、もう一度実行します")}">${t("この回の入力でやり直す")}</button>` : ""}</h3>
     ${r?.missed ? `<div class="desc queue-reason">${esc(missedNote(r))}</div>` : ""}
     ${r?.output_pruned ? `<div class="desc queue-reason">${t("この回は履歴の件数（history）より古いので、出力と入力は残していません。記録だけを history_days の日数のあいだ残します。")}</div>` : ""}
     ${r?.output_truncated ? `<div class="desc queue-reason">${t("出力が上限（config.yaml の log.max_size、既定 10MiB）を超えたので、始めと終わりだけを残し、間を省きました。")}</div>` : ""}
@@ -1757,6 +1780,18 @@ window.addEventListener("hashchange", () => {
 });
 // The timeline: one handler for the clicks and one tip for all its bars, not
 // one each for thousands of bars at each refresh.
+// A copy button copies, and the click goes no further: the row of a run
+// under it would open its output. In the capture, before those handlers.
+$app.addEventListener("click", async e => {
+  const b = e.target.closest?.("button[data-copy]");
+  if (!b || !$app.contains(b)) return;
+  e.stopPropagation(); e.preventDefault();
+  try {
+    await copyText(b.dataset.copy);
+    b.textContent = "✓"; b.classList.add("copied");
+    setTimeout(() => { b.textContent = "⧉"; b.classList.remove("copied"); }, 1500);
+  } catch { b.textContent = "!"; }
+}, true);
 $app.addEventListener("click", e => {
   const el = e.target.closest?.("[data-tl-job]");
   if (!el || !$app.contains(el)) return;

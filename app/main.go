@@ -33,11 +33,14 @@ const toApp = `(window.webkit?.messageHandlers?.external ?? window.chrome?.webvi
 // pageJS runs in each page of the window: it tells Wails the page is up,
 // and gives the page window.acronApp, with which the summary page opens the
 // dashboard in the browser (openBrowser of app.js) and the page shown when
-// the daemon is down starts it.
+// the daemon is down starts it, and copy, with which the page puts text on
+// the clipboard (copyText of app.js): WebKit does not let the page do it
+// itself on every version.
 const pageJS = toApp + `?.postMessage("wails:runtime:ready");
 window.acronApp = {
   open: hash => ` + toApp + `.postMessage("acron:open:" + hash),
   start: () => ` + toApp + `.postMessage("acron:start"),
+  copy: text => ` + toApp + `.postMessage("acron:copy:" + text),
 };`
 
 // pollEvery is how often the app reads the status and the events.
@@ -312,8 +315,9 @@ func (a *app) openDashboard(hash string) {
 }
 
 // onMessage takes the messages of the page: acron:open:<hash> to open the
-// dashboard there in the browser (loginURL takes only its pages), and
-// acron:start to start the daemon. Only the pages of the window send them;
+// dashboard there in the browser (loginURL takes only its pages),
+// acron:start to start the daemon, and acron:copy:<text> to put the text on
+// the clipboard. Only the pages of the window send them;
 // the pages come from the daemon or from the app.
 func (a *app) onMessage(from application.Window, message string, _ *application.OriginInfo) {
 	if a.win == nil || from.ID() != a.win.ID() {
@@ -324,6 +328,8 @@ func (a *app) onMessage(from application.Window, message string, _ *application.
 		go a.openDashboard(strings.TrimPrefix(message, "acron:open:"))
 	case message == "acron:start":
 		go a.startDaemon()
+	case strings.HasPrefix(message, "acron:copy:"):
+		go a.wails.Clipboard.SetText(strings.TrimPrefix(message, "acron:copy:"))
 	}
 }
 
