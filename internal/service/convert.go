@@ -244,6 +244,7 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 		res.NumTurns = &r.Turns
 	}
 	res.DeniedTools = r.DeniedTools
+	res.DeniedCalls = r.DeniedCalls
 	return res
 }
 

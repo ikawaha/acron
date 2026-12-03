@@ -84,6 +84,7 @@ type Run struct {
 	CostUSD     *float64 // total_cost_usd
 	Turns       int      // num_turns
 	DeniedTools []string // the tools that asked for permission and were denied
+	DeniedCalls []string // the calls denied, as Tool(argument): Bash(git fetch origin)
 	ErrorKind   string   // why it failed: ErrorTransient, ErrorPermanent or ErrorConfig; empty when it did not, or unknown
 
 	// Attempt is 1 for a run, and counts its runs again (TriggerRetry):
@@ -166,7 +167,7 @@ func (s *Store) Ping(ctx context.Context) error {
 type scanner interface{ Scan(dest ...any) error }
 
 const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,
-	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items, output_truncated, missed, missed_since, output_pruned`
+	cost_usd, num_turns, denied_tools, denied_calls, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items, output_truncated, missed, missed_since, output_pruned`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -177,6 +178,7 @@ func scanRun(row scanner) (*Run, error) {
 		queued   sql.NullInt64
 		cost     sql.NullFloat64
 		denied   string
+		calls    string
 		retryOf  sql.NullInt64
 		notBef   sql.NullInt64
 		input    sql.NullString
@@ -185,7 +187,7 @@ func scanRun(row scanner) (*Run, error) {
 		since    sql.NullInt64
 	)
 	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued,
-		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed, &r.OutputTruncated, &r.Missed, &since, &r.OutputPruned)
+		&cost, &r.Turns, &denied, &calls, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed, &r.OutputTruncated, &r.Missed, &since, &r.OutputPruned)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -212,6 +214,9 @@ func scanRun(row scanner) (*Run, error) {
 	}
 	if err := json.Unmarshal([]byte(denied), &r.DeniedTools); err != nil {
 		return nil, fmt.Errorf("run %d: denied_tools: %w", r.ID, err)
+	}
+	if err := json.Unmarshal([]byte(calls), &r.DeniedCalls); err != nil {
+		return nil, fmt.Errorf("run %d: denied_calls: %w", r.ID, err)
 	}
 	if code.Valid {
 		c := int(code.Int64)
@@ -315,6 +320,10 @@ func (s *Store) FinishRun(ctx context.Context, r *Run) error {
 	if err != nil {
 		return err
 	}
+	calls, err := json.Marshal(nonNil(r.DeniedCalls))
+	if err != nil {
+		return err
+	}
 	var cost any
 	if r.CostUSD != nil {
 		cost = *r.CostUSD
@@ -324,8 +333,8 @@ func (s *Store) FinishRun(ctx context.Context, r *Run) error {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, exit_code=?, error=?, log_path=?,
-		cost_usd=?, num_turns=?, denied_tools=?, error_kind=?, failed_items=?, output_truncated=? WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath,
-		cost, r.Turns, string(denied), r.ErrorKind, string(failed), r.OutputTruncated, r.ID); err != nil {
+		cost_usd=?, num_turns=?, denied_tools=?, denied_calls=?, error_kind=?, failed_items=?, output_truncated=? WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath,
+		cost, r.Turns, string(denied), string(calls), r.ErrorKind, string(failed), r.OutputTruncated, r.ID); err != nil {
 		return err
 	}
 	if err := countResult(ctx, tx, r); err != nil {

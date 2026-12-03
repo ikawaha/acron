@@ -50,6 +50,75 @@ func (c *claudeResult) deniedTools() []string {
 	return out
 }
 
+// maxDeniedCalls and maxDeniedArg bound what a run keeps of its denials:
+// the calls, each once, and the argument of each, in runes.
+const (
+	maxDeniedCalls = 20
+	maxDeniedArg   = 200
+)
+
+// deniedArgKeys are the inputs that tell what a call of a tool was for, in
+// the words of the rules of allowed_tools: the command of Bash, the file of
+// Read, Edit and Write, the URL of WebFetch, and so on.
+var deniedArgKeys = []string{"command", "file_path", "notebook_path", "url", "query", "pattern", "path"}
+
+// deniedCalls tells the calls of the permission denials, each once, in
+// order, as Tool(argument) (Bash(git fetch origin)), the form of the rules
+// of allowed_tools, or Tool alone when the input tells nothing: what a tool
+// was denied for, which the name alone does not tell. The argument is on one
+// line and cut to maxDeniedArg runes.
+func (c *claudeResult) deniedCalls() []string {
+	var out []string
+	for _, d := range c.PermissionDenials {
+		var obj struct {
+			ToolName  string          `json:"tool_name"`
+			ToolInput json.RawMessage `json:"tool_input"`
+		}
+		if json.Unmarshal(d, &obj) != nil || obj.ToolName == "" {
+			continue // a denial with no tool, which deniedTools tells as unknown
+		}
+		call := obj.ToolName
+		if arg := deniedArg(obj.ToolInput); arg != "" {
+			call += "(" + arg + ")"
+		}
+		if !contains(out, call) {
+			if len(out) == maxDeniedCalls {
+				break
+			}
+			out = append(out, call)
+		}
+	}
+	return out
+}
+
+// deniedArg is what an input of a tool was for: the first of deniedArgKeys
+// it has, or else the whole input as JSON; "" for none.
+func deniedArg(input json.RawMessage) string {
+	var m map[string]any
+	if json.Unmarshal(input, &m) != nil || len(m) == 0 {
+		return ""
+	}
+	arg := ""
+	for _, k := range deniedArgKeys {
+		if v, ok := m[k].(string); ok && strings.TrimSpace(v) != "" {
+			arg = v
+			break
+		}
+	}
+	if arg == "" {
+		b, err := json.Marshal(m)
+		if err != nil {
+			return ""
+		}
+		arg = string(b)
+	}
+	arg = strings.Join(strings.Fields(arg), " ")
+	if r := []rune(arg); len(r) > maxDeniedArg {
+		arg = string(r[:maxDeniedArg]) + "…"
+	}
+	return arg
+}
+
 func contains(s []string, v string) bool {
 	for _, x := range s {
 		if x == v {
@@ -71,6 +140,9 @@ var transientStatus = map[int]bool{429: true, 500: true, 502: true, 503: true, 5
 // result: its status, the kind of failure and the error to record.
 func classify(c *claudeResult) (status, kind, msg string) {
 	if denied := c.deniedTools(); len(denied) > 0 {
+		if calls := c.deniedCalls(); len(calls) > 0 {
+			denied = calls
+		}
 		return store.StatusDenied, store.ErrorConfig, "denied: " + strings.Join(denied, ", ")
 	}
 	if !c.IsError && (c.TerminalReason == "completed" || c.TerminalReason == "") {
@@ -141,6 +213,7 @@ func readResult(result *os.File, log io.Writer, run *store.Run, waitErr error) {
 	run.CostUSD = c.TotalCostUSD
 	run.Turns = c.NumTurns
 	run.DeniedTools = c.deniedTools()
+	run.DeniedCalls = c.deniedCalls()
 	run.Status, run.ErrorKind, run.Error = classify(&c)
 	if run.Status == store.StatusSuccess && waitErr != nil {
 		// The result says it went well, but claude did not exit 0.

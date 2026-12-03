@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -214,6 +215,37 @@ func TestRetryRunsAgain(t *testing.T) {
 	for n, want := range map[int]time.Duration{1: time.Minute, 2: 2 * time.Minute, 3: 4 * time.Minute, 6: 30 * time.Minute, 20: 30 * time.Minute} {
 		if got := r.Wait(n); got != want {
 			t.Errorf("wait after attempt %d = %s, want %s", n, got, want)
+		}
+	}
+}
+
+// The tools and the calls denied of a run come back as they were kept, and
+// a run with none gives none.
+func TestFinishRunDenied(t *testing.T) {
+	ctx := context.Background()
+	st := openTest(t)
+	j := newJob(t, st, time.Now())
+	for _, c := range []struct {
+		tools, calls []string
+	}{
+		{[]string{"Bash"}, []string{"Bash(git fetch origin)", "Bash(git push)"}},
+		{nil, nil},
+	} {
+		r := &Run{JobID: j.ID, Trigger: TriggerManual, Status: StatusRunning, StartedAt: time.Unix(time.Now().Unix(), 0)}
+		if err := st.CreateRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+		fin := time.Now()
+		r.Status, r.FinishedAt, r.DeniedTools, r.DeniedCalls = StatusDenied, &fin, c.tools, c.calls
+		if err := st.FinishRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+		got, err := st.GetRun(ctx, r.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(got.DeniedTools, ",") != strings.Join(c.tools, ",") || strings.Join(got.DeniedCalls, ",") != strings.Join(c.calls, ",") {
+			t.Errorf("got %q, %q; want %q, %q", got.DeniedTools, got.DeniedCalls, c.tools, c.calls)
 		}
 	}
 }

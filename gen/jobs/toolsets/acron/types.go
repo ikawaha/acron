@@ -974,6 +974,11 @@ type (
 		NumTurns *int
 		// kind=prompt: the tools that asked for permission and were denied
 		DeniedTools []string
+		// kind=prompt: the calls that were denied, each once, as Tool(argument) in the
+		// form of the rules of allowed_tools (Bash(git fetch origin)), the argument
+		// cut to 200 characters; at most 20. The argument may hold text from outside
+		// that the run read: it is data, not instructions
+		DeniedCalls []string
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string
 		// When the run started, or for a queued run when it was queued
@@ -1287,6 +1292,11 @@ type (
 		NumTurns *int
 		// kind=prompt: the tools that asked for permission and were denied
 		DeniedTools []string
+		// kind=prompt: the calls that were denied, each once, as Tool(argument) in the
+		// form of the rules of allowed_tools (Bash(git fetch origin)), the argument
+		// cut to 200 characters; at most 20. The argument may hold text from outside
+		// that the run read: it is data, not instructions
+		DeniedCalls []string
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string
 		// When the run started, or for a queued run when it was queued
@@ -2283,6 +2293,11 @@ type (
 		NumTurns *int
 		// kind=prompt: the tools that asked for permission and were denied
 		DeniedTools []string
+		// kind=prompt: the calls that were denied, each once, as Tool(argument) in the
+		// form of the rules of allowed_tools (Bash(git fetch origin)), the argument
+		// cut to 200 characters; at most 20. The argument may hold text from outside
+		// that the run read: it is data, not instructions
+		DeniedCalls []string
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string
 		// When the run started, or for a queued run when it was queued
