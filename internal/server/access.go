@@ -2,13 +2,16 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
+	"regexp"
 	"strings"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	mcpjobs "github.com/ikawaha/acron/gen/mcp_jobs"
 	"github.com/ikawaha/acron/internal/store"
 	goa "goa.design/goa/v3/pkg"
 )
@@ -52,6 +55,71 @@ func (access) WriteAccess(ctx context.Context, info genjobs.WriteAccessInfo, nex
 		call.status = errorStatus(err)
 	}
 	return res, err
+}
+
+// mcpWriteGate refuses, on tools/call, a tool that changes or runs
+// something (one of actions) for an identity that only reads, before the
+// MCP adapter decodes the arguments of the tool: WriteAccess runs only after
+// they are decoded, so a call with arguments that are not good would end in
+// an error of the tool, neither refused nor recorded. The tool is the name
+// as Goa decoded it, which the adapter runs, so the two cannot disagree;
+// WriteAccess still checks the call that runs. For an identity that may
+// write, it marks the call as one of a tool that changes (auditCall.tool),
+// so that one that ends before its method is told in the log.
+func mcpWriteGate(next goa.Endpoint) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p, ok := req.(*mcpjobs.ToolsCallPayload)
+		if !ok || !writeTools[p.Name] {
+			return next(ctx, req)
+		}
+		call := auditCallFrom(ctx)
+		if call != nil {
+			call.tool = p.Name
+		}
+		id := IdentityFrom(ctx)
+		if id.Role == store.RoleWrite {
+			return next(ctx, req)
+		}
+		err := fmt.Errorf("forbidden: %s %q has the role %s, which only reads", id.Kind, id.Name, id.Role)
+		if call != nil {
+			call.action, call.target = p.Name, toolTarget(p.Name, p.Arguments)
+			call.refused, call.message = true, err.Error()
+		}
+		return nil, goa.NewServiceError(err, "forbidden", false, false, false)
+	}
+}
+
+// nameForm is the form of the names of jobs and groups (see the design).
+var nameForm = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+
+// writeTools are the MCP tools of the methods that WriteAccess lets in.
+var writeTools = func() map[string]bool {
+	m := map[string]bool{}
+	for _, tool := range actions {
+		m[tool] = true
+	}
+	return m
+}()
+
+// toolTarget is the target of a call of tool with the JSON arguments args,
+// for the audit only: job:<name> or group:<name>, or jobs. The arguments are
+// not checked yet, so a name not of the form of the names of jobs and groups
+// is unknown: the record, which MCP clients read (list_audit), keeps no text
+// that the client chose.
+func toolTarget(tool string, args json.RawMessage) string {
+	var a struct {
+		Name string `json:"name"`
+	}
+	json.Unmarshal(args, &a)
+	switch {
+	case a.Name == "":
+		return "jobs"
+	case !nameForm.MatchString(a.Name):
+		return "unknown"
+	case strings.HasSuffix(tool, "_group"):
+		return "group:" + a.Name
+	}
+	return "job:" + a.Name
 }
 
 // actions are the names of the operations of the methods that WriteAccess
@@ -136,6 +204,9 @@ type auditCall struct {
 	// the message of the refusal.
 	refused bool
 	message string
+	// tool is the MCP tool of a call that changes or runs something (see
+	// mcpWriteGate), "" for none.
+	tool string
 }
 
 type auditCallKey struct{}

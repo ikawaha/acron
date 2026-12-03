@@ -226,6 +226,7 @@ func New(svc genjobs.Service, token, addr string, sessions Sessions) *Server {
 	// the REST API and the MCP tools both go through them.
 	genjobssvr.Mount(mux, genjobssvr.New(genjobs.NewEndpoints(svc, access{}), mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh, nil))
 	mcpEndpoints := mcpjobs.NewEndpoints(mcpjobs.NewMCPAdapter(genjobs.NewEndpoints(svc, access{}), &mcpjobs.MCPAdapterOptions{ErrorMapper: mcpError}))
+	mcpEndpoints.ToolsCall = mcpWriteGate(mcpEndpoints.ToolsCall)
 	mcpjobssvr.Mount(mux, mcpjobssvr.New(mcpEndpoints, mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh))
 
 	api := http.NewServeMux()

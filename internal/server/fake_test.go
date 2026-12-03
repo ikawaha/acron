@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
@@ -92,8 +93,11 @@ func (fakeJobs) ResumeJobs(ctx context.Context, _ *genjobs.JobSelector) (*genjob
 	return &genjobs.BulkResult{}, nil
 }
 
-func (fakeJobs) Run(ctx context.Context, _ *genjobs.RunPayload) (*genjobs.Run, error) {
+func (fakeJobs) Run(ctx context.Context, p *genjobs.RunPayload) (*genjobs.Run, error) {
 	seen(ctx, "Run")
+	if p.Name == "missing" {
+		return nil, genjobs.MakeNotFound(errors.New("no job has the name"))
+	}
 	return &genjobs.Run{Trigger: "manual", Status: "queued", StartedAt: "2026-12-03T09:00:00+09:00"}, nil
 }
 

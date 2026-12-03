@@ -57,6 +57,21 @@ func TestAccessOfMethods(t *testing.T) {
 			writes = append(writes, actions[m])
 		}
 	}
+	// The methods that change or run something, named here once more, so
+	// that a method of the REST API only (no tool to compare with) given
+	// ReadAccess by mistake is told.
+	want := []string{"Cancel", "Create", "CreateGroup", "Delete", "DeleteGroup", "DryRun", "Pause", "PauseJobs",
+		"Rerun", "ResetItems", "Resume", "ResumeJobs", "Run", "Update", "UpdateGroup"}
+	var got []string
+	for m, n := range c.write {
+		if n > 0 {
+			got = append(got, m)
+		}
+	}
+	sort.Strings(got)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the methods with WriteAccess:\n%v\nwant:\n%v", got, want)
+	}
 	if len(actions) != len(writes) {
 		t.Errorf("actions of methods without WriteAccess: %v", actions)
 	}
