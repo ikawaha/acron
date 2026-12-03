@@ -35,36 +35,38 @@ func ToolSchema(name tools.Ident) (*genregistry.ToolSchema, bool) {
 		return declarations.schema451(), true
 	case "acron.get_log":
 		return declarations.schema676(), true
-	case "acron.list_events":
+	case "acron.list_audit":
 		return declarations.schema744(), true
+	case "acron.list_events":
+		return declarations.schema767(), true
 	case "acron.list_groups":
-		return declarations.schema776(), true
+		return declarations.schema799(), true
 	case "acron.list_items":
-		return declarations.schema806(), true
+		return declarations.schema829(), true
 	case "acron.list_jobs":
-		return declarations.schema825(), true
+		return declarations.schema848(), true
 	case "acron.list_queue":
-		return declarations.schema1055(), true
+		return declarations.schema1078(), true
 	case "acron.list_runs":
-		return declarations.schema1151(), true
+		return declarations.schema1174(), true
 	case "acron.pause_job":
-		return declarations.schema1197(), true
+		return declarations.schema1220(), true
 	case "acron.pause_jobs":
-		return declarations.schema1389(), true
+		return declarations.schema1412(), true
 	case "acron.rerun_job":
-		return declarations.schema1602(), true
+		return declarations.schema1625(), true
 	case "acron.reset_items":
-		return declarations.schema1640(), true
+		return declarations.schema1663(), true
 	case "acron.resume_job":
-		return declarations.schema1656(), true
+		return declarations.schema1679(), true
 	case "acron.resume_jobs":
-		return declarations.schema1846(), true
+		return declarations.schema1869(), true
 	case "acron.run_job":
-		return declarations.schema2057(), true
+		return declarations.schema2080(), true
 	case "acron.update_group":
-		return declarations.schema2093(), true
+		return declarations.schema2116(), true
 	case "acron.update_job":
-		return declarations.schema2141(), true
+		return declarations.schema2164(), true
 	default:
 		return nil, false
 	}

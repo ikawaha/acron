@@ -181,6 +181,11 @@ func (fakeJobs) PreviewSchedule(ctx context.Context, _ *genjobs.Schedule) (*genj
 	return &genjobs.SchedulePreview{}, nil
 }
 
+func (fakeJobs) Audit(ctx context.Context, _ *genjobs.AuditPayload) (*genjobs.AuditList, error) {
+	seen(ctx, "Audit")
+	return &genjobs.AuditList{Entries: []*genjobs.AuditEntry{}}, nil
+}
+
 func (fakeJobs) Status(ctx context.Context) (*genjobs.Status, error) {
 	seen(ctx, "Status")
 	return &genjobs.Status{}, nil

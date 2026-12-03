@@ -2343,6 +2343,93 @@ func EncodeListEventsError(encoder func(context.Context, http.ResponseWriter) go
 	}
 }
 
+// EncodeAuditResponse returns an encoder for responses returned by the jobs
+// audit endpoint.
+func EncodeAuditResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.AuditList)
+		enc := encoder(ctx, w)
+		body := NewAuditResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeAuditRequest returns a decoder for requests sent to the jobs audit
+// endpoint.
+func DecodeAuditRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.AuditPayload, error) {
+	return func(r *http.Request) (*jobs.AuditPayload, error) {
+		var payload *jobs.AuditPayload
+		var (
+			target *string
+			before *int64
+			limit  *int
+			err    error
+		)
+		qp := r.URL.Query()
+		targetRaw := qp.Get("target")
+		if targetRaw != "" {
+			target = &targetRaw
+		}
+		{
+			beforeRaw := qp.Get("before")
+			if beforeRaw != "" {
+				v, err2 := strconv.ParseInt(beforeRaw, 10, 64)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("before", beforeRaw, "integer"))
+				}
+				before = &v
+			}
+		}
+		{
+			limitRaw := qp.Get("limit")
+			if limitRaw != "" {
+				v, err2 := strconv.ParseInt(limitRaw, 10, strconv.IntSize)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("limit", limitRaw, "integer"))
+				}
+				pv := int(v)
+				limit = &pv
+			}
+		}
+		if err != nil {
+			return payload, err
+		}
+		payload = NewAuditPayload(target, before, limit)
+
+		return payload, nil
+	}
+}
+
+// EncodeAuditError returns an encoder for errors returned by the audit jobs
+// endpoint.
+func EncodeAuditError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "forbidden":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewAuditForbiddenResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusForbidden)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
 // EncodePreviewScheduleResponse returns an encoder for responses returned by
 // the jobs preview_schedule endpoint.
 func EncodePreviewScheduleResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -3246,6 +3333,23 @@ func marshalJobsMissedRunsToMissedRunsResponseBody(v *jobs.MissedRuns) *MissedRu
 		Skipped:    v.Skipped,
 		Since:      v.Since,
 		AfterStart: v.AfterStart,
+	}
+
+	return res
+}
+
+// marshalJobsAuditEntryToAuditEntryResponseBody builds a value of type
+// *AuditEntryResponseBody from a value of type *jobs.AuditEntry.
+func marshalJobsAuditEntryToAuditEntryResponseBody(v *jobs.AuditEntry) *AuditEntryResponseBody {
+	res := &AuditEntryResponseBody{
+		ID:     v.ID,
+		At:     v.At,
+		Kind:   v.Kind,
+		Name:   v.Name,
+		Role:   v.Role,
+		Action: v.Action,
+		Target: v.Target,
+		Status: v.Status,
 	}
 
 	return res

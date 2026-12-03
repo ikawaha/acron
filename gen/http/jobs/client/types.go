@@ -1712,6 +1712,12 @@ type ListEventsResponseBody struct {
 	LastID *int64 `form:"last_id,omitempty" json:"last_id,omitempty" xml:"last_id,omitempty"`
 }
 
+// AuditResponseBody is the type of the "jobs" service "audit" endpoint HTTP
+// response body.
+type AuditResponseBody struct {
+	Entries []*AuditEntryResponseBody `form:"entries,omitempty" json:"entries,omitempty" xml:"entries,omitempty"`
+}
+
 // PreviewScheduleResponseBody is the type of the "jobs" service
 // "preview_schedule" endpoint HTTP response body.
 type PreviewScheduleResponseBody struct {
@@ -2814,6 +2820,24 @@ type ListEventsForbiddenResponseBody struct {
 	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
 }
 
+// AuditForbiddenResponseBody is the type of the "jobs" service "audit"
+// endpoint HTTP response body for the "forbidden" error.
+type AuditForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
 // PreviewScheduleBadRequestResponseBody is the type of the "jobs" service
 // "preview_schedule" endpoint HTTP response body for the "bad_request" error.
 type PreviewScheduleBadRequestResponseBody struct {
@@ -3673,6 +3697,27 @@ type MissedRunsResponseBody struct {
 	// Whether the daemon found them when it started: it was not running, rather
 	// than the machine slept
 	AfterStart *bool `form:"after_start,omitempty" json:"after_start,omitempty" xml:"after_start,omitempty"`
+}
+
+// AuditEntryResponseBody is used to define fields on response body types.
+type AuditEntryResponseBody struct {
+	// ID of the entry, for the next page (before)
+	ID *int64 `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// When it was answered
+	At *string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
+	// How the request came, as in whoami
+	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
+	// Who sent it, as in whoami
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// The role of who sent it
+	Role *string `form:"role,omitempty" json:"role,omitempty" xml:"role,omitempty"`
+	// What it did, in the words of the MCP tools (run_job, pause_job, create_key,
+	// ...)
+	Action *string `form:"action,omitempty" json:"action,omitempty" xml:"action,omitempty"`
+	// What it did it on: job:<name>, group:<name>, key:<name>, jobs for many
+	Target *string `form:"target,omitempty" json:"target,omitempty" xml:"target,omitempty"`
+	// The HTTP status it ended with: 403 for a refusal for lack of permission
+	Status *int `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
 }
 
 // BlockedRunResponseBody is used to define fields on response body types.
@@ -5989,6 +6034,36 @@ func NewListEventsForbidden(body *ListEventsForbiddenResponseBody) *goa.ServiceE
 	return v
 }
 
+// NewAuditAuditListOK builds a "jobs" service "audit" endpoint result from a
+// HTTP "OK" response.
+func NewAuditAuditListOK(body *AuditResponseBody) *jobs.AuditList {
+	v := &jobs.AuditList{}
+	v.Entries = make([]*jobs.AuditEntry, len(body.Entries))
+	for i, val := range body.Entries {
+		if val == nil {
+			v.Entries[i] = nil
+			continue
+		}
+		v.Entries[i] = unmarshalAuditEntryResponseBodyToJobsAuditEntry(val)
+	}
+
+	return v
+}
+
+// NewAuditForbidden builds a jobs service audit endpoint forbidden error.
+func NewAuditForbidden(body *AuditForbiddenResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
 // NewPreviewScheduleSchedulePreviewOK builds a "jobs" service
 // "preview_schedule" endpoint result from a HTTP "OK" response.
 func NewPreviewScheduleSchedulePreviewOK(body *PreviewScheduleResponseBody) *jobs.SchedulePreview {
@@ -7269,6 +7344,21 @@ func ValidateListEventsResponseBody(body *ListEventsResponseBody) (err error) {
 	for _, e := range body.Events {
 		if e != nil {
 			if err2 := validateEventResponseBody(e, "body.events[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// ValidateAuditResponseBody runs the validations defined on AuditResponseBody
+func ValidateAuditResponseBody(body *AuditResponseBody) (err error) {
+	if body.Entries == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("entries", "body"))
+	}
+	for _, e := range body.Entries {
+		if e != nil {
+			if err2 := validateAuditEntryResponseBody(e, "body.entries[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -8739,6 +8829,30 @@ func ValidateListEventsBadRequestResponseBody(body *ListEventsBadRequestResponse
 // ValidateListEventsForbiddenResponseBody runs the validations defined on
 // ListEventsForbiddenResponseBody
 func ValidateListEventsForbiddenResponseBody(body *ListEventsForbiddenResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateAuditForbiddenResponseBody runs the validations defined on
+// AuditForbiddenResponseBody
+func ValidateAuditForbiddenResponseBody(body *AuditForbiddenResponseBody) (err error) {
 	if body.Name == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
 	}
@@ -10453,6 +10567,71 @@ func validateMissedRunsResponseBody(body *MissedRunsResponseBody, path string) (
 	}
 	if body.Since != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".since", *body.Since, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateAuditEntryResponseBody runs the validations defined on AuditEntry
+func ValidateAuditEntryResponseBody(body *AuditEntryResponseBody) (err error) {
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.Role == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("role", "body"))
+	}
+	if body.Action == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("action", "body"))
+	}
+	if body.Target == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("target", "body"))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateAuditEntryResponseBody checks AuditEntry and reports errors using
+// the path supplied by its caller
+func validateAuditEntryResponseBody(body *AuditEntryResponseBody, path string) (err error) {
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", path))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", path))
+	}
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", path))
+	}
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", path))
+	}
+	if body.Role == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("role", path))
+	}
+	if body.Action == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("action", path))
+	}
+	if body.Target == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("target", path))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", path))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".at", *body.At, goa.FormatDateTime))
 	}
 	return
 }

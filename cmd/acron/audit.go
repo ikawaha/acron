@@ -1,17 +1,13 @@
 package main
 
 import (
-	"encoding/json"
+	"context"
 	"flag"
 	"fmt"
-	"io"
-	"net/http"
-	"net/url"
-	"strconv"
-	"strings"
 	"text/tabwriter"
 	"time"
 
+	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/config"
 )
 
@@ -26,51 +22,31 @@ func cmdAudit(cfg *config.Config, args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	q := url.Values{"limit": {strconv.Itoa(*n)}}
+	p := &genjobs.AuditPayload{Limit: n}
 	switch {
 	case *job != "":
-		q.Set("target", "job:"+*job)
+		t := "job:" + *job
+		p.Target = &t
 	case *group != "":
-		q.Set("target", "group:"+*group)
+		t := "group:" + *group
+		p.Target = &t
 	}
-	doer, host, err := apiHTTP(cfg, 30*time.Second)
+	c, err := newClient(cfg)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodGet, "http://"+host+"/audit?"+q.Encode(), nil)
-	if err != nil {
-		return err
-	}
-	res, err := doer.Do(req)
+	list, err := c.Audit(context.Background(), p)
 	if err != nil {
 		return explain(err)
 	}
-	defer res.Body.Close()
-	b, err := io.ReadAll(res.Body)
-	if err != nil {
-		return err
-	}
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("read the audit: %s", strings.TrimSpace(string(b)))
-	}
-	var body struct {
-		Entries []struct {
-			At     time.Time `json:"at"`
-			Kind   string    `json:"kind"`
-			Name   string    `json:"name"`
-			Role   string    `json:"role"`
-			Action string    `json:"action"`
-			Target string    `json:"target"`
-			Status int       `json:"status"`
-		} `json:"entries"`
-	}
-	if err := json.Unmarshal(b, &body); err != nil {
-		return err
-	}
 	tw := tabwriter.NewWriter(stdout, 0, 2, 2, ' ', 0)
 	fmt.Fprintln(tw, "TIME\tWHO\tACTION\tTARGET\tSTATUS")
-	for _, e := range body.Entries {
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%d\n", e.At.Local().Format("2006-01-02 15:04:05"), e.Kind+":"+e.Name, e.Action, e.Target, e.Status)
+	for _, e := range list.Entries {
+		at := e.At
+		if t, err := time.Parse(time.RFC3339Nano, e.At); err == nil {
+			at = t.Local().Format("2006-01-02 15:04:05")
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%d\n", at, e.Kind+":"+e.Name, e.Action, e.Target, e.Status)
 	}
 	return tw.Flush()
 }

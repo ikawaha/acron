@@ -6654,30 +6654,30 @@ paths:
     /audit:
         get:
             tags:
-                - daemon
-            summary: audit daemon
+                - jobs
+            summary: audit jobs
             description: The record of operations, the newest first.
-            operationId: daemon#audit
+            operationId: jobs#audit
             parameters:
                 - name: target
                   in: query
-                  description: Only the entries on this target, such as job:daily-report
+                  description: Only the entries on this target, such as job:daily-report or group:example-api
                   allowEmptyValue: true
                   schema:
                     type: string
-                    description: Only the entries on this target, such as job:daily-report
-                    example: Sunt ad.
-                  example: Sunt ad.
+                    description: Only the entries on this target, such as job:daily-report or group:example-api
+                    example: job:daily-report
+                  example: job:daily-report
                 - name: before
                   in: query
-                  description: Only the entries older than this ID, for the next page
+                  description: Only the entries older than this ID, such as the id of the last entry of a previous call, for the next page
                   allowEmptyValue: true
                   schema:
                     type: integer
-                    description: Only the entries older than this ID, for the next page
-                    example: 6136628806348799135
+                    description: Only the entries older than this ID, such as the id of the last entry of a previous call, for the next page
+                    example: 2840622948079952754
                     format: int64
-                  example: 6136628806348799135
+                  example: 2840622948079952754
                 - name: limit
                   in: query
                   description: 'Maximum number of entries: 50 when left out or not positive, at most 500'
@@ -6685,9 +6685,9 @@ paths:
                   schema:
                     type: integer
                     description: 'Maximum number of entries: 50 when left out or not positive, at most 500'
-                    example: 3408735528615315164
+                    example: 3904095223655055854
                     format: int64
-                  example: 3408735528615315164
+                  example: 3904095223655055854
             responses:
                 "200":
                     description: OK response.
@@ -6713,16 +6713,8 @@ paths:
                                       role: Magni nobis ex libero voluptate.
                                       status: 200
                                       target: job:daily-report
-                                    - action: run_job
-                                      at: "2026-11-26T09:00:00+09:00"
-                                      id: 393831725172831149
-                                      kind: Dolor tempora sint.
-                                      name: Magnam nesciunt eos suscipit dolorum deserunt in.
-                                      role: Magni nobis ex libero voluptate.
-                                      status: 200
-                                      target: job:daily-report
                 "403":
-                    description: 'forbidden: The request has no identity'
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
                     content:
                         application/vnd.goa.error:
                             schema:
@@ -6732,19 +6724,6 @@ paths:
                                 id: 123abc
                                 message: parameter 'p' must be an integer
                                 name: forbidden
-                                temporary: false
-                                timeout: false
-                "404":
-                    description: 'not_found: The daemon keeps no record of operations'
-                    content:
-                        application/vnd.goa.error:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                            example:
-                                fault: false
-                                id: 123abc
-                                message: parameter 'p' must be an integer
-                                name: not_found
                                 temporary: false
                                 timeout: false
     /whoami:
@@ -6862,25 +6841,9 @@ components:
                           role: Magni nobis ex libero voluptate.
                           status: 200
                           target: job:daily-report
-                        - action: run_job
-                          at: "2026-11-26T09:00:00+09:00"
-                          id: 393831725172831149
-                          kind: Dolor tempora sint.
-                          name: Magnam nesciunt eos suscipit dolorum deserunt in.
-                          role: Magni nobis ex libero voluptate.
-                          status: 200
-                          target: job:daily-report
             description: Entries of the record of operations, the newest first
             example:
                 entries:
-                    - action: run_job
-                      at: "2026-11-26T09:00:00+09:00"
-                      id: 393831725172831149
-                      kind: Dolor tempora sint.
-                      name: Magnam nesciunt eos suscipit dolorum deserunt in.
-                      role: Magni nobis ex libero voluptate.
-                      status: 200
-                      target: job:daily-report
                     - action: run_job
                       at: "2026-11-26T09:00:00+09:00"
                       id: 393831725172831149
@@ -15938,6 +15901,6 @@ components:
                 - role
 tags:
     - name: daemon
-      description: 'The daemon itself: who a request is from, and the record of operations.'
+      description: 'The daemon itself: who a request is from.'
     - name: jobs
       description: 'Scheduled jobs: define them, follow their runs and read their output.'

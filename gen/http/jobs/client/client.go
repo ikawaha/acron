@@ -105,6 +105,9 @@ type Client struct {
 	// endpoint.
 	ListEventsDoer goahttp.Doer
 
+	// Audit Doer is the HTTP client used to make requests to the audit endpoint.
+	AuditDoer goahttp.Doer
+
 	// PreviewSchedule Doer is the HTTP client used to make requests to the
 	// preview_schedule endpoint.
 	PreviewScheduleDoer goahttp.Doer
@@ -157,6 +160,7 @@ func NewClient(
 		UpdateGroupDoer:     doer,
 		DeleteGroupDoer:     doer,
 		ListEventsDoer:      doer,
+		AuditDoer:           doer,
 		PreviewScheduleDoer: doer,
 		StatusDoer:          doer,
 		RestoreResponseBody: restoreBody,
@@ -727,6 +731,30 @@ func (c *Client) ListEvents() goa.Endpoint {
 		resp, err := c.ListEventsDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("jobs", "list_events", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// Audit returns an endpoint that makes HTTP requests to the jobs service audit
+// server.
+func (c *Client) Audit() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeAuditRequest(c.encoder)
+		decodeResponse = DecodeAuditResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildAuditRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.AuditDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "audit", err)
 		}
 		return decodeResponse(resp)
 	}

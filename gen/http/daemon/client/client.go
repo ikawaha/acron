@@ -20,9 +20,6 @@ type Client struct {
 	// Whoami Doer is the HTTP client used to make requests to the whoami endpoint.
 	WhoamiDoer goahttp.Doer
 
-	// Audit Doer is the HTTP client used to make requests to the audit endpoint.
-	AuditDoer goahttp.Doer
-
 	// RestoreResponseBody controls whether the response bodies are reset after
 	// decoding so they can be read again.
 	RestoreResponseBody bool
@@ -44,7 +41,6 @@ func NewClient(
 ) *Client {
 	return &Client{
 		WhoamiDoer:          doer,
-		AuditDoer:           doer,
 		RestoreResponseBody: restoreBody,
 		scheme:              scheme,
 		host:                host,
@@ -67,30 +63,6 @@ func (c *Client) Whoami() goa.Endpoint {
 		resp, err := c.WhoamiDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("daemon", "whoami", err)
-		}
-		return decodeResponse(resp)
-	}
-}
-
-// Audit returns an endpoint that makes HTTP requests to the daemon service
-// audit server.
-func (c *Client) Audit() goa.Endpoint {
-	var (
-		encodeRequest  = EncodeAuditRequest(c.encoder)
-		decodeResponse = DecodeAuditResponse(c.decoder, c.RestoreResponseBody)
-	)
-	return func(ctx context.Context, v any) (any, error) {
-		req, err := c.BuildAuditRequest(ctx, v)
-		if err != nil {
-			return nil, err
-		}
-		err = encodeRequest(req, v)
-		if err != nil {
-			return nil, err
-		}
-		resp, err := c.AuditDoer.Do(req)
-		if err != nil {
-			return nil, goahttp.ErrRequestError("daemon", "audit", err)
 		}
 		return decodeResponse(resp)
 	}

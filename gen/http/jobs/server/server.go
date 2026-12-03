@@ -44,6 +44,7 @@ type Server struct {
 	UpdateGroup     http.Handler
 	DeleteGroup     http.Handler
 	ListEvents      http.Handler
+	Audit           http.Handler
 	PreviewSchedule http.Handler
 	Status          http.Handler
 }
@@ -100,6 +101,7 @@ func New(
 			{"UpdateGroup", "PATCH", "/api/groups/{name}"},
 			{"DeleteGroup", "DELETE", "/api/groups/{name}"},
 			{"ListEvents", "GET", "/api/events"},
+			{"Audit", "GET", "/audit"},
 			{"PreviewSchedule", "POST", "/api/schedule/preview"},
 			{"Status", "GET", "/api/status"},
 		},
@@ -128,6 +130,7 @@ func New(
 		UpdateGroup:     NewUpdateGroupHandler(e.UpdateGroup, mux, decoder, encoder, errhandler, formatter),
 		DeleteGroup:     NewDeleteGroupHandler(e.DeleteGroup, mux, decoder, encoder, errhandler, formatter),
 		ListEvents:      NewListEventsHandler(e.ListEvents, mux, decoder, encoder, errhandler, formatter),
+		Audit:           NewAuditHandler(e.Audit, mux, decoder, encoder, errhandler, formatter),
 		PreviewSchedule: NewPreviewScheduleHandler(e.PreviewSchedule, mux, decoder, encoder, errhandler, formatter),
 		Status:          NewStatusHandler(e.Status, mux, decoder, encoder, errhandler, formatter),
 	}
@@ -163,6 +166,7 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.UpdateGroup = m(s.UpdateGroup)
 	s.DeleteGroup = m(s.DeleteGroup)
 	s.ListEvents = m(s.ListEvents)
+	s.Audit = m(s.Audit)
 	s.PreviewSchedule = m(s.PreviewSchedule)
 	s.Status = m(s.Status)
 }
@@ -197,6 +201,7 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountUpdateGroupHandler(mux, h.UpdateGroup)
 	MountDeleteGroupHandler(mux, h.DeleteGroup)
 	MountListEventsHandler(mux, h.ListEvents)
+	MountAuditHandler(mux, h.Audit)
 	MountPreviewScheduleHandler(mux, h.PreviewSchedule)
 	MountStatusHandler(mux, h.Status)
 }
@@ -1501,6 +1506,59 @@ func NewListEventsHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "list_events")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountAuditHandler configures the mux to serve the "jobs" service "audit"
+// endpoint.
+func MountAuditHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/audit", f)
+}
+
+// NewAuditHandler creates a HTTP handler which loads the HTTP request and
+// calls the "jobs" service "audit" endpoint.
+func NewAuditHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeAuditRequest(mux, decoder)
+		encodeResponse = EncodeAuditResponse(encoder)
+		encodeError    = EncodeAuditError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "audit")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 		payload, err := decodeRequest(r)
 		if err != nil {

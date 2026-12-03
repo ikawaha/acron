@@ -11,8 +11,3 @@ package server
 func WhoamiDaemonPath() string {
 	return "/whoami"
 }
-
-// AuditDaemonPath returns the URL path to the daemon service audit HTTP endpoint.
-func AuditDaemonPath() string {
-	return "/audit"
-}

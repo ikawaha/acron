@@ -22,13 +22,3 @@ func wrapWhoamiReadAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpo
 		return i.ReadAccess(ctx, info, endpoint)
 	}
 }
-
-// wrapAuditReadAccess applies the ReadAccess server interceptor to endpoints.
-func wrapAuditReadAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
-	return func(ctx context.Context, req any) (any, error) {
-		info := &readAccessAuditServerUnaryInfo{
-			readAccessAuditInfo: readAccessAuditInfo{rawPayload: req},
-		}
-		return i.ReadAccess(ctx, info, endpoint)
-	}
-}

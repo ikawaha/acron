@@ -20,7 +20,6 @@ import (
 type Server struct {
 	Mounts []*MountPoint
 	Whoami http.Handler
-	Audit  http.Handler
 }
 
 // MountPoint holds information about the mounted endpoints.
@@ -51,10 +50,8 @@ func New(
 	return &Server{
 		Mounts: []*MountPoint{
 			{"Whoami", "GET", "/whoami"},
-			{"Audit", "GET", "/audit"},
 		},
 		Whoami: NewWhoamiHandler(e.Whoami, mux, decoder, encoder, errhandler, formatter),
-		Audit:  NewAuditHandler(e.Audit, mux, decoder, encoder, errhandler, formatter),
 	}
 }
 
@@ -64,7 +61,6 @@ func (s *Server) Service() string { return "daemon" }
 // Use wraps the server handlers with the given middleware.
 func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.Whoami = m(s.Whoami)
-	s.Audit = m(s.Audit)
 }
 
 // MethodNames returns the methods served.
@@ -73,7 +69,6 @@ func (s *Server) MethodNames() []string { return daemon.MethodNames[:] }
 // Mount configures the mux to serve the daemon endpoints.
 func Mount(mux goahttp.Muxer, h *Server) {
 	MountWhoamiHandler(mux, h.Whoami)
-	MountAuditHandler(mux, h.Audit)
 }
 
 // Mount configures the mux to serve the daemon endpoints.
@@ -113,59 +108,6 @@ func NewWhoamiHandler(
 		ctx = context.WithValue(ctx, goa.ServiceKey, "daemon")
 		var err error
 		res, err := endpoint(ctx, nil)
-		if err != nil {
-			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
-				errhandler(ctx, w, err)
-			}
-			return
-		}
-		if err := encodeResponse(ctx, w, res); err != nil {
-			if errhandler != nil {
-				errhandler(ctx, w, err)
-			}
-		}
-	})
-}
-
-// MountAuditHandler configures the mux to serve the "daemon" service "audit"
-// endpoint.
-func MountAuditHandler(mux goahttp.Muxer, h http.Handler) {
-	f, ok := h.(http.HandlerFunc)
-	if !ok {
-		f = func(w http.ResponseWriter, r *http.Request) {
-			h.ServeHTTP(w, r)
-		}
-	}
-	mux.Handle("GET", "/audit", f)
-}
-
-// NewAuditHandler creates a HTTP handler which loads the HTTP request and
-// calls the "daemon" service "audit" endpoint.
-func NewAuditHandler(
-	endpoint goa.Endpoint,
-	mux goahttp.Muxer,
-	decoder func(*http.Request) goahttp.Decoder,
-	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
-	errhandler func(context.Context, http.ResponseWriter, error),
-	formatter func(ctx context.Context, err error) goahttp.Statuser,
-) http.Handler {
-	var (
-		decodeRequest  = DecodeAuditRequest(mux, decoder)
-		encodeResponse = EncodeAuditResponse(encoder)
-		encodeError    = EncodeAuditError(encoder, formatter)
-	)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
-		ctx = context.WithValue(ctx, goa.MethodKey, "audit")
-		ctx = context.WithValue(ctx, goa.ServiceKey, "daemon")
-		payload, err := decodeRequest(r)
-		if err != nil {
-			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
-				errhandler(ctx, w, err)
-			}
-			return
-		}
-		res, err := endpoint(ctx, payload)
 		if err != nil {
 			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
 				errhandler(ctx, w, err)

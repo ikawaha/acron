@@ -177,7 +177,7 @@ server:
         }
       }
       ```
-- **Record of operations (audit)**: acron records operations that change something and operations that run something: who (the e-mail address of a person from the ALB, the name of an API key, the token, the login of `acron ui`, the CLI on this machine), what (a name such as `run_job`, `pause_job` and `create_key`), on which (`job:<name>`, `group:<name>`, `key:<name>`), when, and how it ended (the HTTP status; a 403 refused for lack of permission too; for the MCP tools, the status the REST API would answer). Operations that only view, and requests that did not reach an operation because they are not well formed (a 400 of the check of the input, say), are not recorded (a request that may change something refused so, by the check of the input say, is written in the log of the daemon as a warning "a request refused before an operation", with who sent it, the path and the status). The latest 10000 are kept, and you can see them with `acron audit [-job name | -group name] [-n 50]`, "Operations" in the detail of a job (the latest 10) and `GET /audit?target=job:<name>&limit=50`. They are also written in the log of the daemon (and the log of OTel) as `audit` lines. They are recorded when it is not in server mode too.
+- **Record of operations (audit)**: acron records operations that change something and operations that run something: who (the e-mail address of a person from the ALB, the name of an API key, the token, the login of `acron ui`, the CLI on this machine), what (a name such as `run_job`, `pause_job` and `create_key`), on which (`job:<name>`, `group:<name>`, `key:<name>`), when, and how it ended (the HTTP status; a 403 refused for lack of permission too; for the MCP tools, the status the REST API would answer). Operations that only view, and requests that did not reach an operation because they are not well formed (a 400 of the check of the input, say), are not recorded (a request that may change something refused so, by the check of the input say, is written in the log of the daemon as a warning "a request refused before an operation", with who sent it, the path and the status). The latest 10000 are kept, and you can see them with `acron audit [-job name | -group name] [-n 50]`, "Operations" in the detail of a job (the latest 10), `GET /audit?target=job:<name>&limit=50` and the MCP tool `list_audit`. They are also written in the log of the daemon (and the log of OTel) as `audit` lines. They are recorded when it is not in server mode too.
 
 ## Roles and what they can do
 
@@ -210,7 +210,7 @@ server:
 | Groups, a group | `GET /api/groups`, `GET /api/groups/{name}` | `list_groups`, `get_group` | `groups` | ○ | ○ |
 | The timeline | `GET /api/timeline` | — | — | ○ | ○ |
 | Preview a schedule | `POST /api/schedule/preview` | — | — | ○ | ○ |
-| The record of operations | `GET /audit` | — | `audit` | ○ | ○ |
+| The record of operations | `GET /audit` | `list_audit` | `audit` | ○ | ○ |
 | Create, change, delete a job | `POST /api/jobs`, `PATCH`/`DELETE /api/jobs/{name}` | `create_job`, `update_job`, `delete_job` | `create`, `rm` | — | ○ |
 | Pause, resume (one, many) | `POST /api/jobs/{name}/pause`/`resume`, `POST /api/jobs/pause`/`resume` | `pause_job`, `resume_job`, `pause_jobs`, `resume_jobs` | `pause`, `resume` | — | ○ |
 | Run now, rerun, cancel | `POST /api/jobs/{name}/run`, `…/runs/{run}/rerun`, `…/cancel` | `run_job`, `rerun_job`, `cancel_job` | `run`, `rerun`, `cancel` | — | ○ |
@@ -218,7 +218,7 @@ server:
 | Reset items | `POST /api/jobs/{name}/items/reset` | `reset_items` | `items -reset` | — | ○ |
 | Create, change, delete a group | `POST /api/groups`, `PATCH`/`DELETE /api/groups/{name}` | `create_group`, `update_group`, `delete_group` | — | — | ○ |
 
-- Over MCP, `read` may call the nine tools that only read (`list_jobs`, `get_job`, `get_log`, `list_runs`, `list_events`, `list_items`, `list_queue`, `list_groups`, `get_group`) and send requests that call no tool, such as `tools/list`. `dry_run_job` runs the command of the check, so it needs `write`.
+- Over MCP, `read` may call the ten tools that only read (`list_jobs`, `get_job`, `get_log`, `list_runs`, `list_events`, `list_audit`, `list_items`, `list_queue`, `list_groups`, `get_group`) and send requests that call no tool, such as `tools/list`. `dry_run_job` runs the command of the check, so it needs `write`.
 - An MCP request is taken only as one JSON-RPC message with each key once, in lower case. A batch, or a request with a key twice such as `method` and `Method`, is refused with 400 whatever the role.
 - `read` can still read the definitions of jobs (commands, prompts) and the output of runs. If a job writes secrets to its output, take care whom you give `read`.
 - Refused changes (403) are in the record of operations too.

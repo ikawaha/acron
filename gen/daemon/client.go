@@ -16,14 +16,12 @@ import (
 // Client is the "daemon" service client.
 type Client struct {
 	WhoamiEndpoint goa.Endpoint
-	AuditEndpoint  goa.Endpoint
 }
 
 // NewClient initializes a "daemon" service client given the endpoints.
-func NewClient(whoami, audit goa.Endpoint) *Client {
+func NewClient(whoami goa.Endpoint) *Client {
 	return &Client{
 		WhoamiEndpoint: whoami,
-		AuditEndpoint:  audit,
 	}
 }
 
@@ -38,18 +36,4 @@ func (c *Client) Whoami(ctx context.Context) (res *WhoAmI, err error) {
 		return
 	}
 	return ires.(*WhoAmI), nil
-}
-
-// Audit calls the "audit" endpoint of the "daemon" service.
-// Audit may return the following errors:
-//   - "not_found" (type *goa.ServiceError): The daemon keeps no record of operations
-//   - "forbidden" (type *goa.ServiceError): The request has no identity
-//   - error: internal error
-func (c *Client) Audit(ctx context.Context, p *AuditPayload) (res *AuditList, err error) {
-	var ires any
-	ires, err = c.AuditEndpoint(ctx, p)
-	if err != nil {
-		return
-	}
-	return ires.(*AuditList), nil
 }

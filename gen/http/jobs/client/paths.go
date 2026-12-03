@@ -134,6 +134,11 @@ func ListEventsJobsPath() string {
 	return "/api/events"
 }
 
+// AuditJobsPath returns the URL path to the jobs service audit HTTP endpoint.
+func AuditJobsPath() string {
+	return "/audit"
+}
+
 // PreviewScheduleJobsPath returns the URL path to the jobs service preview_schedule HTTP endpoint.
 func PreviewScheduleJobsPath() string {
 	return "/api/schedule/preview"

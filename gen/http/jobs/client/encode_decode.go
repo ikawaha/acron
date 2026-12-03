@@ -3008,6 +3008,110 @@ func DecodeListEventsResponse(decoder func(*http.Response) goahttp.Decoder, rest
 	}
 }
 
+// BuildAuditRequest instantiates a HTTP request object with method and path
+// set to call the "jobs" service "audit" endpoint
+func (c *Client) BuildAuditRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: AuditJobsPath()}
+	req, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "audit", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeAuditRequest returns an encoder for requests sent to the jobs audit
+// server.
+func EncodeAuditRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.AuditPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "audit", "*jobs.AuditPayload", v)
+		}
+		values := req.URL.Query()
+		if p.Target != nil {
+			values.Add("target", *p.Target)
+		}
+		if p.Before != nil {
+			values.Add("before", strconv.FormatInt(*p.Before, 10))
+		}
+		if p.Limit != nil {
+			values.Add("limit", strconv.Itoa(*p.Limit))
+		}
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
+// DecodeAuditResponse returns a decoder for responses returned by the jobs
+// audit endpoint. restoreBody controls whether the response body should be
+// restored after having been read.
+// DecodeAuditResponse may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - error: internal error
+func DecodeAuditResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "audit", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "audit", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body AuditResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "audit", err)
+			}
+			err = ValidateAuditResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "audit", err)
+			}
+			res := NewAuditAuditListOK(&body)
+			return res, nil
+		case http.StatusForbidden:
+			var (
+				body AuditForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "audit", err)
+			}
+			err = ValidateAuditForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "audit", err)
+			}
+			return nil, NewAuditForbidden(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "audit", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "audit", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildPreviewScheduleRequest instantiates a HTTP request object with method
 // and path set to call the "jobs" service "preview_schedule" endpoint
 func (c *Client) BuildPreviewScheduleRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -4026,6 +4130,23 @@ func unmarshalMissedRunsResponseBodyToJobsMissedRuns(v *MissedRunsResponseBody) 
 		Skipped:    *v.Skipped,
 		Since:      *v.Since,
 		AfterStart: v.AfterStart,
+	}
+
+	return res
+}
+
+// unmarshalAuditEntryResponseBodyToJobsAuditEntry builds a value of type
+// *jobs.AuditEntry from a value of type *AuditEntryResponseBody.
+func unmarshalAuditEntryResponseBodyToJobsAuditEntry(v *AuditEntryResponseBody) *jobs.AuditEntry {
+	res := &jobs.AuditEntry{
+		ID:     *v.ID,
+		At:     *v.At,
+		Kind:   *v.Kind,
+		Name:   *v.Name,
+		Role:   *v.Role,
+		Action: *v.Action,
+		Target: *v.Target,
+		Status: *v.Status,
 	}
 
 	return res

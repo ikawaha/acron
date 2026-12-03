@@ -120,6 +120,16 @@ func wrapListEventsReadAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.E
 	}
 }
 
+// wrapAuditReadAccess applies the ReadAccess server interceptor to endpoints.
+func wrapAuditReadAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		info := &readAccessAuditServerUnaryInfo{
+			readAccessAuditInfo: readAccessAuditInfo{rawPayload: req},
+		}
+		return i.ReadAccess(ctx, info, endpoint)
+	}
+}
+
 // wrapPreviewScheduleReadAccess applies the ReadAccess server interceptor to
 // endpoints.
 func wrapPreviewScheduleReadAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {

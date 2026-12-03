@@ -16,24 +16,20 @@ import (
 // Endpoints wraps the "daemon" service endpoints.
 type Endpoints struct {
 	Whoami goa.Endpoint
-	Audit  goa.Endpoint
 }
 
 // NewEndpoints wraps the methods of the "daemon" service with endpoints.
 func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
 	endpoints := &Endpoints{
 		Whoami: NewWhoamiEndpoint(s),
-		Audit:  NewAuditEndpoint(s),
 	}
 	endpoints.Whoami = WrapWhoamiEndpoint(endpoints.Whoami, si)
-	endpoints.Audit = WrapAuditEndpoint(endpoints.Audit, si)
 	return endpoints
 }
 
 // Use applies the given middleware to all the "daemon" service endpoints.
 func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.Whoami = m(e.Whoami)
-	e.Audit = m(e.Audit)
 }
 
 // NewWhoamiEndpoint returns an endpoint function that calls the method
@@ -41,14 +37,5 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 func NewWhoamiEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		return s.Whoami(ctx)
-	}
-}
-
-// NewAuditEndpoint returns an endpoint function that calls the method "audit"
-// of service "daemon".
-func NewAuditEndpoint(s Service) goa.Endpoint {
-	return func(ctx context.Context, req any) (any, error) {
-		p := req.(*AuditPayload)
-		return s.Audit(ctx, p)
 	}
 }

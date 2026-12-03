@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
-	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -121,19 +120,6 @@ func TestAuditRecord(t *testing.T) {
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("audit:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
-
-	// The record of a target, on the TCP address.
-	w = get(h, "GET", "/audit?target=job:a&limit=1", nil, map[string]string{"Authorization": "Bearer " + writer})
-	var res struct {
-		Entries []struct {
-			Name   string `json:"name"`
-			Action string `json:"action"`
-			Status int    `json:"status"`
-		} `json:"entries"`
-	}
-	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &res) != nil || len(res.Entries) != 1 || res.Entries[0].Name != "monitor" || res.Entries[0].Status != 403 {
-		t.Errorf("GET /audit: %d %s", w.Code, w.Body)
 	}
 }
 

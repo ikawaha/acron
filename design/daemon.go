@@ -42,11 +42,12 @@ var AuditList = Type("AuditList", func() {
 })
 
 // The daemon service is what the daemon itself tells, besides the jobs:
-// who a request is from, and the record of operations. internal/server
-// serves it, as both are its own (the identities of the requests, the
-// audit), with the same access as the methods of the jobs service.
+// who a request is from. internal/server serves it, as the identities of
+// the requests are its own, with the same access as the methods of the jobs
+// service. The record of operations is the audit method of the jobs
+// service, so that it is an MCP tool too (list_audit).
 var _ = Service("daemon", func() {
-	Description("The daemon itself: who a request is from, and the record of operations.")
+	Description("The daemon itself: who a request is from.")
 
 	Error("forbidden", ErrorResult, "The request has no identity")
 	HTTP(func() {
@@ -59,25 +60,6 @@ var _ = Service("daemon", func() {
 		Result(WhoAmI)
 		HTTP(func() {
 			GET("/whoami")
-		})
-	})
-
-	Method("audit", func() {
-		ServerInterceptor(ReadAccess)
-		Description("The record of operations, the newest first.")
-		Payload(func() {
-			Attribute("target", String, "Only the entries on this target, such as job:daily-report")
-			Attribute("before", Int64, "Only the entries older than this ID, for the next page")
-			Attribute("limit", Int, "Maximum number of entries: 50 when left out or not positive, at most 500")
-		})
-		Result(AuditList)
-		Error("not_found", ErrorResult, "The daemon keeps no record of operations")
-		HTTP(func() {
-			GET("/audit")
-			Param("target")
-			Param("before")
-			Param("limit")
-			Response("not_found", StatusNotFound)
 		})
 	})
 })
