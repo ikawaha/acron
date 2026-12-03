@@ -28,17 +28,6 @@ import (
 	"github.com/ikawaha/acron/internal/localsock"
 )
 
-// bearer adds the token to each request.
-type bearer struct {
-	token string
-	doer  goahttp.Doer
-}
-
-func (b bearer) Do(r *http.Request) (*http.Response, error) {
-	r.Header.Set("Authorization", "Bearer "+b.token)
-	return b.doer.Do(r)
-}
-
 // localHost is the host of the requests sent over the socket, which the
 // daemon does not check.
 const localHost = "acron"
@@ -49,19 +38,21 @@ const localHost = "acron"
 // On Windows, the requests go to the TCP address with the token.
 // timeout 0 is no limit.
 func daemonHTTP(cfg *config.Config, timeout time.Duration) (goahttp.Doer, string, error) {
-	if localsock.Supported {
-		path := cfg.SocketPath()
-		tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return localsock.Dial(ctx, path)
-		}}
-		return &http.Client{Timeout: timeout, Transport: tr}, localHost, nil
+	if !localsock.Supported {
+		return nil, "", errNoSocket
 	}
-	token, err := cfg.Token()
-	if err != nil {
-		return nil, "", fmt.Errorf("read token (has the daemon run yet? start it with `acron start` or `acron daemon`): %w", err)
-	}
-	return bearer{token: token, doer: &http.Client{Timeout: timeout}}, cfg.Addr, nil
+	path := cfg.SocketPath()
+	tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return localsock.Dial(ctx, path)
+	}}
+	return &http.Client{Timeout: timeout, Transport: tr}, localHost, nil
 }
+
+// errNoSocket tells that this system has no socket for the CLI to reach the
+// daemon on, which acron needs: the daemon runs on macOS, Linux and
+// Windows. The CLI still works with the acron of a server (acron login,
+// ACRON_SERVER).
+var errNoSocket = errors.New("acron runs its daemon on macOS, Linux and Windows only: this system has no socket for the CLI to reach the daemon on (the acron of a server works: acron login, ACRON_SERVER)")
 
 // newClient returns a client of the daemon, using the generated HTTP client.
 func newClient(cfg *config.Config) (*genjobs.Client, error) {
@@ -1082,13 +1073,6 @@ func logoutAll(cfg *config.Config) error {
 }
 
 func loginURL(cfg *config.Config) (string, error) {
-	if !localsock.Supported {
-		token, err := cfg.Token()
-		if err != nil {
-			return "", fmt.Errorf("read token (has the daemon run yet?): %w", err)
-		}
-		return cfg.BaseURL() + "/login?token=" + url.QueryEscape(token), nil
-	}
 	doer, host, err := daemonHTTP(cfg, 30*time.Second)
 	if err != nil {
 		return "", err

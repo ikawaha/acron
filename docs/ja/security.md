@@ -3,7 +3,7 @@
 - 待ち受けは 2 つ
   - Unix ドメインソケット `~/.acron/acron.sock`（0600、0700 のディレクトリの中）: CLI と MCP の中継（`acron mcp serve`）が使う。デーモンは接続した相手の uid をカーネルから受け取り（Linux は `SO_PEERCRED`、macOS は `LOCAL_PEERCRED`）、デーモンと同じユーザーのものだけを受け付ける。クライアントも同じ方法で、ソケットで待つプロセスが自分と同じユーザーかを確かめ、違えば何も送らない（別のユーザーがソケットを置き換えても、デーモンになりすませない）。トークンは送らない
   - TCP の `127.0.0.1:7319`（`ACRON_ADDR` で変更）: ダッシュボードと、トークンを持つほかのクライアントが使う
-- トークン（`~/.acron/token`、0600）はこのマシン専用で、データディレクトリの権限と結び付く。TCP の API と MCP はトークンを受け付けない（`Authorization: Bearer` でも `/login?token=` でも 401）。CLI と MCP の中継はソケットで話し、トークンを TCP に送らないので、デーモンが止まっている間に別のユーザーがポートを取っても、トークンは渡らない。TCP で入れるのは、`acron ui` でログインしたブラウザー、API キー、サーバーモードの ALB の人だけ（ソケットのない OS だけは、サーバーモードでなければ TCP でトークンを受け付ける）
+- トークン（`~/.acron/token`、0600）はこのマシン専用で、データディレクトリの権限と結び付く。TCP の API と MCP はトークンを受け付けない（`Authorization: Bearer` でも `/login?token=` でも 401）。CLI と MCP の中継はソケットで話し、トークンを TCP に送らないので、デーモンが止まっている間に別のユーザーがポートを取っても、トークンは渡らない。TCP で入れるのは、`acron ui` でログインしたブラウザー、API キー、サーバーモードの ALB や OIDC の人、OAuth のトークンだけ。ソケットのない OS（macOS・Linux・Windows 以外）では daemon は起動しない（CLI は、サーバーの acron を `acron login` と `ACRON_SERVER` で使うことだけできる）
 - ダッシュボードは `acron ui` が開く `/login?code=...` でログインする。コードは `acron ui` がソケットからもらう、1 分以内に 1 回だけ使える値（トークンそのものは URL に入れない）
   - ログインすると、HttpOnly・SameSite=Strict の Cookie にセッションの値を受け取る（トークンそのものではない）。デーモンはその値のハッシュだけをデータベースに残す
   - Cookie の名前は `acron_session_<ポート>`（`acron_session_7319` など）。ブラウザーは Cookie をホストのすべてのポートに送るので、データディレクトリとポートを分けた 2 つのデーモンを同じブラウザーで同時に開いても、互いのセッションを上書きしない。前の版の `acron_session` は使われなくなるので、更新したら `acron ui` で開き直す。server モードで `server.url` が https のときは `__Host-acron_session_<ポート>`（Secure、Path=/、Domain なし。同じサイトのほかのホストが置いた Cookie を取り違えない）、IdP へのログインの途中の Cookie は `__Secure-acron_session_<ポート>_oidc`。この名前に変わった版に更新したら、一度ログインし直す

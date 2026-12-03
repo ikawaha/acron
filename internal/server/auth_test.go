@@ -129,6 +129,10 @@ func TestAPIKeysAndRoles(t *testing.T) {
 			t.Errorf("%s: %d %q, want %d %q (%s)", tt.name, w.Code, fakeMethod, tt.want, tt.ran, w.Body)
 		}
 	}
+	// The TCP address has no /local, even for a key that may write.
+	if w := send("DELETE", "/local/sessions", writer, ""); w.Code != http.StatusNotFound {
+		t.Errorf("a write key ended the sessions: %d", w.Code)
+	}
 	// An MCP request with an API key is not the old registration.
 	if !s.LastTCPMCP().IsZero() {
 		t.Error("an API key over TCP was taken for an old registration of MCP")

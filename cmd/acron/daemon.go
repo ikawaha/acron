@@ -92,6 +92,11 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 			}
 		}
 	}()
+	// The CLI and the MCP relay reach the daemon on the socket only, which
+	// tells who the peer is: without it, no client could.
+	if !localsock.Supported {
+		return errors.New("acron runs its daemon on macOS, Linux and Windows only: this system has no socket for the CLI to reach the daemon on")
+	}
 	// In server mode a proxy in front of the daemon ends TLS and passes the
 	// requests of the team: then it may listen on another address.
 	public, err := cfg.Server()
@@ -284,7 +289,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 			w = append(w, &genjobs.DaemonWarning{Kind: "dashboard_unavailable",
 				Message: fmt.Sprintf("another process uses %s, so the dashboard cannot be opened; acron tries again every 30 seconds (the CLI and MCP work)", cfg.Addr)})
 		}
-		if t := srv.LastTCPMCP(); localsock.Supported && !t.IsZero() {
+		if t := srv.LastTCPMCP(); !t.IsZero() {
 			w = append(w, &genjobs.DaemonWarning{Kind: "mcp_over_tcp",
 				Message: fmt.Sprintf("an MCP client sent the token to %s/mcp (last at %s), as a registration of an older acron does, and the address refuses the token; run `acron mcp -add` again, once without CLAUDE_CONFIG_DIR (the default configuration, ~/.claude.json) and once with each CLAUDE_CONFIG_DIR you use", cfg.BaseURL(), t.Format("01-02 15:04"))})
 		}
@@ -337,13 +342,11 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 
 	// The socket first: it tells whether another daemon runs on the data
 	// directory.
-	var localLn net.Listener
-	if localsock.Supported {
-		if localLn, err = localsock.Listen(cfg.SocketPath(), logger); err != nil {
-			return fmt.Errorf("listen on %s: %w", cfg.SocketPath(), err)
-		}
-		servers = append(servers, newHTTPServer(srv.LocalHandler()))
+	localLn, err := localsock.Listen(cfg.SocketPath(), logger)
+	if err != nil {
+		return fmt.Errorf("listen on %s: %w", cfg.SocketPath(), err)
 	}
+	servers = append(servers, newHTTPServer(srv.LocalHandler()))
 	serveTCP := func(ln net.Listener) {
 		tcpUp.Store(true)
 		go func() { srvDone <- httpSrv.Serve(netutil.LimitListener(ln, maxConns)) }()
@@ -352,8 +355,6 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if ln, err := net.Listen("tcp", cfg.Addr); err == nil {
 		serveTCP(ln)
 		close(retryDone)
-	} else if !localsock.Supported {
-		return fmt.Errorf("listen on %s (is another acron running? set ACRON_ADDR to use another address): %w", cfg.Addr, err)
 	} else {
 		// Another process holds the port. The clients do not send the token
 		// there, so acron runs on the socket, without the dashboard, tells
@@ -409,9 +410,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 			logger.Warn("http shutdown", "err", err)
 		}
 	}
-	if localsock.Supported {
-		os.Remove(cfg.SocketPath())
-	}
+	os.Remove(cfg.SocketPath())
 	<-schedDone
 	<-watchDone
 	logger.Info("acron stopped")

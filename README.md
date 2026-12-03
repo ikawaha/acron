@@ -84,7 +84,7 @@ The app for macOS shows the number of jobs to see to in the menu bar, and a summ
 - **On a server** — Logins through the OIDC of an AWS load balancer (ALB), roles from e-mail addresses (see only, or operate), API keys with a role, and a record of who did what.
 - **OpenTelemetry** — Traces, metrics and logs for each run, with an example dashboard for Grafana.
 - **Scheduled tasks of ECS** — A tool for acron to start the tasks of ECS and wait for them, in place of EventBridge (`contrib/ecs`).
-- **macOS, Linux and Windows** — Runs as a launchd agent, a systemd user unit, or a Windows task at logon.
+- **macOS, Linux and Windows** — Runs as a launchd agent, a systemd user unit, or a Windows task at logon. The daemon runs on these three only (the CLI talks to it over a socket).
 
 ## Install
 
