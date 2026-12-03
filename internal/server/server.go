@@ -397,6 +397,14 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Content-Type-Options", "nosniff")
+		// The health check of a load balancer names the target by its
+		// address (Host: 10.0.1.23:7319), not by server.url: in server
+		// mode, any host may read /healthz, which tells one word and
+		// nothing of the data.
+		if g.publicHost != "" && r.URL.Path == "/healthz" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if !hosts[strings.ToLower(r.Host)] {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
