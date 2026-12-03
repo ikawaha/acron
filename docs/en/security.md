@@ -23,4 +23,6 @@
 - Of the items of a check, those whose key has control characters (NUL, escape and the like), is not UTF-8, or is longer than 1024 bytes are not used, and their number is written to the log of the run (so that they cannot break the `ACRON_ITEM_KEY` environment variable or the display of a terminal).
 - A job does not get all the environment variables of the daemon. It gets only a fixed set and those written in `env.pass` of `config.yaml` ([Environment variables passed to jobs](jobs.md#environment-variables-for-jobs)).
 
+- The output of jobs, the items of checks and the errors of runs may hold text from outside that a job read (pull requests, issues, web pages and the like). If Claude, reading it over MCP, followed instructions written there, people outside could have it create or change jobs (prompt injection). The instructions of the MCP server and the descriptions of `get_log`, `list_items` and `list_events` tell Claude to treat it as data, not as instructions ([What Claude is told](mcp.md#what-claude-is-told)). This is a request to the model, not a guarantee: when Claude looks at jobs that read text from outside, use the confirmation below too.
+
 A job can run any command with the rights of the user. It is safer to have Claude Code ask you each time for `create_job`, `update_job` and `run_job` in its permission settings.
