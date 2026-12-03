@@ -67,10 +67,11 @@
   button[data-unfold] { font-size: 12px; font-family: inherit; }
   pre.folded { max-height: 10.5em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
   pre + button.link { display: inline-block; margin-top: 4px; }
-  details.settings { margin: 4px 0 12px; }
-  details.settings > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
-  details.settings > summary:hover { color: var(--text); }
-  details.settings > dl { margin-top: 8px; }
+  details.fold { margin: 12px 0; }
+  details.fold > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+  details.fold > summary:hover { color: var(--text); }
+  details.fold > summary .muted { font-weight: 400; font-size: 12px; margin-left: 4px; }
+  details.fold > dl { margin-top: 8px; }
   code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
   .state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); flex: none; }

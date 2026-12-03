@@ -254,6 +254,7 @@ const EN = {
   "まだ実行されていません": "Not run yet",
   "もっと見る（{shown} / {n} 回）": "More ({shown} / {n})",
   "設定": "Settings",
+  "{n} 行": "{n} lines",
   "たたむ": "Fold",
   "ほか {n} 件": "{n} more",
   "全部表示（{n} 行）": "Show all ({n} lines)",

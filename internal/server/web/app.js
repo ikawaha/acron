@@ -30,10 +30,11 @@ let detailAudit = [];
 let viewer = null;
 let dryResult = null; // { job, res }: the latest dry run
 let showNoItems = false; // the runs whose check found nothing, folded by default
-// The settings of the job in the detail: open or not as the viewer chose
-// last (null: open when the list and the detail stand side by side).
-let settingsOpen = null;
-try { const v = localStorage.getItem("acron.settingsOpen"); if (v === "1" || v === "0") settingsOpen = v === "1"; } catch {}
+// The parts of the detail that fold, the settings of the job and its prompt
+// or command: open or not as the viewer chose last (null: open when the list
+// and the detail stand side by side).
+const opened = { settings: null, body: null };
+for (const k of Object.keys(opened)) try { const v = localStorage.getItem(`acron.${k}Open`); if (v === "1" || v === "0") opened[k] = v === "1"; } catch {}
 // unfolded: the long contents of the detail opened in full (tools, the
 // prompt or command), by job and what.
 let unfolded = new Set();
@@ -1229,12 +1230,12 @@ function render() {
     unfolded.has(k) ? unfolded.delete(k) : unfolded.add(k);
     render();
   });
-  const settings = $app.querySelector("details.settings");
-  if (settings) settings.ontoggle = () => {
-    if (settings.open === (settingsOpen ?? wide())) return;
-    settingsOpen = settings.open;
-    try { localStorage.setItem("acron.settingsOpen", settingsOpen ? "1" : "0"); } catch {}
-  };
+  $app.querySelectorAll("details[data-fold]").forEach(d => d.ontoggle = () => {
+    const k = d.dataset.fold;
+    if (d.open === (opened[k] ?? wide())) return;
+    opened[k] = d.open;
+    try { localStorage.setItem(`acron.${k}Open`, d.open ? "1" : "0"); } catch {}
+  });
   const splitter = $app.querySelector(".splitter");
   if (splitter) bindSplitter(splitter);
   $app.querySelectorAll("button[data-job][data-run]").forEach(b => b.onclick = async e => {
@@ -1381,7 +1382,7 @@ function renderDetail() {
         ? `<span class="muted">${t("{d}ほど（参考値）", { d: dur(detail.duration.median_seconds) })}</span><div class="desc">${t("成功した {n} 回から。成功が 10 回たまるまでは参考値で、ふだんより長くても知らせません", { n: detail.duration.runs })}</div>`
         : `${t("{d}ほど", { d: dur(detail.duration.median_seconds) })}<div class="desc">${t("10 回に 9 回は {d} 以内（直近の成功した {n} 回から。待ち行列で待った時間は含めない）", { d: dur(detail.duration.p90_seconds), n: detail.duration.runs })}</div>`}</dd>` : ""}
     </dl>
-    <details class="settings" ${(settingsOpen ?? wide()) ? "open" : ""}><summary>${t("設定")}</summary>
+    <details class="fold" data-fold="settings" ${(opened.settings ?? wide()) ? "open" : ""}><summary>${t("設定")}</summary>
     <dl>
       <dt>${t("作業ディレクトリ")}</dt><dd class="mono">${esc(j.workdir)}</dd>
       ${j.kind === "prompt" ? `<dt>${t("ツール")}</dt><dd>
@@ -1412,8 +1413,9 @@ function renderDetail() {
     ${runsMore ? `<div class="actions"><button id="runs-more">${t("もっと見る（{shown} / {n} 回）", { shown: detail.runs.length, n: runsTotal })}</button></div>` : ""}
     ${detail.runs.length && !runsMore ? `<div class="desc">${(j.history_days ?? defaultHistoryDays) ? t("残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は {d} 日間だけ記録を残して、そのあと消します。", { n: j.history ?? defaultHistory, d: j.history_days ?? defaultHistoryDays }) : t("残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は消します。", { n: j.history ?? defaultHistory })}</div>` : ""}
     ${logRun !== null ? renderLog() : ""}
-    <h3>${j.kind === "prompt" ? t("プロンプト") : t("コマンド")}</h3>
+    <details class="fold" data-fold="body" ${(opened.body ?? wide()) ? "open" : ""}><summary>${j.kind === "prompt" ? t("プロンプト") : t("コマンド")} <span class="muted">${t("{n} 行", { n: (j.kind === "prompt" ? j.prompt : j.command).split("\n").length })}</span></summary>
     ${foldPre(j.name + ":body", j.kind === "prompt" ? j.prompt : j.command)}
+    </details>
     ${detailItems ? renderItems() : ""}
     ${renderAudit()}
   </section>`;
