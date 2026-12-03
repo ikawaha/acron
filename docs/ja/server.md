@@ -177,7 +177,7 @@ server:
         }
       }
       ```
-- **操作の記録（監査）**: 書き換えと実行の操作を、誰が（ALB の人のメールアドレス、API キーの名前、トークン、`acron ui` のログイン、このマシンの CLI）、何を（`run_job`、`pause_job`、`create_key` などの名前）、どれに（`job:<name>`、`group:<name>`、`key:<name>`）、いつ、どう終わったか（HTTP の状態。権限がなく断られた 403 も。MCP の道具も、REST の API と同じ状態で）で記録します。見るだけの操作と、形が正しくなく操作まで届かなかった要求（入力の検査で断られた 400 など）は記録しません。直近 10000 件を残し、`acron audit [-job name | -group name] [-n 50]`、ジョブの詳細の「操作の記録」（直近 10 件）、`GET /audit?target=job:<name>&limit=50` で見られます。デーモンのログ（と OTel のログ）にも `audit` の行で書きます。server モードでなくても記録します
+- **操作の記録（監査）**: 書き換えと実行の操作を、誰が（ALB の人のメールアドレス、API キーの名前、トークン、`acron ui` のログイン、このマシンの CLI）、何を（`run_job`、`pause_job`、`create_key` などの名前）、どれに（`job:<name>`、`group:<name>`、`key:<name>`）、いつ、どう終わったか（HTTP の状態。権限がなく断られた 403 も。MCP の道具も、REST の API と同じ状態で）で記録します。見るだけの操作と、形が正しくなく操作まで届かなかった要求（入力の検査で断られた 400 など）は記録しません（入力の検査などで断った書き換えの要求は、だれが・どのパスに・どの状態で送ったかを、daemon のログに警告「a request refused before an operation」として書きます）。直近 10000 件を残し、`acron audit [-job name | -group name] [-n 50]`、ジョブの詳細の「操作の記録」（直近 10 件）、`GET /audit?target=job:<name>&limit=50` で見られます。デーモンのログ（と OTel のログ）にも `audit` の行で書きます。server モードでなくても記録します
 
 ## 権限と出来ること
 
