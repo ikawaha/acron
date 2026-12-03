@@ -16,7 +16,6 @@ import (
 // Auditor keeps the record of the operations that change or run something.
 type Auditor interface {
 	AddAudit(ctx context.Context, e *store.AuditEntry) error
-	Audit(ctx context.Context, target string, before int64, limit int) ([]store.AuditEntry, error)
 }
 
 // SetAudit makes the daemon record the operations that change or run
@@ -128,11 +127,11 @@ func (s *Server) audited(next http.Handler, socket bool) http.Handler {
 		// read their body.
 		var action, target string
 		var ok bool
-		if s.audit != nil && !jobsPath(r.URL.Path) {
+		if !jobsPath(r.URL.Path) {
 			action, target, ok = auditAction(r)
 		}
 		next.ServeHTTP(sw, r)
-		if refusedBefore(r, call, sw.status) {
+		if refusedBefore(r, call, sw.status) || unnamed(r, ok, sw.status) {
 			// Not an operation, so not in the audit (whose room it would
 			// take), but told, for a client that keeps sending broken
 			// requests or one that tries the API.
@@ -170,6 +169,14 @@ func refusedBefore(r *http.Request, call *auditCall, status int) bool {
 	}
 	return jobsPath(r.URL.Path) && r.Method != http.MethodGet && r.Method != http.MethodHead &&
 		call.action == "" && status >= 400 && status < 500
+}
+
+// unnamed reports whether r, a request that no method of the Goa services
+// serves and that may change something, is one that auditAction does not
+// name (named is false), refused with a status 4xx: a path of nothing, say.
+func unnamed(r *http.Request, named bool, status int) bool {
+	return !jobsPath(r.URL.Path) && !named && r.Method != http.MethodGet && r.Method != http.MethodHead &&
+		r.URL.Path != "/logout" && !oauthPath(r.URL.Path) && status >= 400 && status < 500
 }
 
 // jobsPath reports whether the methods of the Goa services serve path: the
@@ -228,7 +235,10 @@ func auditAction(r *http.Request) (action, target string, ok bool) {
 		// known; a grant is recorded by the person who gave it (grant_mcp_*).
 		return "", "", false
 	}
-	return m + " " + r.URL.Path, "", true
+	// A path that no operation names is not recorded, but logged (see
+	// audited): the record, which MCP clients read (list_audit), keeps no
+	// text that a client chose.
+	return "", "", false
 }
 
 // peekBody reads the body of r (at most MaxBodyBytes) and leaves it to be

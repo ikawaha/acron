@@ -288,7 +288,9 @@ func (s *Server) Handler() http.Handler {
 		refused: func(r *http.Request, id Identity) {
 			if action, target, ok := auditAction(r); ok {
 				s.record(r.Context(), id, action, target, http.StatusForbidden)
+				return
 			}
+			slog.WarnContext(r.Context(), "a request refused before an operation", "who", id.Kind+":"+id.Name, "role", id.Role, "method", r.Method, "path", r.URL.Path, "status", http.StatusForbidden)
 		}}
 	if s.oauth != nil {
 		g.oauthIdentity, g.challenge = s.oauthIdentity, s.oauth.challenge
