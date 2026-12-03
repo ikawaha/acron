@@ -7,7 +7,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -173,10 +172,11 @@ func refusedBefore(r *http.Request, call *auditCall, status int) bool {
 		call.action == "" && status >= 400 && status < 500
 }
 
-// jobsPath reports whether the methods of the jobs service serve path: the
-// REST API under /api/ and the MCP tools on /mcp.
+// jobsPath reports whether the methods of the Goa services serve path: the
+// REST API under /api/, the MCP tools on /mcp, and /whoami and /audit of
+// the daemon service.
 func jobsPath(path string) bool {
-	return path == "/mcp" || strings.HasPrefix(path, "/api/")
+	return path == "/mcp" || path == "/whoami" || path == "/audit" || strings.HasPrefix(path, "/api/")
 }
 
 // record adds an entry to the audit, and writes it to the log.
@@ -250,46 +250,6 @@ func peekName(r *http.Request) string {
 	}
 	json.Unmarshal(peekBody(r), &v)
 	return v.Name
-}
-
-// handleAudit serves the record: GET /audit?target=job:<name>&before=<id>&limit=50
-// (the newest first; limit at most 500).
-func (s *Server) handleAudit(root *http.ServeMux) {
-	root.HandleFunc("GET /audit", func(w http.ResponseWriter, r *http.Request) {
-		if s.audit == nil {
-			http.Error(w, "no audit", http.StatusNotFound)
-			return
-		}
-		q := r.URL.Query()
-		limit, _ := strconv.Atoi(q.Get("limit"))
-		if limit <= 0 {
-			limit = 50
-		}
-		limit = min(limit, 500)
-		before, _ := strconv.ParseInt(q.Get("before"), 10, 64)
-		es, err := s.audit.Audit(r.Context(), q.Get("target"), before, limit)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		type entry struct {
-			ID     int64     `json:"id"`
-			At     time.Time `json:"at"`
-			Kind   string    `json:"kind"`
-			Name   string    `json:"name"`
-			Role   string    `json:"role"`
-			Action string    `json:"action"`
-			Target string    `json:"target"`
-			Status int       `json:"status"`
-		}
-		out := []entry{}
-		for _, e := range es {
-			out = append(out, entry{e.ID, e.At, e.Kind, e.Name, e.Role, e.Action, e.Target, e.Status})
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		json.NewEncoder(w).Encode(map[string]any{"entries": out})
-	})
 }
 
 // oauthTarget is what DELETE /local/oauth takes back, for the record:

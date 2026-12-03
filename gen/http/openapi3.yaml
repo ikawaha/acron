@@ -6650,8 +6650,254 @@ paths:
                                 name: forbidden
                                 temporary: false
                                 timeout: false
+    /audit:
+        get:
+            tags:
+                - daemon
+            summary: audit daemon
+            description: The record of operations, the newest first.
+            operationId: daemon#audit
+            parameters:
+                - name: target
+                  in: query
+                  description: Only the entries on this target, such as job:daily-report
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: Only the entries on this target, such as job:daily-report
+                    example: Sunt ad.
+                  example: Sunt ad.
+                - name: before
+                  in: query
+                  description: Only the entries older than this ID, for the next page
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: Only the entries older than this ID, for the next page
+                    example: 6136628806348799135
+                    format: int64
+                  example: 6136628806348799135
+                - name: limit
+                  in: query
+                  description: 'Maximum number of entries: 50 when left out or not positive, at most 500'
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: 'Maximum number of entries: 50 when left out or not positive, at most 500'
+                    example: 3408735528615315164
+                    format: int64
+                  example: 3408735528615315164
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AuditList'
+                            example:
+                                entries:
+                                    - action: run_job
+                                      at: "2026-11-26T09:00:00+09:00"
+                                      id: 393831725172831149
+                                      kind: Dolor tempora sint.
+                                      name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                                      role: Magni nobis ex libero voluptate.
+                                      status: 200
+                                      target: job:daily-report
+                                    - action: run_job
+                                      at: "2026-11-26T09:00:00+09:00"
+                                      id: 393831725172831149
+                                      kind: Dolor tempora sint.
+                                      name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                                      role: Magni nobis ex libero voluptate.
+                                      status: 200
+                                      target: job:daily-report
+                                    - action: run_job
+                                      at: "2026-11-26T09:00:00+09:00"
+                                      id: 393831725172831149
+                                      kind: Dolor tempora sint.
+                                      name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                                      role: Magni nobis ex libero voluptate.
+                                      status: 200
+                                      target: job:daily-report
+                "403":
+                    description: 'forbidden: The request has no identity'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
+                "404":
+                    description: 'not_found: The daemon keeps no record of operations'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: not_found
+                                temporary: false
+                                timeout: false
+    /whoami:
+        get:
+            tags:
+                - daemon
+            summary: whoami daemon
+            description: 'Who the request is from, for the dashboard: its kind, name and role.'
+            operationId: daemon#whoami
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/WhoAmI'
+                            example:
+                                kind: user
+                                name: alice@example.com
+                                role: write
+                                session: false
+                "403":
+                    description: 'forbidden: The request has no identity'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
 components:
     schemas:
+        AuditEntry:
+            type: object
+            properties:
+                action:
+                    type: string
+                    description: What it did, in the words of the MCP tools (run_job, pause_job, create_key, ...)
+                    example: run_job
+                at:
+                    type: string
+                    description: When it was answered
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                id:
+                    type: integer
+                    description: ID of the entry, for the next page (before)
+                    example: 393831725172831149
+                    format: int64
+                kind:
+                    type: string
+                    description: How the request came, as in whoami
+                    example: Dolor tempora sint.
+                name:
+                    type: string
+                    description: Who sent it, as in whoami
+                    example: Magnam nesciunt eos suscipit dolorum deserunt in.
+                role:
+                    type: string
+                    description: The role of who sent it
+                    example: Magni nobis ex libero voluptate.
+                status:
+                    type: integer
+                    description: 'The HTTP status it ended with: 403 for a refusal for lack of permission'
+                    example: 200
+                    format: int64
+                target:
+                    type: string
+                    description: 'What it did it on: job:<name>, group:<name>, key:<name>, jobs for many'
+                    example: job:daily-report
+            description: An operation that changed or ran something, or was refused
+            example:
+                action: run_job
+                at: "2026-11-26T09:00:00+09:00"
+                id: 393831725172831149
+                kind: Dolor tempora sint.
+                name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                role: Magni nobis ex libero voluptate.
+                status: 200
+                target: job:daily-report
+            required:
+                - id
+                - at
+                - kind
+                - name
+                - role
+                - action
+                - target
+                - status
+        AuditList:
+            type: object
+            properties:
+                entries:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/AuditEntry'
+                    example:
+                        - action: run_job
+                          at: "2026-11-26T09:00:00+09:00"
+                          id: 393831725172831149
+                          kind: Dolor tempora sint.
+                          name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                          role: Magni nobis ex libero voluptate.
+                          status: 200
+                          target: job:daily-report
+                        - action: run_job
+                          at: "2026-11-26T09:00:00+09:00"
+                          id: 393831725172831149
+                          kind: Dolor tempora sint.
+                          name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                          role: Magni nobis ex libero voluptate.
+                          status: 200
+                          target: job:daily-report
+                        - action: run_job
+                          at: "2026-11-26T09:00:00+09:00"
+                          id: 393831725172831149
+                          kind: Dolor tempora sint.
+                          name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                          role: Magni nobis ex libero voluptate.
+                          status: 200
+                          target: job:daily-report
+            description: Entries of the record of operations, the newest first
+            example:
+                entries:
+                    - action: run_job
+                      at: "2026-11-26T09:00:00+09:00"
+                      id: 393831725172831149
+                      kind: Dolor tempora sint.
+                      name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                      role: Magni nobis ex libero voluptate.
+                      status: 200
+                      target: job:daily-report
+                    - action: run_job
+                      at: "2026-11-26T09:00:00+09:00"
+                      id: 393831725172831149
+                      kind: Dolor tempora sint.
+                      name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                      role: Magni nobis ex libero voluptate.
+                      status: 200
+                      target: job:daily-report
+                    - action: run_job
+                      at: "2026-11-26T09:00:00+09:00"
+                      id: 393831725172831149
+                      kind: Dolor tempora sint.
+                      name: Magnam nesciunt eos suscipit dolorum deserunt in.
+                      role: Magni nobis ex libero voluptate.
+                      status: 200
+                      target: job:daily-report
+            required:
+                - entries
         BlockedRun:
             type: object
             properties:
@@ -9389,7 +9635,7 @@ components:
                 fault:
                     type: boolean
                     description: Is the error a server-side fault?
-                    example: false
+                    example: true
                 id:
                     type: string
                     description: ID is a unique identifier for this particular occurrence of the problem.
@@ -9405,18 +9651,18 @@ components:
                 temporary:
                     type: boolean
                     description: Is the error temporary?
-                    example: true
+                    example: false
                 timeout:
                     type: boolean
                     description: Is the error a timeout?
                     example: false
             description: Error response result type
             example:
-                fault: false
+                fault: true
                 id: 123abc
                 message: parameter 'p' must be an integer
                 name: bad_request
-                temporary: true
+                temporary: false
                 timeout: false
             required:
                 - name
@@ -15657,6 +15903,40 @@ components:
                 version: Explicabo quasi.
                 weight: 5139969022670935866
                 workdir: /Users/me/src/project
+        WhoAmI:
+            type: object
+            properties:
+                kind:
+                    type: string
+                    description: 'How the request came: socket (the CLI on the machine of the daemon), session (a login of the dashboard), user (a person the load balancer or the OIDC provider logged in), key (an API key), oauth (a person through an OAuth token of acron), token (the token of the data directory)'
+                    example: user
+                name:
+                    type: string
+                    description: 'The name of the identity: the e-mail address of a person, the name of an API key, empty for a login of acron ui'
+                    example: alice@example.com
+                role:
+                    type: string
+                    description: read views only; write may change and run things too
+                    example: write
+                    enum:
+                        - read
+                        - write
+                session:
+                    type: boolean
+                    description: A person logged in with a session of acron (the OIDC provider), who logs out at acron, not at the load balancer; left out otherwise
+                    example: false
+            description: Who the request is from, as the daemon took it
+            example:
+                kind: user
+                name: alice@example.com
+                role: write
+                session: false
+            required:
+                - kind
+                - name
+                - role
 tags:
+    - name: daemon
+      description: 'The daemon itself: who a request is from, and the record of operations.'
     - name: jobs
       description: 'Scheduled jobs: define them, follow their runs and read their output.'
