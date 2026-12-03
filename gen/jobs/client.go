@@ -78,6 +78,9 @@ func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, res
 }
 
 // List calls the "list" endpoint of the "jobs" service.
+// List may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
+//   - error: internal error
 func (c *Client) List(ctx context.Context, p *ListPayload) (res *JobList, err error) {
 	var ires any
 	ires, err = c.ListEndpoint(ctx, p)
@@ -90,6 +93,7 @@ func (c *Client) List(ctx context.Context, p *ListPayload) (res *JobList, err er
 // Get calls the "get" endpoint of the "jobs" service.
 // Get may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Get(ctx context.Context, p *GetPayload) (res *JobDetail, err error) {
 	var ires any
@@ -104,6 +108,7 @@ func (c *Client) Get(ctx context.Context, p *GetPayload) (res *JobDetail, err er
 // Create may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): The schedule is invalid or the time of a once schedule has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing
 //   - "conflict" (type *goa.ServiceError): A job with the name exists
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Create(ctx context.Context, p *JobSpec) (res *Job, err error) {
 	var ires any
@@ -119,6 +124,7 @@ func (c *Client) Create(ctx context.Context, p *JobSpec) (res *Job, err error) {
 //   - "not_found" (type *goa.ServiceError): No job has the name
 //   - "bad_request" (type *goa.ServiceError): The schedule is invalid or the time of a once schedule has passed, or the workdir is not an absolute path to a directory
 //   - "conflict" (type *goa.ServiceError): The job changed since the given version was read, or its file changed on disk and was not read yet; get the job and try again
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Update(ctx context.Context, p *UpdatePayload) (res *Job, err error) {
 	var ires any
@@ -132,6 +138,7 @@ func (c *Client) Update(ctx context.Context, p *UpdatePayload) (res *Job, err er
 // Delete calls the "delete" endpoint of the "jobs" service.
 // Delete may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Delete(ctx context.Context, p *DeletePayload) (err error) {
 	_, err = c.DeleteEndpoint(ctx, p)
@@ -141,6 +148,7 @@ func (c *Client) Delete(ctx context.Context, p *DeletePayload) (err error) {
 // Pause calls the "pause" endpoint of the "jobs" service.
 // Pause may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Pause(ctx context.Context, p *PausePayload) (res *Job, err error) {
 	var ires any
@@ -155,6 +163,7 @@ func (c *Client) Pause(ctx context.Context, p *PausePayload) (res *Job, err erro
 // Resume may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
 //   - "bad_request" (type *goa.ServiceError): The job has a once schedule whose time has passed; give it a new time with update first
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Resume(ctx context.Context, p *ResumePayload) (res *Job, err error) {
 	var ires any
@@ -168,6 +177,7 @@ func (c *Client) Resume(ctx context.Context, p *ResumePayload) (res *Job, err er
 // PauseJobs calls the "pause_jobs" endpoint of the "jobs" service.
 // PauseJobs may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): No condition was given, and all was not either
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) PauseJobs(ctx context.Context, p *PauseJobsPayload) (res *BulkResult, err error) {
 	var ires any
@@ -181,6 +191,7 @@ func (c *Client) PauseJobs(ctx context.Context, p *PauseJobsPayload) (res *BulkR
 // ResumeJobs calls the "resume_jobs" endpoint of the "jobs" service.
 // ResumeJobs may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): No condition was given, and all was not either
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) ResumeJobs(ctx context.Context, p *JobSelector) (res *BulkResult, err error) {
 	var ires any
@@ -195,6 +206,7 @@ func (c *Client) ResumeJobs(ctx context.Context, p *JobSelector) (res *BulkResul
 // Run may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
 //   - "conflict" (type *goa.ServiceError): The job is running, or a run of it is queued
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Run(ctx context.Context, p *RunPayload) (res *Run, err error) {
 	var ires any
@@ -210,6 +222,7 @@ func (c *Client) Run(ctx context.Context, p *RunPayload) (res *Run, err error) {
 //   - "not_found" (type *goa.ServiceError): No job has the name, or the job has no run of the ID
 //   - "bad_request" (type *goa.ServiceError): The input of the run was not saved (it ran before acron saved inputs, or did not start)
 //   - "conflict" (type *goa.ServiceError): The job is running, or a run of it is queued
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Rerun(ctx context.Context, p *RerunPayload) (res *Run, err error) {
 	var ires any
@@ -223,6 +236,7 @@ func (c *Client) Rerun(ctx context.Context, p *RerunPayload) (res *Run, err erro
 // DryRun calls the "dry_run" endpoint of the "jobs" service.
 // DryRun may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) DryRun(ctx context.Context, p *DryRunPayload) (res *DryRun, err error) {
 	var ires any
@@ -236,6 +250,7 @@ func (c *Client) DryRun(ctx context.Context, p *DryRunPayload) (res *DryRun, err
 // ListItems calls the "list_items" endpoint of the "jobs" service.
 // ListItems may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) ListItems(ctx context.Context, p *ListItemsPayload) (res *ListItemsResult, err error) {
 	var ires any
@@ -249,6 +264,7 @@ func (c *Client) ListItems(ctx context.Context, p *ListItemsPayload) (res *ListI
 // ResetItems calls the "reset_items" endpoint of the "jobs" service.
 // ResetItems may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) ResetItems(ctx context.Context, p *ResetItemsPayload) (res *ResetItemsResult, err error) {
 	var ires any
@@ -263,6 +279,7 @@ func (c *Client) ResetItems(ctx context.Context, p *ResetItemsPayload) (res *Res
 // Cancel may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
 //   - "conflict" (type *goa.ServiceError): The job is not running and has no queued run
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Cancel(ctx context.Context, p *CancelPayload) (err error) {
 	_, err = c.CancelEndpoint(ctx, p)
@@ -272,6 +289,7 @@ func (c *Client) Cancel(ctx context.Context, p *CancelPayload) (err error) {
 // Log calls the "log" endpoint of the "jobs" service.
 // Log may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name, the run is not one of the job's, or the job never ran
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) Log(ctx context.Context, p *LogPayload) (res *RunLog, err error) {
 	var ires any
@@ -285,6 +303,7 @@ func (c *Client) Log(ctx context.Context, p *LogPayload) (res *RunLog, err error
 // ListRuns calls the "list_runs" endpoint of the "jobs" service.
 // ListRuns may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) ListRuns(ctx context.Context, p *ListRunsPayload) (res *RunList, err error) {
 	var ires any
@@ -296,6 +315,9 @@ func (c *Client) ListRuns(ctx context.Context, p *ListRunsPayload) (res *RunList
 }
 
 // ListQueue calls the "list_queue" endpoint of the "jobs" service.
+// ListQueue may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
+//   - error: internal error
 func (c *Client) ListQueue(ctx context.Context, p *ListQueuePayload) (res *Queue, err error) {
 	var ires any
 	ires, err = c.ListQueueEndpoint(ctx, p)
@@ -306,6 +328,9 @@ func (c *Client) ListQueue(ctx context.Context, p *ListQueuePayload) (res *Queue
 }
 
 // ListTimeline calls the "list_timeline" endpoint of the "jobs" service.
+// ListTimeline may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
+//   - error: internal error
 func (c *Client) ListTimeline(ctx context.Context, p *ListTimelinePayload) (res *Timeline, err error) {
 	var ires any
 	ires, err = c.ListTimelineEndpoint(ctx, p)
@@ -316,6 +341,9 @@ func (c *Client) ListTimeline(ctx context.Context, p *ListTimelinePayload) (res 
 }
 
 // ListGroups calls the "list_groups" endpoint of the "jobs" service.
+// ListGroups may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
+//   - error: internal error
 func (c *Client) ListGroups(ctx context.Context) (res *GroupList, err error) {
 	var ires any
 	ires, err = c.ListGroupsEndpoint(ctx, nil)
@@ -328,6 +356,7 @@ func (c *Client) ListGroups(ctx context.Context) (res *GroupList, err error) {
 // GetGroup calls the "get_group" endpoint of the "jobs" service.
 // GetGroup may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No group has the name
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) GetGroup(ctx context.Context, p *GetGroupPayload) (res *Group, err error) {
 	var ires any
@@ -342,6 +371,7 @@ func (c *Client) GetGroup(ctx context.Context, p *GetGroupPayload) (res *Group, 
 // CreateGroup may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): A duration is malformed or out of range
 //   - "conflict" (type *goa.ServiceError): A group with the name exists
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) CreateGroup(ctx context.Context, p *CreateGroupPayload) (res *Group, err error) {
 	var ires any
@@ -357,6 +387,7 @@ func (c *Client) CreateGroup(ctx context.Context, p *CreateGroupPayload) (res *G
 //   - "not_found" (type *goa.ServiceError): No group has the name
 //   - "bad_request" (type *goa.ServiceError): A duration is malformed or out of range
 //   - "conflict" (type *goa.ServiceError): The group changed since the given version was read, or its file changed on disk and was not read yet
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) UpdateGroup(ctx context.Context, p *UpdateGroupPayload) (res *Group, err error) {
 	var ires any
@@ -371,6 +402,7 @@ func (c *Client) UpdateGroup(ctx context.Context, p *UpdateGroupPayload) (res *G
 // DeleteGroup may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No group has the name
 //   - "conflict" (type *goa.ServiceError): Jobs are in the group; take them out of it first
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) DeleteGroup(ctx context.Context, p *DeleteGroupPayload) (err error) {
 	_, err = c.DeleteGroupEndpoint(ctx, p)
@@ -380,6 +412,7 @@ func (c *Client) DeleteGroup(ctx context.Context, p *DeleteGroupPayload) (err er
 // ListEvents calls the "list_events" endpoint of the "jobs" service.
 // ListEvents may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): since is not a duration
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) ListEvents(ctx context.Context, p *ListEventsPayload) (res *EventList, err error) {
 	var ires any
@@ -393,6 +426,7 @@ func (c *Client) ListEvents(ctx context.Context, p *ListEventsPayload) (res *Eve
 // PreviewSchedule calls the "preview_schedule" endpoint of the "jobs" service.
 // PreviewSchedule may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): The schedule is invalid
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
 //   - error: internal error
 func (c *Client) PreviewSchedule(ctx context.Context, p *Schedule) (res *SchedulePreview, err error) {
 	var ires any
@@ -404,6 +438,9 @@ func (c *Client) PreviewSchedule(ctx context.Context, p *Schedule) (res *Schedul
 }
 
 // Status calls the "status" endpoint of the "jobs" service.
+// Status may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
+//   - error: internal error
 func (c *Client) Status(ctx context.Context) (res *Status, err error) {
 	var ires any
 	ires, err = c.StatusEndpoint(ctx, nil)

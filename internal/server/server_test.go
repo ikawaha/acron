@@ -126,9 +126,7 @@ func (m *memSessions) DeleteSessions(_ context.Context, now time.Time) (int, err
 
 func newTestServer() (*Server, *memSessions) {
 	m := newMemSessions()
-	s := &Server{api: http.NewServeMux(), token: "secret", addr: "127.0.0.1:7319", codes: newLoginCodes(), sessions: m, cookie: sessionCookie("127.0.0.1:7319")}
-	s.api.HandleFunc("/api/status", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
-	return s, m
+	return New(fakeJobs{}, "secret", "127.0.0.1:7319", m), m
 }
 
 // get sends a request to the TCP handler, with the cookies.
@@ -183,7 +181,7 @@ func TestLogin(t *testing.T) {
 	if old := cookieOf(w, oldCookieName); old == nil || old.MaxAge >= 0 {
 		t.Errorf("the old cookie is not cleared: %+v", old)
 	}
-	if w := get(h, "GET", "/api/status", []*http.Cookie{c}, nil); w.Code != http.StatusTeapot {
+	if w := get(h, "GET", "/api/status", []*http.Cookie{c}, nil); !codeIs(w.Code, answered) {
 		t.Errorf("with the session: %d", w.Code)
 	}
 }
@@ -238,7 +236,7 @@ func TestSessionLifetime(t *testing.T) {
 	hash := sessionHash(a.Value)
 	m.m[hash] = time.Now().Add(sessionTTL - 2*sessionRenew)
 	w := get(h, "GET", "/api/status", []*http.Cookie{a}, nil)
-	if w.Code != http.StatusTeapot || time.Until(m.m[hash]) < sessionTTL-time.Minute {
+	if !codeIs(w.Code, answered) || time.Until(m.m[hash]) < sessionTTL-time.Minute {
 		t.Errorf("not extended: %d, ends in %s", w.Code, time.Until(m.m[hash]))
 	}
 	if c := cookieOf(w, s.cookie); c == nil || c.MaxAge != int(sessionTTL/time.Second) {
@@ -269,7 +267,7 @@ func TestSessionLifetime(t *testing.T) {
 	if w := get(h, "GET", "/api/status", []*http.Cookie{a}, nil); w.Code != http.StatusUnauthorized {
 		t.Errorf("after logout: %d", w.Code)
 	}
-	if w := get(h, "GET", "/api/status", []*http.Cookie{c}, nil); w.Code != http.StatusTeapot {
+	if w := get(h, "GET", "/api/status", []*http.Cookie{c}, nil); !codeIs(w.Code, answered) {
 		t.Errorf("another session after the logout: %d", w.Code)
 	}
 
@@ -291,7 +289,7 @@ func TestSessionLifetime(t *testing.T) {
 	if w := get(h, "DELETE", "/local/sessions", nil, map[string]string{"Authorization": "Bearer secret"}); w.Code != http.StatusUnauthorized {
 		t.Errorf("with the token: %d", w.Code)
 	}
-	if w := get(h, "GET", "/api/status", []*http.Cookie{d}, nil); w.Code != http.StatusTeapot {
+	if w := get(h, "GET", "/api/status", []*http.Cookie{d}, nil); !codeIs(w.Code, answered) {
 		t.Errorf("the session after the refused deletion: %d", w.Code)
 	}
 }
@@ -335,7 +333,7 @@ func TestLocalHandler(t *testing.T) {
 	r := httptest.NewRequest("GET", "/api/status", nil)
 	r.Host = "acron"
 	s.LocalHandler().ServeHTTP(w, r)
-	if w.Code != http.StatusTeapot {
+	if !codeIs(w.Code, answered) {
 		t.Errorf("local: status = %d", w.Code)
 	}
 	// The TCP address does.

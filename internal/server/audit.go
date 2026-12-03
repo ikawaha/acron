@@ -29,13 +29,50 @@ func (s *Server) SetAudit(a Auditor) { s.audit = a }
 // daemon on its machine.
 const KindSocket = "socket"
 
-// statusWriter keeps the status of a response.
+// statusWriter keeps the status of a response. On /mcp, it answers a call
+// that WriteAccess refused with 403 instead of the error of the tool (a
+// response of 200), as MCP clients take a refusal of the role: with the
+// challenge for a wider scope when the identity is a token that may have it.
 type statusWriter struct {
 	http.ResponseWriter
 	status int
+	// call is what the methods of the jobs service told of the request,
+	// mcp whether it came on /mcp, and challenge the WWW-Authenticate of a
+	// refusal there (nil for none).
+	call      *auditCall
+	mcp       bool
+	challenge func(r *http.Request) string
+	r         *http.Request
+	// refused is set once the refusal was answered in place of the
+	// response of the tool.
+	refused bool
+}
+
+// refuse answers a refused call of an MCP tool, once, and reports whether
+// it did (the response of the tool is then left out).
+func (w *statusWriter) refuse() bool {
+	if !w.mcp || w.call == nil || !w.call.refused {
+		return false
+	}
+	if !w.refused {
+		w.refused = true
+		w.status = http.StatusForbidden
+		h := w.ResponseWriter.Header()
+		h.Del("Content-Length")
+		if w.challenge != nil {
+			if c := w.challenge(w.r); c != "" {
+				h.Set("WWW-Authenticate", c)
+			}
+		}
+		http.Error(w.ResponseWriter, w.call.message, http.StatusForbidden)
+	}
+	return true
 }
 
 func (w *statusWriter) WriteHeader(code int) {
+	if w.refuse() {
+		return
+	}
 	if w.status == 0 {
 		w.status = code
 	}
@@ -43,6 +80,9 @@ func (w *statusWriter) WriteHeader(code int) {
 }
 
 func (w *statusWriter) Write(b []byte) (int, error) {
+	if w.refuse() {
+		return len(b), nil
+	}
 	if w.status == 0 {
 		w.status = http.StatusOK
 	}
@@ -51,33 +91,69 @@ func (w *statusWriter) Write(b []byte) (int, error) {
 
 // Flush lets a stream go on through the writer.
 func (w *statusWriter) Flush() {
+	if w.refused {
+		return
+	}
 	if f, ok := w.ResponseWriter.(http.Flusher); ok {
 		f.Flush()
 	}
 }
 
+// socketIdentity is the identity of the requests on the socket.
+var socketIdentity = Identity{Kind: KindSocket, Name: "local", Role: store.RoleWrite}
+
 // audited records the requests of next that change or run something, with
-// who sent them (the identity of the context, or the socket when socket),
-// once they are answered.
+// who sent them (the identity of the context, which it sets to the socket
+// when socket), once they are answered. The methods of the jobs service
+// name their operation themselves (WriteAccess); the other requests are
+// named by auditAction.
 func (s *Server) audited(next http.Handler, socket bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.audit == nil {
-			next.ServeHTTP(w, r)
-			return
-		}
-		action, target, ok := auditAction(r)
-		if !ok {
-			next.ServeHTTP(w, r)
-			return
-		}
-		sw := &statusWriter{ResponseWriter: w}
-		next.ServeHTTP(sw, r)
-		id := IdentityFrom(r.Context())
+		ctx := r.Context()
 		if socket {
-			id = Identity{Kind: KindSocket, Name: "local", Role: store.RoleWrite}
+			ctx = WithIdentity(ctx, socketIdentity)
 		}
-		s.record(r.Context(), id, action, target, sw.status)
+		call := &auditCall{}
+		r = r.WithContext(withAuditCall(ctx, call))
+		sw := &statusWriter{ResponseWriter: w, call: call, mcp: r.URL.Path == "/mcp", r: r}
+		if s.oauth != nil {
+			sw.challenge = func(r *http.Request) string {
+				if !IdentityFrom(r.Context()).Limited {
+					return ""
+				}
+				// The person may change over MCP, with a token that asks for it.
+				return s.oauth.challenge("insufficient_scope", scopeWrite)
+			}
+		}
+		// The other requests are named before they are served, which may
+		// read their body.
+		var action, target string
+		var ok bool
+		if s.audit != nil && !jobsPath(r.URL.Path) {
+			action, target, ok = auditAction(r)
+		}
+		next.ServeHTTP(sw, r)
+		if s.audit == nil {
+			return
+		}
+		if jobsPath(r.URL.Path) {
+			action, target, ok = call.action, call.target, call.action != ""
+		}
+		if !ok {
+			return
+		}
+		status := sw.status
+		if call.status != 0 && !sw.refused {
+			status = call.status
+		}
+		s.record(r.Context(), IdentityFrom(r.Context()), action, target, status)
 	})
+}
+
+// jobsPath reports whether the methods of the jobs service serve path: the
+// REST API under /api/ and the MCP tools on /mcp.
+func jobsPath(path string) bool {
+	return path == "/mcp" || strings.HasPrefix(path, "/api/")
 }
 
 // record adds an entry to the audit, and writes it to the log.
@@ -96,11 +172,12 @@ func (s *Server) record(ctx context.Context, id Identity, action, target string,
 	slog.InfoContext(ctx, "audit", "who", id.Kind+":"+id.Name, "role", id.Role, "action", action, "target", target, "status", status)
 }
 
-// auditAction is what a request that changes or runs something does and on
-// what (job:<name>, group:<name>, key:<name>, jobs for many), in the words
-// of the MCP tools; false for a request that changes nothing. It reads the
-// body of an MCP request and of the making of a key, and leaves it to be
-// read again.
+// auditAction is what a request that no method of the jobs service serves
+// does, if it changes or runs something, and on what (key:<name>, the
+// sessions, the daemon); false for a request that changes nothing. It
+// reads the body of the making of a key, and leaves it to be read again.
+// The methods of the jobs service name their operation themselves
+// (WriteAccess).
 func auditAction(r *http.Request) (action, target string, ok bool) {
 	if r.Method == http.MethodGet || r.Method == http.MethodHead {
 		return "", "", false
@@ -109,46 +186,8 @@ func auditAction(r *http.Request) (action, target string, ok bool) {
 	seg := strings.Split(p, "/")
 	m := r.Method
 	switch {
-	case p == "mcp":
-		// Read as the role check reads it (readMCP); an ambiguous request is
-		// refused on TCP, and recorded as one that may change.
-		msg := readMCP(peekBody(r))
-		if msg.ambiguous {
-			return "mcp", "unknown", true
-		}
-		if msg.method != "tools/call" || readOnlyTools[msg.tool] {
-			return "", "", false
-		}
-		target := "jobs"
-		if n := msg.target; n != "" {
-			target = "job:" + n
-			if strings.HasSuffix(msg.tool, "_group") {
-				target = "group:" + n
-			}
-		}
-		return msg.tool, target, true
-	case p == "api/schedule/preview" || p == "logout":
+	case p == "logout":
 		return "", "", false
-	case p == "api/jobs" && m == http.MethodPost:
-		return "create_job", "job:" + peekName(r), true
-	case p == "api/jobs/pause" || p == "api/jobs/resume":
-		return seg[2] + "_jobs", "jobs", true
-	case len(seg) == 3 && seg[0] == "api" && seg[1] == "jobs":
-		return map[string]string{http.MethodPatch: "update_job", http.MethodDelete: "delete_job"}[m], "job:" + seg[2], m == http.MethodPatch || m == http.MethodDelete
-	case len(seg) == 4 && seg[0] == "api" && seg[1] == "jobs":
-		op := map[string]string{"run": "run_job", "pause": "pause_job", "resume": "resume_job", "cancel": "cancel_job", "dry-run": "dry_run_job"}[seg[3]]
-		if op == "" {
-			op = m + " " + r.URL.Path
-		}
-		return op, "job:" + seg[2], true
-	case len(seg) == 5 && seg[0] == "api" && seg[1] == "jobs" && seg[3] == "items" && seg[4] == "reset":
-		return "reset_items", "job:" + seg[2], true
-	case len(seg) == 6 && seg[0] == "api" && seg[1] == "jobs" && seg[3] == "runs" && seg[5] == "rerun":
-		return "rerun_job", "job:" + seg[2], true
-	case p == "api/groups" && m == http.MethodPost:
-		return "create_group", "group:" + peekName(r), true
-	case len(seg) == 3 && seg[0] == "api" && seg[1] == "groups":
-		return map[string]string{http.MethodPatch: "update_group", http.MethodDelete: "delete_group"}[m], "group:" + seg[2], m == http.MethodPatch || m == http.MethodDelete
 	case p == "local/keys" && m == http.MethodPost:
 		return "create_key", "key:" + peekName(r), true
 	case len(seg) == 3 && seg[0] == "local" && seg[1] == "keys" && m == http.MethodDelete:

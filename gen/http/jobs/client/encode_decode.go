@@ -70,6 +70,9 @@ func EncodeListRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.R
 // DecodeListResponse returns a decoder for responses returned by the jobs list
 // endpoint. restoreBody controls whether the response body should be restored
 // after having been read.
+// DecodeListResponse may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - error: internal error
 func DecodeListResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
 		responseBody := resp.Body
@@ -106,6 +109,20 @@ func DecodeListResponse(decoder func(*http.Response) goahttp.Decoder, restoreBod
 			}
 			res := NewListJobListOK(&body)
 			return res, nil
+		case http.StatusForbidden:
+			var (
+				body ListForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list", err)
+			}
+			err = ValidateListForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list", err)
+			}
+			return nil, NewListForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -162,6 +179,7 @@ func EncodeGetRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Re
 // after having been read.
 // DecodeGetResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeGetResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -213,6 +231,20 @@ func DecodeGetResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody
 				return nil, goahttp.ErrValidationError("jobs", "get", err)
 			}
 			return nil, NewGetNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body GetForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "get", err)
+			}
+			err = ValidateGetForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "get", err)
+			}
+			return nil, NewGetForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -260,6 +292,7 @@ func EncodeCreateRequest(encoder func(*http.Request) goahttp.Encoder) func(*http
 // DecodeCreateResponse may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeCreateResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -325,6 +358,20 @@ func DecodeCreateResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrValidationError("jobs", "create", err)
 			}
 			return nil, NewCreateConflict(&body)
+		case http.StatusForbidden:
+			var (
+				body CreateForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "create", err)
+			}
+			err = ValidateCreateForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "create", err)
+			}
+			return nil, NewCreateForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -385,6 +432,7 @@ func EncodeUpdateRequest(encoder func(*http.Request) goahttp.Encoder) func(*http
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeUpdateResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -464,6 +512,20 @@ func DecodeUpdateResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrValidationError("jobs", "update", err)
 			}
 			return nil, NewUpdateConflict(&body)
+		case http.StatusForbidden:
+			var (
+				body UpdateForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "update", err)
+			}
+			err = ValidateUpdateForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "update", err)
+			}
+			return nil, NewUpdateForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -506,6 +568,7 @@ func (c *Client) BuildDeleteRequest(ctx context.Context, v any) (*http.Request, 
 // restored after having been read.
 // DecodeDeleteResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeDeleteResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -544,6 +607,20 @@ func DecodeDeleteResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrValidationError("jobs", "delete", err)
 			}
 			return nil, NewDeleteNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body DeleteForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "delete", err)
+			}
+			err = ValidateDeleteForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "delete", err)
+			}
+			return nil, NewDeleteForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -601,6 +678,7 @@ func EncodePauseRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.
 // restored after having been read.
 // DecodePauseResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodePauseResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -652,6 +730,20 @@ func DecodePauseResponse(decoder func(*http.Response) goahttp.Decoder, restoreBo
 				return nil, goahttp.ErrValidationError("jobs", "pause", err)
 			}
 			return nil, NewPauseNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body PauseForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "pause", err)
+			}
+			err = ValidatePauseForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "pause", err)
+			}
+			return nil, NewPauseForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -695,6 +787,7 @@ func (c *Client) BuildResumeRequest(ctx context.Context, v any) (*http.Request, 
 // DecodeResumeResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeResumeResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -760,6 +853,20 @@ func DecodeResumeResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrValidationError("jobs", "resume", err)
 			}
 			return nil, NewResumeBadRequest(&body)
+		case http.StatusForbidden:
+			var (
+				body ResumeForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "resume", err)
+			}
+			err = ValidateResumeForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "resume", err)
+			}
+			return nil, NewResumeForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -806,6 +913,7 @@ func EncodePauseJobsRequest(encoder func(*http.Request) goahttp.Encoder) func(*h
 // be restored after having been read.
 // DecodePauseJobsResponse may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodePauseJobsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -857,6 +965,20 @@ func DecodePauseJobsResponse(decoder func(*http.Response) goahttp.Decoder, resto
 				return nil, goahttp.ErrValidationError("jobs", "pause_jobs", err)
 			}
 			return nil, NewPauseJobsBadRequest(&body)
+		case http.StatusForbidden:
+			var (
+				body PauseJobsForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "pause_jobs", err)
+			}
+			err = ValidatePauseJobsForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "pause_jobs", err)
+			}
+			return nil, NewPauseJobsForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -903,6 +1025,7 @@ func EncodeResumeJobsRequest(encoder func(*http.Request) goahttp.Encoder) func(*
 // should be restored after having been read.
 // DecodeResumeJobsResponse may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeResumeJobsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -954,6 +1077,20 @@ func DecodeResumeJobsResponse(decoder func(*http.Response) goahttp.Decoder, rest
 				return nil, goahttp.ErrValidationError("jobs", "resume_jobs", err)
 			}
 			return nil, NewResumeJobsBadRequest(&body)
+		case http.StatusForbidden:
+			var (
+				body ResumeJobsForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "resume_jobs", err)
+			}
+			err = ValidateResumeJobsForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "resume_jobs", err)
+			}
+			return nil, NewResumeJobsForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1011,6 +1148,7 @@ func EncodeRunRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Re
 // DecodeRunResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeRunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -1076,6 +1214,20 @@ func DecodeRunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody
 				return nil, goahttp.ErrValidationError("jobs", "run", err)
 			}
 			return nil, NewRunConflict(&body)
+		case http.StatusForbidden:
+			var (
+				body RunForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "run", err)
+			}
+			err = ValidateRunForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "run", err)
+			}
+			return nil, NewRunForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1137,6 +1289,7 @@ func EncodeRerunRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeRerunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -1216,6 +1369,20 @@ func DecodeRerunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBo
 				return nil, goahttp.ErrValidationError("jobs", "rerun", err)
 			}
 			return nil, NewRerunConflict(&body)
+		case http.StatusForbidden:
+			var (
+				body RerunForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "rerun", err)
+			}
+			err = ValidateRerunForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "rerun", err)
+			}
+			return nil, NewRerunForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1258,6 +1425,7 @@ func (c *Client) BuildDryRunRequest(ctx context.Context, v any) (*http.Request, 
 // restored after having been read.
 // DecodeDryRunResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeDryRunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -1309,6 +1477,20 @@ func DecodeDryRunResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrValidationError("jobs", "dry_run", err)
 			}
 			return nil, NewDryRunNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body DryRunForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "dry_run", err)
+			}
+			err = ValidateDryRunForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "dry_run", err)
+			}
+			return nil, NewDryRunForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1368,6 +1550,7 @@ func EncodeListItemsRequest(encoder func(*http.Request) goahttp.Encoder) func(*h
 // be restored after having been read.
 // DecodeListItemsResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeListItemsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -1419,6 +1602,20 @@ func DecodeListItemsResponse(decoder func(*http.Response) goahttp.Decoder, resto
 				return nil, goahttp.ErrValidationError("jobs", "list_items", err)
 			}
 			return nil, NewListItemsNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body ListItemsForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_items", err)
+			}
+			err = ValidateListItemsForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_items", err)
+			}
+			return nil, NewListItemsForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1477,6 +1674,7 @@ func EncodeResetItemsRequest(encoder func(*http.Request) goahttp.Encoder) func(*
 // should be restored after having been read.
 // DecodeResetItemsResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeResetItemsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -1528,6 +1726,20 @@ func DecodeResetItemsResponse(decoder func(*http.Response) goahttp.Decoder, rest
 				return nil, goahttp.ErrValidationError("jobs", "reset_items", err)
 			}
 			return nil, NewResetItemsNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body ResetItemsForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "reset_items", err)
+			}
+			err = ValidateResetItemsForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "reset_items", err)
+			}
+			return nil, NewResetItemsForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1571,6 +1783,7 @@ func (c *Client) BuildCancelRequest(ctx context.Context, v any) (*http.Request, 
 // DecodeCancelResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeCancelResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -1623,6 +1836,20 @@ func DecodeCancelResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrValidationError("jobs", "cancel", err)
 			}
 			return nil, NewCancelConflict(&body)
+		case http.StatusForbidden:
+			var (
+				body CancelForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "cancel", err)
+			}
+			err = ValidateCancelForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "cancel", err)
+			}
+			return nil, NewCancelForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1682,6 +1909,7 @@ func EncodeLogRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Re
 // after having been read.
 // DecodeLogResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeLogResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -1733,6 +1961,20 @@ func DecodeLogResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody
 				return nil, goahttp.ErrValidationError("jobs", "log", err)
 			}
 			return nil, NewLogNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body LogForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "log", err)
+			}
+			err = ValidateLogForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "log", err)
+			}
+			return nil, NewLogForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1796,6 +2038,7 @@ func EncodeListRunsRequest(encoder func(*http.Request) goahttp.Encoder) func(*ht
 // restored after having been read.
 // DecodeListRunsResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeListRunsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -1847,6 +2090,20 @@ func DecodeListRunsResponse(decoder func(*http.Response) goahttp.Decoder, restor
 				return nil, goahttp.ErrValidationError("jobs", "list_runs", err)
 			}
 			return nil, NewListRunsNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body ListRunsForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_runs", err)
+			}
+			err = ValidateListRunsForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_runs", err)
+			}
+			return nil, NewListRunsForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1895,6 +2152,9 @@ func EncodeListQueueRequest(encoder func(*http.Request) goahttp.Encoder) func(*h
 // DecodeListQueueResponse returns a decoder for responses returned by the jobs
 // list_queue endpoint. restoreBody controls whether the response body should
 // be restored after having been read.
+// DecodeListQueueResponse may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - error: internal error
 func DecodeListQueueResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
 		responseBody := resp.Body
@@ -1931,6 +2191,20 @@ func DecodeListQueueResponse(decoder func(*http.Response) goahttp.Decoder, resto
 			}
 			res := NewListQueueQueueOK(&body)
 			return res, nil
+		case http.StatusForbidden:
+			var (
+				body ListQueueForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_queue", err)
+			}
+			err = ValidateListQueueForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_queue", err)
+			}
+			return nil, NewListQueueForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1974,6 +2248,9 @@ func EncodeListTimelineRequest(encoder func(*http.Request) goahttp.Encoder) func
 // DecodeListTimelineResponse returns a decoder for responses returned by the
 // jobs list_timeline endpoint. restoreBody controls whether the response body
 // should be restored after having been read.
+// DecodeListTimelineResponse may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - error: internal error
 func DecodeListTimelineResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
 		responseBody := resp.Body
@@ -2010,6 +2287,20 @@ func DecodeListTimelineResponse(decoder func(*http.Response) goahttp.Decoder, re
 			}
 			res := NewListTimelineTimelineOK(&body)
 			return res, nil
+		case http.StatusForbidden:
+			var (
+				body ListTimelineForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_timeline", err)
+			}
+			err = ValidateListTimelineForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_timeline", err)
+			}
+			return nil, NewListTimelineForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -2038,6 +2329,9 @@ func (c *Client) BuildListGroupsRequest(ctx context.Context, v any) (*http.Reque
 // DecodeListGroupsResponse returns a decoder for responses returned by the
 // jobs list_groups endpoint. restoreBody controls whether the response body
 // should be restored after having been read.
+// DecodeListGroupsResponse may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - error: internal error
 func DecodeListGroupsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
 		responseBody := resp.Body
@@ -2074,6 +2368,20 @@ func DecodeListGroupsResponse(decoder func(*http.Response) goahttp.Decoder, rest
 			}
 			res := NewListGroupsGroupListOK(&body)
 			return res, nil
+		case http.StatusForbidden:
+			var (
+				body ListGroupsForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_groups", err)
+			}
+			err = ValidateListGroupsForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_groups", err)
+			}
+			return nil, NewListGroupsForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -2116,6 +2424,7 @@ func (c *Client) BuildGetGroupRequest(ctx context.Context, v any) (*http.Request
 // restored after having been read.
 // DecodeGetGroupResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeGetGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -2167,6 +2476,20 @@ func DecodeGetGroupResponse(decoder func(*http.Response) goahttp.Decoder, restor
 				return nil, goahttp.ErrValidationError("jobs", "get_group", err)
 			}
 			return nil, NewGetGroupNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body GetGroupForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "get_group", err)
+			}
+			err = ValidateGetGroupForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "get_group", err)
+			}
+			return nil, NewGetGroupForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -2214,6 +2537,7 @@ func EncodeCreateGroupRequest(encoder func(*http.Request) goahttp.Encoder) func(
 // DecodeCreateGroupResponse may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeCreateGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -2279,6 +2603,20 @@ func DecodeCreateGroupResponse(decoder func(*http.Response) goahttp.Decoder, res
 				return nil, goahttp.ErrValidationError("jobs", "create_group", err)
 			}
 			return nil, NewCreateGroupConflict(&body)
+		case http.StatusForbidden:
+			var (
+				body CreateGroupForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "create_group", err)
+			}
+			err = ValidateCreateGroupForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "create_group", err)
+			}
+			return nil, NewCreateGroupForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -2339,6 +2677,7 @@ func EncodeUpdateGroupRequest(encoder func(*http.Request) goahttp.Encoder) func(
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeUpdateGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -2418,6 +2757,20 @@ func DecodeUpdateGroupResponse(decoder func(*http.Response) goahttp.Decoder, res
 				return nil, goahttp.ErrValidationError("jobs", "update_group", err)
 			}
 			return nil, NewUpdateGroupConflict(&body)
+		case http.StatusForbidden:
+			var (
+				body UpdateGroupForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "update_group", err)
+			}
+			err = ValidateUpdateGroupForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "update_group", err)
+			}
+			return nil, NewUpdateGroupForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -2461,6 +2814,7 @@ func (c *Client) BuildDeleteGroupRequest(ctx context.Context, v any) (*http.Requ
 // DecodeDeleteGroupResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeDeleteGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -2513,6 +2867,20 @@ func DecodeDeleteGroupResponse(decoder func(*http.Response) goahttp.Decoder, res
 				return nil, goahttp.ErrValidationError("jobs", "delete_group", err)
 			}
 			return nil, NewDeleteGroupConflict(&body)
+		case http.StatusForbidden:
+			var (
+				body DeleteGroupForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "delete_group", err)
+			}
+			err = ValidateDeleteGroupForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "delete_group", err)
+			}
+			return nil, NewDeleteGroupForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -2564,6 +2932,7 @@ func EncodeListEventsRequest(encoder func(*http.Request) goahttp.Encoder) func(*
 // should be restored after having been read.
 // DecodeListEventsResponse may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodeListEventsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -2615,6 +2984,20 @@ func DecodeListEventsResponse(decoder func(*http.Response) goahttp.Decoder, rest
 				return nil, goahttp.ErrValidationError("jobs", "list_events", err)
 			}
 			return nil, NewListEventsBadRequest(&body)
+		case http.StatusForbidden:
+			var (
+				body ListEventsForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_events", err)
+			}
+			err = ValidateListEventsForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_events", err)
+			}
+			return nil, NewListEventsForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -2661,6 +3044,7 @@ func EncodePreviewScheduleRequest(encoder func(*http.Request) goahttp.Encoder) f
 // response body should be restored after having been read.
 // DecodePreviewScheduleResponse may return the following errors:
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
 //   - error: internal error
 func DecodePreviewScheduleResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -2712,6 +3096,20 @@ func DecodePreviewScheduleResponse(decoder func(*http.Response) goahttp.Decoder,
 				return nil, goahttp.ErrValidationError("jobs", "preview_schedule", err)
 			}
 			return nil, NewPreviewScheduleBadRequest(&body)
+		case http.StatusForbidden:
+			var (
+				body PreviewScheduleForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "preview_schedule", err)
+			}
+			err = ValidatePreviewScheduleForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "preview_schedule", err)
+			}
+			return nil, NewPreviewScheduleForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -2740,6 +3138,9 @@ func (c *Client) BuildStatusRequest(ctx context.Context, v any) (*http.Request, 
 // DecodeStatusResponse returns a decoder for responses returned by the jobs
 // status endpoint. restoreBody controls whether the response body should be
 // restored after having been read.
+// DecodeStatusResponse may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - error: internal error
 func DecodeStatusResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
 		responseBody := resp.Body
@@ -2776,6 +3177,20 @@ func DecodeStatusResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 			}
 			res := NewStatusStatusOK(&body)
 			return res, nil
+		case http.StatusForbidden:
+			var (
+				body StatusForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "status", err)
+			}
+			err = ValidateStatusForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "status", err)
+			}
+			return nil, NewStatusForbidden(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {

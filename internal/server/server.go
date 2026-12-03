@@ -222,8 +222,10 @@ func New(svc genjobs.Service, token, addr string, sessions Sessions) *Server {
 	eh := func(ctx context.Context, w http.ResponseWriter, err error) {
 		slog.ErrorContext(ctx, "request failed", "error", err)
 	}
-	genjobssvr.Mount(mux, genjobssvr.New(genjobs.NewEndpoints(svc), mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh, nil))
-	mcpEndpoints := mcpjobs.NewEndpoints(mcpjobs.NewMCPAdapter(genjobs.NewEndpoints(svc), &mcpjobs.MCPAdapterOptions{ErrorMapper: mcpError}))
+	// The endpoints check the role of the identity of each call (access):
+	// the REST API and the MCP tools both go through them.
+	genjobssvr.Mount(mux, genjobssvr.New(genjobs.NewEndpoints(svc, access{}), mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh, nil))
+	mcpEndpoints := mcpjobs.NewEndpoints(mcpjobs.NewMCPAdapter(genjobs.NewEndpoints(svc, access{}), &mcpjobs.MCPAdapterOptions{ErrorMapper: mcpError}))
 	mcpjobssvr.Mount(mux, mcpjobssvr.New(mcpEndpoints, mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh))
 
 	api := http.NewServeMux()
@@ -519,30 +521,17 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 				return
 			}
 		}
-		// An MCP request that the parts of the daemon may read as different
-		// methods or tools is refused, whatever the role (see readMCP).
-		if r.URL.Path == "/mcp" && r.Method == http.MethodPost && readMCP(peekBody(r)).ambiguous {
-			http.Error(w, "bad request: give one JSON-RPC message, with each key once and in lower case", http.StatusBadRequest)
+		// The methods of the jobs service (the REST API and the MCP tools)
+		// check the role themselves (access); the other requests that
+		// change something need the role write here.
+		if id.Role != store.RoleWrite && needsWrite(r) {
+			if g.refused != nil {
+				g.refused(r, id)
+			}
+			http.Error(w, fmt.Sprintf("forbidden: %s %q has the role %s, which only reads", id.Kind, id.Name, id.Role), http.StatusForbidden)
 			return
 		}
-		if id.Role != store.RoleWrite {
-			write, err := needsWrite(r)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-			if write {
-				if g.refused != nil {
-					g.refused(r, id)
-				}
-				if limited && r.URL.Path == "/mcp" {
-					// The person may change over MCP, with a token that asks for it.
-					w.Header().Set("WWW-Authenticate", g.challenge("insufficient_scope", scopeWrite))
-				}
-				http.Error(w, fmt.Sprintf("forbidden: %s %q has the role %s, which only reads", id.Kind, id.Name, id.Role), http.StatusForbidden)
-				return
-			}
-		}
+		id.Limited = limited
 		next.ServeHTTP(w, r.WithContext(WithIdentity(r.Context(), id)))
 	})
 }

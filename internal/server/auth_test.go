@@ -1,7 +1,6 @@
 package server
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -10,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	genjobs "github.com/ikawaha/acron/gen/jobs"
-	mcpjobs "github.com/ikawaha/acron/gen/mcp_jobs"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -24,13 +21,6 @@ func newKeyServer(t *testing.T) (*Server, *store.Store) {
 	t.Cleanup(func() { st.Close() })
 	s, _ := newTestServer()
 	s.SetAPIKeys(st)
-	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id := IdentityFrom(r.Context())
-		w.Header().Set("X-Who", id.Kind+":"+id.Name+":"+id.Role)
-		w.WriteHeader(http.StatusTeapot)
-	})
-	s.api.Handle("/api/", ok)
-	s.api.Handle("/mcp", ok)
 	return s, st
 }
 
@@ -51,57 +41,92 @@ func TestAPIKeysAndRoles(t *testing.T) {
 	h := s.Handler()
 	reader := makeKey(t, s, "monitor", "read")
 	writer := makeKey(t, s, "ci", "write")
-	bearer := func(k string) map[string]string { return map[string]string{"Authorization": "Bearer " + k} }
-	mcp := func(key, body string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest("POST", "/mcp", strings.NewReader(body))
+	send := func(method, path, key, body string, header ...string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Host = "127.0.0.1:7319"
 		r.Header.Set("Authorization", "Bearer "+key)
+		if body != "" {
+			r.Header.Set("Content-Type", "application/json")
+		}
+		if path == "/mcp" {
+			setMCPHeaders(r, body)
+		}
+		for i := 0; i+1 < len(header); i += 2 {
+			r.Header.Set(header[i], header[i+1])
+		}
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		return w
 	}
 	for _, tt := range []struct {
-		name, method, path string
-		key                string
-		want               int
-		who                string
+		name, method, path, body string
+		key                      string
+		want                     int
+		who                      string
 	}{
-		{"read key GET", "GET", "/api/jobs", reader, http.StatusTeapot, "key:monitor:read"},
-		{"read key run", "POST", "/api/jobs/x/run", reader, http.StatusForbidden, ""},
-		{"read key dry run", "POST", "/api/jobs/x/dry-run", reader, http.StatusForbidden, ""},
-		{"read key delete", "DELETE", "/api/jobs/x", reader, http.StatusForbidden, ""},
-		{"read key preview", "POST", "/api/schedule/preview", reader, http.StatusTeapot, "key:monitor:read"},
-		{"write key run", "POST", "/api/jobs/x/run", writer, http.StatusTeapot, "key:ci:write"},
-		{"the token is for the socket", "POST", "/api/jobs/x/run", "secret", http.StatusUnauthorized, ""},
-		{"unknown key", "GET", "/api/jobs", "acron_nope", http.StatusUnauthorized, ""},
+		{"read key GET", "GET", "/api/jobs", "", reader, answered, "key:monitor:read"},
+		{"read key run", "POST", "/api/jobs/x/run", "", reader, http.StatusForbidden, ""},
+		{"read key dry run", "POST", "/api/jobs/x/dry-run", "", reader, http.StatusForbidden, ""},
+		{"read key delete", "DELETE", "/api/jobs/x", "", reader, http.StatusForbidden, ""},
+		{"read key preview", "POST", "/api/schedule/preview", `{"type":"daily","at":["09:00"]}`, reader, answered, "key:monitor:read"},
+		{"write key run", "POST", "/api/jobs/x/run", "", writer, answered, "key:ci:write"},
+		{"the token is for the socket", "POST", "/api/jobs/x/run", "", "secret", http.StatusUnauthorized, ""},
+		{"unknown key", "GET", "/api/jobs", "", "acron_nope", http.StatusUnauthorized, ""},
 	} {
-		w := get(h, tt.method, tt.path, nil, bearer(tt.key))
-		if w.Code != tt.want || (tt.who != "" && w.Header().Get("X-Who") != tt.who) {
-			t.Errorf("%s: %d %q, want %d %q (%s)", tt.name, w.Code, w.Header().Get("X-Who"), tt.want, tt.who, w.Body)
+		fakeSeen = ""
+		w := send(tt.method, tt.path, tt.key, tt.body)
+		if !codeIs(w.Code, tt.want) || fakeSeen != tt.who {
+			t.Errorf("%s: %d %q, want %d %q (%s)", tt.name, w.Code, fakeSeen, tt.want, tt.who, w.Body)
 		}
 	}
+	// A refusal on the REST API is an error of the design, which the
+	// dashboard shows by its message.
+	if w := send("POST", "/api/jobs/x/run", reader, ""); !strings.Contains(w.Body.String(), `"name":"forbidden"`) || !strings.Contains(w.Body.String(), "which only reads") {
+		t.Errorf("the refusal: %s", w.Body)
+	}
+	mcp := func(key, body string, header ...string) *httptest.ResponseRecorder {
+		return send("POST", "/mcp", key, body, header...)
+	}
+	const runX = `"name":"run_job","arguments":{"name":"x"},` + mcpMeta
 	for _, tt := range []struct {
 		name, key, body string
 		want            int
+		// ran is the method the fake service ran ("" for none).
+		ran string
 	}{
-		{"read key lists the tools", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`, http.StatusTeapot},
-		{"read key calls a tool that reads", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_jobs","arguments":{}}}`, http.StatusTeapot},
-		{"read key runs a job", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusForbidden},
-		{"read key dry runs", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"dry_run_job","arguments":{"name":"x"}}}`, http.StatusForbidden},
-		{"read key sends a batch", reader, `[{"method":"tools/call"}]`, http.StatusBadRequest},
-		{"write key runs a job", writer, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusTeapot},
-		// Keys that the MCP server reads as they are written, and encoding/json
-		// in any case and the last of two: refused for every role, so that a
-		// tool that changes is not taken for one that reads.
-		{"read key hides the method in Method", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","Method":"tools/list","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusBadRequest},
-		{"read key gives the method twice", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","method":"tools/list","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusBadRequest},
-		{"read key hides the tool in Name", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_job","Name":"list_jobs","arguments":{"name":"x"}}}`, http.StatusBadRequest},
-		{"read key gives the tool twice", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_job","name":"list_jobs","arguments":{"name":"x"}}}`, http.StatusBadRequest},
-		{"write key hides the method in Method", writer, `{"jsonrpc":"2.0","id":1,"method":"tools/call","Method":"tools/list","params":{"name":"run_job","arguments":{"name":"x"}}}`, http.StatusBadRequest},
-		{"read key escapes the name", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run\u005fjob","arguments":{"name":"x"}}}`, http.StatusForbidden},
+		{"read key lists the tools", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{` + mcpMeta + `}}`, answered, ""},
+		{"read key calls a tool that reads", reader, toolCall("list_jobs", "{}"), answered, "List"},
+		{"read key runs a job", reader, toolCall("run_job", `{"name":"x"}`), http.StatusForbidden, ""},
+		{"read key dry runs", reader, toolCall("dry_run_job", `{"name":"x"}`), http.StatusForbidden, ""},
+		{"write key runs a job", writer, toolCall("run_job", `{"name":"x"}`), answered, "Run"},
+		{"read key escapes the name", reader, toolCall("run\\u005fjob", `{"name":"x"}`), http.StatusForbidden, ""},
+		// Keys in other cases or given twice, which parsers read differently
+		// (#98): the role is checked on the method that Goa runs, so a read
+		// key never runs a job, whichever way Goa reads them.
+		{"read key sends a batch", reader, `[` + toolCall("run_job", `{"name":"x"}`) + `]`, -2, ""},
+		{"read key hides the method in Method", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","Method":"tools/list","params":{` + runX + `}}`, -2, ""},
+		{"read key gives the method twice", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","method":"tools/list","params":{` + runX + `}}`, -2, ""},
+		{"read key hides the tool in Name", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"Name":"list_jobs",` + runX + `}}`, -2, ""},
+		{"read key gives the tool twice", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{` + runX + `,"name":"list_jobs"}}`, -2, ""},
+		{"read key gives the tool twice, run last", reader, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_jobs",` + runX + `}}`, -2, ""},
 	} {
-		if w := mcp(tt.key, tt.body); w.Code != tt.want {
-			t.Errorf("%s: %d, want %d (%s)", tt.name, w.Code, tt.want, w.Body)
+		if tt.want == -2 {
+			// Any answer, but not a run, whatever headers the sender gives.
+			for _, m := range []string{"tools/call", "tools/list"} {
+				for _, n := range []string{"run_job", "list_jobs"} {
+					fakeMethod = ""
+					w := mcp(tt.key, tt.body, "Mcp-Method", m, "Mcp-Name", n)
+					if fakeMethod == "Run" {
+						t.Errorf("%s (%s %s): the read key ran the job: %d (%s)", tt.name, m, n, w.Code, w.Body)
+					}
+				}
+			}
+			continue
+		}
+		fakeMethod = ""
+		w := mcp(tt.key, tt.body)
+		if !codeIs(w.Code, tt.want) || fakeMethod != tt.ran {
+			t.Errorf("%s: %d %q, want %d %q (%s)", tt.name, w.Code, fakeMethod, tt.want, tt.ran, w.Body)
 		}
 	}
 	// An MCP request with an API key is not the old registration.
@@ -149,7 +174,7 @@ func TestServerMode(t *testing.T) {
 	s.SetPublic("Acron.Example.internal", "https://acron.example.internal", true)
 	h := s.Handler()
 	req := func(host string, header map[string]string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
-		r := httptest.NewRequest("POST", "/api/status", nil)
+		r := httptest.NewRequest("POST", "/api/jobs/x/run", nil)
 		r.Host = host
 		for k, v := range header {
 			r.Header.Set(k, v)
@@ -187,33 +212,10 @@ func TestServerMode(t *testing.T) {
 	if session == nil || !session.Secure || len(m.m) != 1 {
 		t.Fatalf("login: %d, cookie %+v", lw.Code, session)
 	}
-	if w := req("acron.example.internal", map[string]string{csrfHeader: "1", "Origin": "https://acron.example.internal"}, session); w.Code != http.StatusTeapot {
+	if w := req("acron.example.internal", map[string]string{csrfHeader: "1", "Origin": "https://acron.example.internal"}, session); !codeIs(w.Code, answered) {
 		t.Errorf("the public origin: %d", w.Code)
 	}
 	if w := req("acron.example.internal", map[string]string{csrfHeader: "1", "Origin": "https://evil.example"}, session); w.Code != http.StatusForbidden {
 		t.Errorf("another origin: %d", w.Code)
-	}
-}
-
-// The tools a role that reads may call change nothing: each is a tool of
-// the MCP server marked read only.
-func TestReadOnlyTools(t *testing.T) {
-	res, err := mcpjobs.NewMCPAdapter(genjobs.NewEndpoints(nil), nil).ToolsList(context.Background(), &mcpjobs.ToolsListPayload{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	readOnly := map[string]bool{}
-	for _, tool := range res.Tools {
-		readOnly[tool.Name] = tool.Annotations != nil && tool.Annotations.ReadOnlyHint != nil && *tool.Annotations.ReadOnlyHint
-	}
-	for name := range readOnlyTools {
-		if ro, ok := readOnly[name]; !ok || !ro {
-			t.Errorf("%s: a tool for the role read, but not a read-only tool of the MCP server (known %v)", name, ok)
-		}
-	}
-	for name, ro := range readOnly {
-		if ro && !readOnlyTools[name] && name != "dry_run_job" {
-			t.Errorf("%s: a read-only tool of the MCP server the role read may not call", name)
-		}
 	}
 }

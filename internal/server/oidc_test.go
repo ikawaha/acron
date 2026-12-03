@@ -295,7 +295,7 @@ func TestOIDCLogin(t *testing.T) {
 
 	// Taken out of server.users, a person is out at the next request, with
 	// the session of before.
-	if w := oidcGet(h, "/api/status", session); w.Code != http.StatusTeapot {
+	if w := oidcGet(h, "/api/status", session); !codeIs(w.Code, answered) {
 		t.Errorf("in: %d", w.Code)
 	}
 	roles.Store("alice@example.com", "")

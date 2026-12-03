@@ -40,7 +40,7 @@ func TestOAuthTokensDoNotGrow(t *testing.T) {
 		}
 		tok = next
 	}
-	if w := c.mcp(tok.Access, listTools); w.Code != http.StatusTeapot {
+	if w := c.mcp(tok.Access, listTools); !codeIs(w.Code, answered) {
 		t.Errorf("the latest access token: %d", w.Code)
 	}
 	fs, _ := st.OAuthFamilies(context.Background(), time.Now())
@@ -89,7 +89,7 @@ func TestOAuthRevokeByTheClient(t *testing.T) {
 		}
 	}
 	revoke("acron_client_other")
-	if w := c.mcp(tok.Access, listTools); w.Code != http.StatusTeapot {
+	if w := c.mcp(tok.Access, listTools); !codeIs(w.Code, answered) {
 		t.Errorf("taken back by another client: %d", w.Code)
 	}
 	revoke(c.clientID)
@@ -145,7 +145,7 @@ func TestOAuthTokensOnTheSocket(t *testing.T) {
 	if w := c.mcp(a.Access, listTools); w.Code != http.StatusUnauthorized {
 		t.Errorf("the family taken back: %d", w.Code)
 	}
-	if w := c.mcp(b.Access, listTools); w.Code != http.StatusTeapot {
+	if w := c.mcp(b.Access, listTools); !codeIs(w.Code, answered) {
 		t.Errorf("the other family: %d", w.Code)
 	}
 	if w := call("DELETE", "/local/oauth?email=Alice@example.com"); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"families":1`) {

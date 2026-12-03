@@ -141,12 +141,20 @@ func (c *mcpClient) refresh(rt string) (tokens, int) {
 
 // mcp sends an MCP request with the access token.
 func (c *mcpClient) mcp(access, body string) *httptest.ResponseRecorder {
-	return c.do("POST", "/mcp", body, map[string]string{"Authorization": "Bearer " + access, "Content-Type": "application/json"})
+	r := httptest.NewRequest("POST", "/mcp", nil)
+	setMCPHeaders(r, body)
+	header := map[string]string{"Authorization": "Bearer " + access, "Content-Type": "application/json"}
+	for _, k := range []string{"Accept", "MCP-Protocol-Version", "Mcp-Method", "Mcp-Name"} {
+		if v := r.Header.Get(k); v != "" {
+			header[k] = v
+		}
+	}
+	return c.do("POST", "/mcp", body, header)
 }
 
 const (
-	listTools = `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
-	runJob    = `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"run_job","arguments":{"name":"x"}}}`
+	listTools = `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{` + mcpMeta + `}}`
+	runJob    = `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"run_job","arguments":{"name":"x"},` + mcpMeta + `}}`
 )
 
 func TestMCPOAuth(t *testing.T) {
@@ -166,7 +174,6 @@ func TestMCPOAuth(t *testing.T) {
 		}
 		return "read"
 	})
-	s.api.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
 	s.SetAudit(st)
 	c := &mcpClient{t: t, h: s.Handler(), f: f}
 
@@ -237,7 +244,7 @@ func TestMCPOAuth(t *testing.T) {
 
 	// 4. The token on /mcp: reads; a change gets 403 insufficient_scope, as
 	// alice may change over MCP with a token that asks for it. Not for the API.
-	if w := c.mcp(tok.Access, listTools); w.Code != http.StatusTeapot {
+	if w := c.mcp(tok.Access, listTools); !codeIs(w.Code, answered) {
 		t.Errorf("tools/list: %d %s", w.Code, w.Body)
 	}
 	if w := c.mcp(tok.Access, runJob); w.Code != http.StatusForbidden || !strings.Contains(w.Header().Get("WWW-Authenticate"), `error="insufficient_scope", scope="acron:write"`) {
@@ -257,7 +264,7 @@ func TestMCPOAuth(t *testing.T) {
 	if tw.Scope != "acron:write" {
 		t.Fatalf("write token: %+v", tw)
 	}
-	if w := c.mcp(tw.Access, runJob); w.Code != http.StatusTeapot {
+	if w := c.mcp(tw.Access, runJob); !codeIs(w.Code, answered) {
 		t.Errorf("run_job with acron:write: %d %s", w.Code, w.Body)
 	}
 
@@ -267,7 +274,7 @@ func TestMCPOAuth(t *testing.T) {
 	if status != http.StatusOK || t2.Access == tw.Access || t2.Scope != "acron:write" {
 		t.Fatalf("refresh: %d %+v", status, t2)
 	}
-	if w := c.mcp(t2.Access, runJob); w.Code != http.StatusTeapot {
+	if w := c.mcp(t2.Access, runJob); !codeIs(w.Code, answered) {
 		t.Errorf("refreshed token: %d", w.Code)
 	}
 	if _, status := c.refresh(tw.Refresh); status != http.StatusBadRequest {
