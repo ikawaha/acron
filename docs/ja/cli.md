@@ -11,7 +11,7 @@ acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron runs <name>       残っている実行を新しい順に（-status failed,timeout で絞り込み、-limit n、-before <id> で続き）
 acron groups            グループの一覧（slot、規則、次の起動、ジョブ、待機中）
 acron queue             待ち行列（待っている回の順番と理由、待った時間、期限）と、slot を使っている実行（-tag a,b・-group g で絞り込み）
-acron events            直近の知らせ（失敗、失敗が続いている、回復、起動できない、終わらない、ファイルを使えない）
+acron events            直近のお知らせ（失敗、失敗が続いている、回復、起動できない、終わらない、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
 acron ui [-logout] [-compact]  ダッシュボードを開く（-logout ですべてのブラウザーのログインを終える、-compact でまとめのページを細い窓に）
 acron run -dry-run <name>     本処理を動かさずに、待つか、事前チェックが見つけるもの、渡す入力を確かめる
