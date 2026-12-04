@@ -18,6 +18,10 @@ const (
 	EventBlocked      = "blocked"       // a queued run cannot start until its job or group is fixed
 	EventSlow         = "slow"          // a running run takes much longer than the runs of its job usually do
 	EventMissed       = "missed"        // jobs missed times of their schedules, the machine asleep or the daemon stopped (one event for them all)
+	// EventDenied is a run of a prompt job that ended as claude said, but
+	// had tools denied that the run before it had not (on_denied: warn).
+	// Error holds the denied calls.
+	EventDenied = "denied"
 
 	// The runs a job tells of when its notify_on says so. They are told of
 	// (a notification of the OS, the notify command) but not recorded: the

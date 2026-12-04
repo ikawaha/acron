@@ -2574,6 +2574,7 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		History:             v.History,
 		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
+		OnDenied:            v.OnDenied,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,

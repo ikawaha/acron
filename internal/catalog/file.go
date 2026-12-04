@@ -53,7 +53,8 @@ type jobFile struct {
 	DisallowedTools []string     `yaml:"disallowed_tools,omitempty"`
 	Tools           *[]string    `yaml:"tools,omitempty,flow"`
 	Sandbox         *fileSandbox `yaml:"sandbox,omitempty"`
-	Notify          *bool        `yaml:"notify,omitempty"` // false: do not tell of its failures
+	OnDenied        string       `yaml:"on_denied,omitempty"` // warn (the default) or fail: whether a denied tool fails a run
+	Notify          *bool        `yaml:"notify,omitempty"`    // false: do not tell of its failures
 	NotifyCommand   string       `yaml:"notify_command,omitempty"`
 	NotifyOn        []string     `yaml:"notify_on,flow,omitempty"` // started, finished: the runs to tell of besides the failures
 	Retry           *fileRetry   `yaml:"retry,omitempty"`
@@ -146,6 +147,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		Blackout:        f.Blackout,
 		Check:           check,
 		Sandbox:         f.Sandbox.sandbox(),
+		OnDenied:        f.OnDenied,
 		PermissionMode:  f.PermissionMode,
 		Model:           f.Model,
 		TimeoutSec:      int(timeout / time.Second),
@@ -181,6 +183,7 @@ func toFile(j *store.Job) jobFile {
 		Blackout:        j.Blackout,
 		Check:           checkFile(j.Check),
 		Sandbox:         sandboxFile(j.Sandbox),
+		OnDenied:        j.OnDenied,
 		Command:         j.Command,
 		Prompt:          j.Prompt,
 		CatchUp:         j.CatchUp,

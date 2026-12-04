@@ -124,6 +124,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	res.Blackout = j.Blackout
 	res.Check = toCheck(j.Check)
 	res.Sandbox = toSandbox(j.Sandbox)
+	res.OnDenied = optional(j.OnDenied)
 	if groups == nil && len(j.Groups) > 0 {
 		groups = s.groupsByName(context.Background())
 	}

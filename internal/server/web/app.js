@@ -1405,7 +1405,7 @@ function renderDetail() {
       <td class="mono nowrap">#${r.id}${copyBtn(runRef(j.name, r.id), t("ジョブ名と実行 ID をコピー"))}</td><td>${fmtTime(r.started_at)}${r.missed ? `<div class="desc">${esc(missedNote(r))}</div>` : ""}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
       <td>${r.status === "queued" ? t("待機 ") : ""}${dur(r.duration_sec)}${runningNote(r, detail.duration)}${r.duration_note ? `<div class="desc error" title="${r.duration_note === "long" ? t("10 回に 9 回が収まる長さの 2 倍（と 5 分）を超えました") : t("ふだんの 10 分の 1 未満で終わりました。何もせずに終わったのかもしれません")}">${r.duration_note === "long" ? t("ふだんより長い") : t("ふだんより短い")}</div>` : ""}${r.items ? `<div class="desc">${t("項目 {n}", { n: r.items })}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${t("{n} ターン", { n: r.num_turns })}` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${t("{n}回目", { n: r.attempt })}` : ""}${r.not_before ? `<div class="desc">${t("{at} から", { at: fmtTime(r.not_before) })}</div>` : ""}${r.rerun_of ? `<div class="desc">${t("#{id} の入力で", { id: r.rerun_of })}</div>` : ""}</td>
-    </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? t("拒否されたツール: {tools}（allowed_tools に足すか、プロンプトを見直す）", { tools: esc((r.denied_calls?.length ? r.denied_calls : r.denied_tools || []).join(", ")) }) : esc(r.error)}${r.error_kind ? `<span class="muted">${paren(errorKindLabel[r.error_kind])}</span>` : ""}</td></tr>` : ""}`).join("");
+    </tr>${r.status !== "denied" && r.denied_calls?.length ? `<tr><td></td><td colspan="4" class="desc warn">${t("拒否されたツール: {tools}（使わせるなら allowed_tools に、使わせないなら disallowed_tools に）", { tools: esc(r.denied_calls.join(", ")) })}</td></tr>` : ""}${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? t("拒否されたツール: {tools}（allowed_tools に足すか、プロンプトを見直す）", { tools: esc((r.denied_calls?.length ? r.denied_calls : r.denied_tools || []).join(", ")) }) : esc(r.error)}${r.error_kind ? `<span class="muted">${paren(errorKindLabel[r.error_kind])}</span>` : ""}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     ${view === "jobs" ? `<button class="close" data-close-detail aria-label="${t("詳細を閉じる")}" title="${t("詳細を閉じる（Esc）")}">×</button>` : ""}
     <h2>${esc(j.name)}${copyBtn(j.name, t("ジョブ名をコピー"))}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
@@ -1443,6 +1443,7 @@ function renderDetail() {
         <div><span class="muted">${t("使えない（disallowed_tools）:")}</span> <span class="mono">${foldList(j.name + ":disallowed", j.disallowed_tools, "—")}</span></div>
         <div><span class="muted">${t("組み込みツール（tools）:")}</span> <span class="mono">${j.default_tools ? t("既定") : foldList(j.name + ":tools", j.tools, t("なし（MCP だけ）"))}</span></div></dd>
       <dt>${t("サンドボックス")}</dt><dd>${sandboxText(j.sandbox)}</dd>
+      <dt>${t("ツールの拒否")}</dt><dd>${j.on_denied === "fail" ? t("実行を失敗にする（on_denied: fail）") : t("claude の応答どおりに実行を終え、拒否された呼び出しを記録してお知らせする")}</dd>
       <dt>${t("モデル")}</dt><dd>${j.model ? `<span class="mono">${esc(j.model)}</span>` : t("既定")}${j.permission_mode ? `<div class="desc">permission mode: <span class="mono">${esc(j.permission_mode)}</span></div>` : ""}</dd>` : ""}
       ${j.max_wait ? `<dt>${t("待ちの上限")}</dt><dd>${esc(j.max_wait)}</dd>` : ""}
       ${j.check ? `<dt>${t("事前チェック")}</dt><dd class="mono">${esc(j.check.command)}<div class="desc">${t(j.check.mode === "per_item" ? "新しい項目があるときだけ、1 回に {n} 件まで、項目ごとに 1 回ずつ実行" : "新しい項目があるときだけ、1 回に {n} 件までまとめて実行", { n: j.check.max_items })}${j.check.dedupe ? t("。済みの項目は {days} 日覚え、{n} 回失敗した項目は止める", { days: j.check.dedupe_ttl_days, n: j.check.max_item_attempts }) : ""}</div></dd>` : ""}
@@ -1524,7 +1525,7 @@ function missedNote(r) {
 // for good news, none for missed times.
 function eventClass(e) {
   if (["failed", "still_failing", "blocked", "slow", "file_error"].includes(e.kind)) return "error";
-  return e.kind === "missed" ? "" : "ok-text";
+  return e.kind === "missed" || e.kind === "denied" ? "" : "ok-text";
 }
 
 // renderLog shows the output of the selected run, what it ran, and a button
@@ -1602,6 +1603,7 @@ function renderEdit() {
       <label>${t("確認なしで使ってよいツール（allowed_tools、1行に1つ。制限ではありません）")}<textarea name="allowed_tools" style="min-height:70px">${esc((j.allowed_tools || []).join("\n"))}</textarea></label>
       <label>${t("使えなくするツール（disallowed_tools、1行に1つ）")}<textarea name="disallowed_tools" style="min-height:50px">${esc((j.disallowed_tools || []).join("\n"))}</textarea></label>
       <label>${t("使える組み込みツールを絞る（tools、カンマ区切り。空で既定、- でなし）")}<input type="text" name="tools" class="mono" value="${j.default_tools ? "" : esc((j.tools || []).join(", ") || "-")}" placeholder="${t("既定")}"></label>
+      <label class="toggle" style="color:var(--text);font-size:13px"><input type="checkbox" name="on_denied_fail" ${j.on_denied === "fail" ? "checked" : ""}>${t("ツールが拒否されたら、実行を失敗にする（on_denied: fail）。外すと、claude の応答どおりに実行を終え、拒否された呼び出しを記録してお知らせします")}</label>
       <fieldset class="sandbox"><legend><label class="toggle" style="color:var(--text);font-size:13px;padding-bottom:0"><input type="checkbox" name="sandbox" ${j.sandbox ? "checked" : ""}>${t("サンドボックスで動かす（Bash のコマンドの読み書きとつなぐ先を絞る）")}</label></legend>
         <label>${t("読んでよいホームの下の場所（read、1行に1つ。作業ディレクトリは常に）")}<textarea name="sandbox_read" class="mono" style="min-height:40px" placeholder="~/.gitconfig">${esc((j.sandbox?.read || []).join("\n"))}</textarea></label>
         <label>${t("書いてよい場所（write、1行に1つ。作業ディレクトリは常に）")}<textarea name="sandbox_write" class="mono" style="min-height:40px">${esc((j.sandbox?.write || []).join("\n"))}</textarea></label>
@@ -1743,6 +1745,8 @@ function bindEdit() {
       else body.tools = tools === "-" ? [] : tools.split(/[,\s]+/).filter(Boolean);
       body.model = f.elements.model.value.trim();
       body.permission_mode = f.elements.permission_mode.value.trim();
+      const failOnDenied = f.elements.on_denied_fail.checked;
+      if (failOnDenied !== (j.on_denied === "fail")) body.on_denied = failOnDenied ? "fail" : "warn";
       const lines = name => f.elements[name].value.split("\n").map(x => x.trim()).filter(Boolean);
       if (f.elements.sandbox.checked) {
         body.sandbox = { read: lines("sandbox_read"), write: lines("sandbox_write"), network: lines("sandbox_network"),

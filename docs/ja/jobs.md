@@ -22,10 +22,13 @@
 | `disallowed_tools` | `--disallowedTools` | 使えなくする（例: `Bash`、`Edit`、`Bash(git push:*)`） |
 | `tools` | `--tools` | 使える組み込みツールを、これだけにする（例: `[Read, Grep]`）。`[]` なら組み込みツールなし（MCP のツールだけ）。省略で既定の組み込みツール |
 
-- これらと `model`、`permission_mode`、`prompt`、`sandbox` は prompt ジョブだけの項目です。command ジョブに書くと、黙って無視せずに、使えないジョブファイル（API では bad_request）として扱います
+- これらと `model`、`permission_mode`、`prompt`、`sandbox`、`on_denied` は prompt ジョブだけの項目です。command ジョブに書くと、黙って無視せずに、使えないジョブファイル（API では bad_request）として扱います
 - 結果は JSON で受け取り、`~/.acron/logs/<ジョブ ID>/<実行 ID>.json` に残します。ログには返答（`result`）と標準エラーを書きます
 - 実行の状態は、終了コードではなく結果で決めます
-  - 終わったが、確認を求めたツールが拒否された → `denied`（拒否）。失敗として数え、拒否されたツールを `denied_tools` に、何をしようとして拒否されたかを `denied_calls` に `Bash(git fetch origin)` の形（`allowed_tools` の書き方）で記録します（同じ呼び出しは 1 回、20 件まで、引数は 200 文字まで）。ダッシュボードの実行履歴と、実行のエラーにも出ます。`allowed_tools` に足すか（`Bash(git fetch:*)` など）、プロンプトを見直してください
+  - 確認を求めたツールが拒否された実行は、拒否されたツールを `denied_tools` に、何をしようとして拒否されたかを `denied_calls` に `Bash(git fetch origin)` の形（`allowed_tools` の書き方）で記録します（同じ呼び出しは 1 回、20 件まで、引数は 200 文字まで）。ダッシュボードの実行履歴にも出ます。実行の状態は `on_denied` で決まります
+    - `on_denied: warn`（既定。書かなければこれ）: 実行は claude の応答どおりに終えます。拒否されても、claude が別の方法でやり遂げたり、できなかったと報告したりして普通に終われば `success` です。前の実行になかった呼び出しが拒否されたときだけ、出来事 `denied` を 1 件残します（[失敗のお知らせ](notify.md)）
+    - `on_denied: fail`: 実行を `denied`（拒否）にします。失敗として数え、やり直しません。拒否が 1 回でもあれば仕事が終わっていないと言えるジョブ（デプロイや push など）向けです
+    - 使わせるなら `allowed_tools` に足し（`Bash(git fetch:*)` など）、使わせないなら `disallowed_tools` に書いてください。`disallowed_tools` のツールは claude に渡らないので、拒否も起きません
   - API のエラー、ターン数や予算の上限 → `failed`。失敗の種類を `error_kind` に記録します（`transient`: 混雑やネットワークなど一時的、`permanent`: モデルの誤りやログインしていないなど、`config`: ジョブの設定の問題）
 - 実行の記録に、費用（`cost_usd`）とターン数（`num_turns`）も残します
 
@@ -166,7 +169,7 @@ retry:
 - `retry: {}` と書くと、すべて既定です
 - やり直しは `trigger: retry` の新しい実行として待ち行列に入り、`not_before` の時刻まで待ちます。そのあとはグループの slot に従います。デーモンを再起動しても消えません
 - 待ちには、多くのジョブが同時にやり直さないよう、最大 1 割を足します
-- **やり直さないもの**: prompt ジョブの恒久的な失敗（`error_kind: permanent` / `config`）と、ツールの拒否（`denied`）。やり直しても直らないためです。`denied` なら `allowed_tools` を見直してください
+- **やり直さないもの**: prompt ジョブの恒久的な失敗（`error_kind: permanent` / `config`）と、ツールの拒否（`denied`。`on_denied: fail` のジョブ）。やり直しても直らないためです。`denied` なら `allowed_tools` を見直してください
 - **`timeout` と `aborted`**: 書いたときだけやり直します。`aborted` は、デーモンの停止で途中まで動いた回です。仕事の一部が済んでいるかもしれません
 - **次の定期実行が先に来るとき**: やり直さず、定期実行に任せます
 - **お知らせ**: 最後の試行だけを知らせます（出来事、OS の通知、通知のコマンド）。やり直しで成功すれば、何も知らせません。連続の失敗の数には、途中の試行も数えます

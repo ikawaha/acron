@@ -20,34 +20,44 @@ import (
 func TestClassify(t *testing.T) {
 	for _, c := range []struct {
 		name, result      string
+		onDenied          string
 		status, kind, msg string
 	}{
-		{"success", `{"is_error":false,"subtype":"success","terminal_reason":"completed","result":"done"}`,
+		{"success", `{"is_error":false,"subtype":"success","terminal_reason":"completed","result":"done"}`, "",
 			store.StatusSuccess, "", ""},
-		{"denied", `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash","tool_use_id":"x"},{"tool_name":"Edit"},{"tool_name":"Bash"}]}`,
+		{"denied", `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash","tool_use_id":"x"},{"tool_name":"Edit"},{"tool_name":"Bash"}]}`, store.OnDeniedFail,
 			store.StatusDenied, store.ErrorConfig, "denied: Bash, Edit"},
-		{"denied calls", `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash","tool_use_id":"x","tool_input":{"command":"git fetch origin","description":"Fetch"}},{"tool_name":"Edit","tool_input":{"file_path":"/w/a.go","old_string":"x"}}]}`,
+		{"denied calls", `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash","tool_use_id":"x","tool_input":{"command":"git fetch origin","description":"Fetch"}},{"tool_name":"Edit","tool_input":{"file_path":"/w/a.go","old_string":"x"}}]}`, store.OnDeniedFail,
 			store.StatusDenied, store.ErrorConfig, "denied: Bash(git fetch origin), Edit(/w/a.go)"},
-		{"max turns", `{"is_error":true,"subtype":"error_max_turns","terminal_reason":"max_turns","errors":["Reached maximum number of turns"]}`,
+		// By default, a denied tool does not fail a run that claude ended
+		// well: it may have done the work another way, or told it could not.
+		{"denied, warn", `{"is_error":false,"terminal_reason":"completed","result":"used another way","permission_denials":[{"tool_name":"Bash","tool_input":{"command":"git fetch origin"}}]}`, "",
+			store.StatusSuccess, "", ""},
+		{"denied, warn written", `{"is_error":false,"terminal_reason":"completed","result":"used another way","permission_denials":[{"tool_name":"Bash"}]}`, store.OnDeniedWarn,
+			store.StatusSuccess, "", ""},
+		// A run that failed otherwise fails as it says, denials or not.
+		{"denied and max turns", `{"is_error":true,"terminal_reason":"max_turns","errors":["Reached maximum number of turns"],"permission_denials":[{"tool_name":"Bash"}]}`, "",
 			store.StatusFailed, store.ErrorConfig, "max_turns: Reached maximum number of turns"},
-		{"budget", `{"is_error":true,"terminal_reason":"budget_exhausted","errors":["Reached maximum budget"]}`,
+		{"max turns", `{"is_error":true,"subtype":"error_max_turns","terminal_reason":"max_turns","errors":["Reached maximum number of turns"]}`, "",
+			store.StatusFailed, store.ErrorConfig, "max_turns: Reached maximum number of turns"},
+		{"budget", `{"is_error":true,"terminal_reason":"budget_exhausted","errors":["Reached maximum budget"]}`, "",
 			store.StatusFailed, store.ErrorConfig, "budget_exhausted: Reached maximum budget"},
-		{"overloaded", `{"is_error":true,"subtype":"success","terminal_reason":"api_error","api_error_status":529,"result":"API Error: Overloaded"}`,
+		{"overloaded", `{"is_error":true,"subtype":"success","terminal_reason":"api_error","api_error_status":529,"result":"API Error: Overloaded"}`, "",
 			store.StatusFailed, store.ErrorTransient, "api_error: API Error: Overloaded"},
-		{"no model", `{"is_error":true,"terminal_reason":"api_error","api_error_status":404,"result":"There's an issue with the selected model"}`,
+		{"no model", `{"is_error":true,"terminal_reason":"api_error","api_error_status":404,"result":"There's an issue with the selected model"}`, "",
 			store.StatusFailed, store.ErrorPermanent, "api_error: There's an issue with the selected model"},
-		{"not logged in", `{"is_error":true,"terminal_reason":"api_error","api_error_status":null,"result":"Not logged in · Please run /login"}`,
+		{"not logged in", `{"is_error":true,"terminal_reason":"api_error","api_error_status":null,"result":"Not logged in · Please run /login"}`, "",
 			store.StatusFailed, store.ErrorPermanent, "api_error: Not logged in · Please run /login"},
-		{"network", `{"is_error":true,"terminal_reason":"api_error","api_error_status":null,"result":"API Error: Connection refused"}`,
+		{"network", `{"is_error":true,"terminal_reason":"api_error","api_error_status":null,"result":"API Error: Connection refused"}`, "",
 			store.StatusFailed, store.ErrorTransient, "api_error: API Error: Connection refused"},
-		{"other error", `{"is_error":true,"terminal_reason":"something_new","result":"oops\nmore"}`,
+		{"other error", `{"is_error":true,"terminal_reason":"something_new","result":"oops\nmore"}`, "",
 			store.StatusFailed, store.ErrorPermanent, "something_new: oops"},
 	} {
 		var r claudeResult
 		if err := json.Unmarshal([]byte(c.result), &r); err != nil {
 			t.Fatal(err)
 		}
-		status, kind, msg := classify(&r)
+		status, kind, msg := classify(&r, c.onDenied)
 		if status != c.status || kind != c.kind || msg != c.msg {
 			t.Errorf("%s: got %s, %q, %q; want %s, %q, %q", c.name, status, kind, msg, c.status, c.kind, c.msg)
 		}
@@ -196,8 +206,22 @@ func TestRunPrompt(t *testing.T) {
 		}
 	})
 
+	// By default, a run with a tool denied ends as claude says, with the
+	// denied calls recorded.
+	t.Run("denied, warn", func(t *testing.T) {
+		rn, _, _ := run(t, job(t), `{"is_error":false,"terminal_reason":"completed","result":"did it another way","permission_denials":[{"tool_name":"Bash","tool_input":{"command":"git fetch origin"}}]}`, "0")
+		if rn.Status != store.StatusSuccess || rn.ErrorKind != "" || rn.Error != "" || strings.Join(rn.DeniedTools, ",") != "Bash" || strings.Join(rn.DeniedCalls, ",") != "Bash(git fetch origin)" {
+			t.Errorf("run = %+v", rn)
+		}
+	})
+
+	failing := func(t *testing.T) *store.Job {
+		j := job(t)
+		j.OnDenied = store.OnDeniedFail
+		return j
+	}
 	t.Run("denied", func(t *testing.T) {
-		rn, _, _ := run(t, job(t), `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash"}]}`, "0")
+		rn, _, _ := run(t, failing(t), `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash"}]}`, "0")
 		if rn.Status != store.StatusDenied || rn.ErrorKind != store.ErrorConfig || rn.Error != "denied: Bash" || strings.Join(rn.DeniedTools, ",") != "Bash" || len(rn.DeniedCalls) != 1 || rn.DeniedCalls[0] != "Bash" {
 			t.Errorf("run = %+v", rn)
 		}
@@ -205,7 +229,7 @@ func TestRunPrompt(t *testing.T) {
 
 	// The calls denied tell what Bash was denied for, each once.
 	t.Run("denied calls", func(t *testing.T) {
-		rn, _, _ := run(t, job(t), `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash","tool_input":{"command":"git fetch origin"}},{"tool_name":"Bash","tool_input":{"command":"git fetch origin"}}]}`, "0")
+		rn, _, _ := run(t, failing(t), `{"is_error":false,"terminal_reason":"completed","result":"could not","permission_denials":[{"tool_name":"Bash","tool_input":{"command":"git fetch origin"}},{"tool_name":"Bash","tool_input":{"command":"git fetch origin"}}]}`, "0")
 		if rn.Status != store.StatusDenied || rn.Error != "denied: Bash(git fetch origin)" || strings.Join(rn.DeniedTools, ",") != "Bash" || strings.Join(rn.DeniedCalls, ",") != "Bash(git fetch origin)" {
 			t.Errorf("run = %+v", rn)
 		}
@@ -259,7 +283,7 @@ func TestResultTooLarge(t *testing.T) {
 	}
 	var log strings.Builder
 	run := &store.Run{}
-	readResult(result, &log, run, nil)
+	readResult(result, &log, run, nil, "")
 	if run.Status != store.StatusFailed || !strings.Contains(run.Error, "larger than 16 MiB") {
 		t.Errorf("run: %s %q", run.Status, run.Error)
 	}

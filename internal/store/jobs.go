@@ -34,7 +34,11 @@ type Job struct {
 	NotifyCommand   string // runs on its events, instead of the notify.command of config.yaml
 	// NotifyOn are the runs it tells of besides its failures: EventStarted
 	// when a run starts, EventFinished when it ends.
-	NotifyOn       []string
+	NotifyOn []string
+	// OnDenied is what a tool denied to a prompt run does to it: OnDeniedWarn
+	// (or empty) records the denied calls on the run and tells of them once,
+	// but the run ends as claude says; OnDeniedFail fails the run.
+	OnDenied       string
 	Retry          *Retry   // runs it again when a run fails; nil for never
 	Blackout       []string // windows in which no run of it starts, in the time zone of its schedule
 	Check          *Check   // finds what to do before a run; nil for none
@@ -124,7 +128,7 @@ type IndexedFile struct {
 }
 
 const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
-	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.spread_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.check_spec, j.sandbox, j.history_days, j.notify_on, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.spread_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.check_spec, j.sandbox, j.history_days, j.notify_on, j.on_denied, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
 
@@ -153,7 +157,7 @@ func scanJob(row scanner) (*Job, error) {
 		updated    int64
 	)
 	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
-		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &spread, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &check, &sandbox, &j.HistoryDays, &notifyOn, &j.FileHash, &enabled, &next, &created, &updated)
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &spread, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &check, &sandbox, &j.HistoryDays, &notifyOn, &j.OnDenied, &j.FileHash, &enabled, &next, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -316,12 +320,12 @@ func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) er
 	}
 	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, schedule_source, kind,
 		prompt, command, workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up, groups, tags, weight, max_wait_sec,
-		interruptible, stop_grace_sec, spread_sec, history, disallowed_tools, tools, notify, notify_command, retry, blackout, check_spec, sandbox, history_days, notify_on, file_path, file_hash, file_size, file_mtime, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		interruptible, stop_grace_sec, spread_sec, history, disallowed_tools, tools, notify, notify_command, retry, blackout, check_spec, sandbox, history_days, notify_on, on_denied, file_path, file_hash, file_size, file_mtime, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Description, string(sched), j.ScheduleSource, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
 		j.PermissionMode, j.Model, j.TimeoutSec, j.CatchUp, string(groups), string(tags), max(j.Weight, 1), int64(j.MaxWait/time.Second),
 		boolInt(j.Interruptible), int64(j.StopGrace/time.Second), int64(j.Spread/time.Second), j.History,
-		string(disallowed), string(builtin), boolInt(!j.Quiet), j.NotifyCommand, string(retry), string(blackout), string(check), string(sandbox), j.HistoryDays, string(notifyOn), f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
+		string(disallowed), string(builtin), boolInt(!j.Quiet), j.NotifyCommand, string(retry), string(blackout), string(check), string(sandbox), j.HistoryDays, string(notifyOn), j.OnDenied, f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
 	if err != nil {
 		return err
 	}

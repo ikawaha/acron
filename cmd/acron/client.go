@@ -495,6 +495,9 @@ func cmdShow(cfg *config.Config, args []string) error {
 			fmt.Fprintf(w, "%s\n", line)
 		}
 	}
+	if j.OnDenied != nil && *j.OnDenied == "fail" {
+		fmt.Fprintln(w, "on_denied\tfail: a tool denied fails the run")
+	}
 	fmt.Fprintf(w, "timeout\t%dm\n", j.TimeoutMinutes)
 	fmt.Fprintf(w, "catch_up\t%s\n", j.CatchUp)
 	w.Flush()

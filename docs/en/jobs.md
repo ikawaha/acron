@@ -22,10 +22,13 @@
 | `disallowed_tools` | `--disallowedTools` | Makes tools unavailable (for example `Bash`, `Edit`, `Bash(git push:*)`). |
 | `tools` | `--tools` | Limits the built-in tools to these (for example `[Read, Grep]`). `[]` means no built-in tools (only the tools of MCP). Without it, the default built-in tools. |
 
-- These, and `model`, `permission_mode`, `prompt` and `sandbox`, are fields of prompt jobs only. If you write them in a command job, acron does not ignore them silently. It treats the file as a job file that cannot be used (bad_request in the API).
+- These, and `model`, `permission_mode`, `prompt`, `sandbox` and `on_denied`, are fields of prompt jobs only. If you write them in a command job, acron does not ignore them silently. It treats the file as a job file that cannot be used (bad_request in the API).
 - acron receives the result as JSON and keeps it in `~/.acron/logs/<job ID>/<run ID>.json`. The log holds the answer (`result`) and the standard error.
 - The state of a run comes from the result, not from the exit code.
-  - It ended, but a tool that asked for confirmation was refused: `denied`. It counts as a failure, and acron records the refused tools in `denied_tools`, and what they were called for in `denied_calls`, as `Bash(git fetch origin)` (the form of `allowed_tools`; each call once, up to 20, the argument cut to 200 characters). The run history of the dashboard and the error of the run show them too. Add them to `allowed_tools` (such as `Bash(git fetch:*)`), or look at the prompt again.
+  - When a tool that asked for confirmation was refused, acron records the refused tools in `denied_tools`, and what they were called for in `denied_calls`, as `Bash(git fetch origin)` (the form of `allowed_tools`; each call once, up to 20, the argument cut to 200 characters). The run history of the dashboard shows them too. `on_denied` decides the state of the run:
+    - `on_denied: warn` (the default, when it is left out): the run ends as claude says. If claude did the work another way, or told that it could not, and ended normally, the run is `success`. Only when calls are refused that the run before was not refused, acron records one `denied` event ([Notifications of failures](notify.md)).
+    - `on_denied: fail`: the run is `denied`. It counts as a failure and is not run again. For jobs whose work is not done when any tool is refused (such as a deploy or a push).
+    - To let the run use a tool, add it to `allowed_tools` (such as `Bash(git fetch:*)`); to keep it from the run, write it in `disallowed_tools`. Claude does not get the tools of `disallowed_tools`, so they are not refused either.
   - An error of the API, or the limit of turns or budget: `failed`. acron records the kind of failure in `error_kind` (`transient`: temporary, such as congestion or the network; `permanent`: a mistake of the model, or not logged in; `config`: a problem in the settings of the job).
 - The record of a run also keeps the cost (`cost_usd`) and the number of turns (`num_turns`).
 
@@ -166,7 +169,7 @@ retry:
 - `retry: {}` means all defaults.
 - A retry enters the queue as a new run with `trigger: retry`, and waits until the time in `not_before`. After that it follows the slots of the groups. It does not disappear when you restart the daemon.
 - acron adds up to 10% to the wait, so that many jobs do not retry at the same time.
-- **What it does not retry**: permanent failures of a prompt job (`error_kind: permanent` / `config`), and refused tools (`denied`). Trying again does not fix them. For `denied`, look at `allowed_tools` again.
+- **What it does not retry**: permanent failures of a prompt job (`error_kind: permanent` / `config`), and refused tools (`denied`, for a job with `on_denied: fail`). Trying again does not fix them. For `denied`, look at `allowed_tools` again.
 - **`timeout` and `aborted`**: acron retries them only when you write them. `aborted` is a run that was partly done when the daemon stopped. Part of the work may be done.
 - **When the next scheduled run comes first**: it does not retry, and leaves it to the scheduled run.
 - **Notifications**: acron tells only of the last attempt (an event, an OS notification, the notify command). If a retry succeeds, it tells nothing. The count of failures in a row includes the attempts in between.

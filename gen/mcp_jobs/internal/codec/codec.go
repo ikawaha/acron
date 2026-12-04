@@ -601,9 +601,10 @@ type CreatePayloadTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -682,6 +683,13 @@ type CreatePayloadTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *CreatePayloadSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -761,6 +769,11 @@ func ValidateCreatePayloadTransport(value *CreatePayloadTransport) (err error) {
 	if value.Check != nil {
 		if err2 := ValidateCreatePayloadCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range value.NotifyOn {
@@ -987,9 +1000,10 @@ type CreateResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -1244,9 +1258,10 @@ type CreateResultTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -1325,6 +1340,13 @@ type CreateResultTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *CreateResultSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -1497,6 +1519,11 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	if value.Check != nil {
 		if err2 := ValidateCreateResultCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range value.NotifyOn {
@@ -2027,9 +2054,10 @@ type GetResultJobTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -2108,6 +2136,13 @@ type GetResultJobTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *GetResultSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -2280,6 +2315,11 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	if value.Check != nil {
 		if err2 := ValidateGetResultCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range value.NotifyOn {
@@ -2494,9 +2534,10 @@ type GetResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -2844,9 +2885,11 @@ type ListEventsResultEventTransport struct {
 	// waits but cannot start until the job or its group is changed; error tells
 	// why), slow (a running run takes much longer than the runs of the job usually
 	// do, which may be stuck; error tells how long), file_error (a job or group
-	// file cannot be used) or missed (jobs missed times of their schedules while
-	// the machine slept or the daemon was stopped: one event for all the jobs a
-	// check found, without a job; missed tells how many)
+	// file cannot be used), denied (a run of a prompt job with on_denied warn
+	// ended as claude said, but was denied calls the run before was not; error
+	// holds the calls) or missed (jobs missed times of their schedules while the
+	// machine slept or the daemon was stopped: one event for all the jobs a check
+	// found, without a job; missed tells how many)
 	Kind *string `json:"kind"`
 	// The job, the file for a file_error, or empty for missed
 	Job *string `json:"job"`
@@ -2890,8 +2933,8 @@ func ValidateListEventsResultEventTransport(value *ListEventsResultEventTranspor
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if value.Kind != nil {
-		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "slow" || *value.Kind == "file_error" || *value.Kind == "missed") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed"}))
+		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "slow" || *value.Kind == "file_error" || *value.Kind == "denied" || *value.Kind == "missed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "denied", "missed"}))
 		}
 	}
 	if value.At != nil {
@@ -3771,9 +3814,10 @@ type ListResultJobTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -3852,6 +3896,13 @@ type ListResultJobTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *ListResultSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -4024,6 +4075,11 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	if value.Check != nil {
 		if err2 := ValidateListResultCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range value.NotifyOn {
@@ -4238,9 +4294,10 @@ type ListResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -4714,9 +4771,10 @@ type ListRunsResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -4950,9 +5008,10 @@ type LogResultRunInputTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: tools the run cannot use at all, as for claude
 	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
@@ -5027,9 +5086,10 @@ type LogResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -5389,9 +5449,10 @@ type PauseJobsResultJobTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -5470,6 +5531,13 @@ type PauseJobsResultJobTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *PauseJobsResultSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -5642,6 +5710,11 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	if value.Check != nil {
 		if err2 := ValidatePauseJobsResultCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range value.NotifyOn {
@@ -5856,9 +5929,10 @@ type PauseJobsResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -6327,9 +6401,10 @@ type PauseResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -6584,9 +6659,10 @@ type PauseResultTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -6665,6 +6741,13 @@ type PauseResultTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *PauseResultSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -6839,6 +6922,11 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
+		}
+	}
 	for _, e := range value.NotifyOn {
 		if !(e == "started" || e == "finished") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
@@ -6975,9 +7063,10 @@ type RerunResultTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -7301,9 +7390,10 @@ type ResumeJobsResultJobTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -7382,6 +7472,13 @@ type ResumeJobsResultJobTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *ResumeJobsResultSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -7554,6 +7651,11 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	if value.Check != nil {
 		if err2 := ValidateResumeJobsResultCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range value.NotifyOn {
@@ -7768,9 +7870,10 @@ type ResumeJobsResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -8236,9 +8339,10 @@ type ResumeResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -8493,9 +8597,10 @@ type ResumeResultTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -8574,6 +8679,13 @@ type ResumeResultTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *ResumeResultSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -8748,6 +8860,11 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
+		}
+	}
 	for _, e := range value.NotifyOn {
 		if !(e == "started" || e == "finished") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
@@ -8859,9 +8976,10 @@ type RunResultTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -9396,10 +9514,11 @@ type UpdatePayloadTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that. Replaces the list; an
-	// empty list clears it
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that. Replaces the list; an empty list
+	// clears it
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: tools the run cannot use at all, as for claude
 	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an
@@ -9515,6 +9634,13 @@ type UpdatePayloadTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none. Replaces the sandbox
 	Sandbox *UpdatePayloadSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// true to run the job without the sandbox, clearing sandbox
 	NoSandbox *bool `json:"no_sandbox,omitempty"`
 }
@@ -9585,6 +9711,11 @@ func ValidateUpdatePayloadTransport(value *UpdatePayloadTransport) (err error) {
 	if value.Check != nil {
 		if err2 := ValidateUpdatePayloadCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	return err
@@ -9788,9 +9919,10 @@ type UpdateResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status *string `json:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `json:"items,omitempty"`
@@ -10045,9 +10177,10 @@ type UpdateResultTransport struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -10126,6 +10259,13 @@ type UpdateResultTransport struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *UpdateResultSandboxTransport `json:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `json:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -10298,6 +10438,11 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	if value.Check != nil {
 		if err2 := ValidateUpdateResultCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.OnDenied != nil {
+		if !(*value.OnDenied == "warn" || *value.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *value.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range value.NotifyOn {
@@ -10569,6 +10714,7 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 			StopGrace:      body.StopGrace,
 			Spread:         body.Spread,
 			Notify:         body.Notify,
+			OnDenied:       body.OnDenied,
 			NotifyCommand:  body.NotifyCommand,
 		}
 		if body.History != nil {
@@ -10679,6 +10825,7 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			History:             in.History,
 			HistoryDays:         in.HistoryDays,
 			Notify:              in.Notify,
+			OnDenied:            in.OnDenied,
 			NotifyCommand:       in.NotifyCommand,
 			ScheduleText:        &in.ScheduleText,
 			ScheduleSource:      in.ScheduleSource,
@@ -11613,6 +11760,7 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			History:             in.History,
 			HistoryDays:         in.HistoryDays,
 			Notify:              in.Notify,
+			OnDenied:            in.OnDenied,
 			NotifyCommand:       in.NotifyCommand,
 			ScheduleText:        &in.ScheduleText,
 			ScheduleSource:      in.ScheduleSource,
@@ -11979,6 +12127,7 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			History:             in.History,
 			HistoryDays:         in.HistoryDays,
 			Notify:              in.Notify,
+			OnDenied:            in.OnDenied,
 			NotifyCommand:       in.NotifyCommand,
 			ScheduleText:        &in.ScheduleText,
 			ScheduleSource:      in.ScheduleSource,
@@ -12299,6 +12448,7 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			NotifyCommand:  body.NotifyCommand,
 			NoRetry:        body.NoRetry,
 			NoCheck:        body.NoCheck,
+			OnDenied:       body.OnDenied,
 			NoSandbox:      body.NoSandbox,
 		}
 		if body.TimeoutMinutes != nil {
@@ -12395,6 +12545,7 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			History:             in.History,
 			HistoryDays:         in.HistoryDays,
 			Notify:              in.Notify,
+			OnDenied:            in.OnDenied,
 			NotifyCommand:       in.NotifyCommand,
 			ScheduleText:        &in.ScheduleText,
 			ScheduleSource:      in.ScheduleSource,
@@ -13011,6 +13162,7 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		History:             v.History,
 		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
+		OnDenied:            v.OnDenied,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
@@ -13135,6 +13287,7 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		History:             v.History,
 		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
+		OnDenied:            v.OnDenied,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
@@ -13259,6 +13412,7 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 		History:             v.History,
 		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
+		OnDenied:            v.OnDenied,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
@@ -13383,6 +13537,7 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 		History:             v.History,
 		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
+		OnDenied:            v.OnDenied,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,

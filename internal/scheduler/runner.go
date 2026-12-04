@@ -259,7 +259,7 @@ func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run,
 		finish(status, codePtr, why.Error())
 	case result != nil:
 		// The result of claude -p says more than its exit code.
-		readResult(result, f, out, err)
+		readResult(result, f, out, err, j.OnDenied)
 		finish(out.Status, codePtr, out.Error)
 	case err != nil:
 		finish(store.StatusFailed, codePtr, err.Error())

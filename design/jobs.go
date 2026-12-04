@@ -18,7 +18,7 @@ var Run = Type("Run", func() {
 	RequiredAttribute("attempt", Int, "1 for a run; 2 and on for its runs again (trigger retry)")
 	Attribute("retry_of", Int64, "The first run of the attempts of a run again; absent for a first run")
 	Attribute("not_before", String, "A queued run again does not start before this time", timeDSL)
-	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)", func() {
+	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)", func() {
 		Enum("queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items")
 	})
 	Attribute("items", Int, "How many items of the check the run took; absent for a job without a check")
@@ -268,6 +268,7 @@ var jobAttributes = func() {
 	Attribute("blackout", ArrayOf(String), blackoutDesc+". In the time zone of the schedule of the job; the windows of its groups count too")
 	Attribute("check", CheckSpec, checkDesc)
 	Attribute("sandbox", SandboxSpec, sandboxDesc)
+	Attribute("on_denied", String, onDeniedDesc, func() { Enum("warn", "fail") })
 	Attribute("notify_command", String, notifyCommandDesc, func() { Example("~/bin/notify-slack.sh") })
 	Attribute("notify_on", ArrayOf(String, func() { Enum("started", "finished") }), notifyOnDesc, func() {
 		Example([]string{"started", "finished"})
@@ -366,8 +367,8 @@ var BulkItem = Type("BulkItem", func() {
 
 var Event = Type("Event", func() {
 	RequiredAttribute("id", Int64, "Event ID, in order")
-	RequiredAttribute("kind", String, "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)", func() {
-		Enum("failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed")
+	RequiredAttribute("kind", String, "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used), denied (a run of a prompt job with on_denied warn ended as claude said, but was denied calls the run before was not; error holds the calls) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)", func() {
+		Enum("failed", "still_failing", "recovered", "blocked", "slow", "file_error", "denied", "missed")
 	})
 	RequiredAttribute("job", String, "The job, the file for a file_error, or empty for missed")
 	Attribute("run_id", Int64, "The run")
@@ -591,7 +592,7 @@ When the user asks for a recurring or scheduled task, create it with create_job 
 Jobs that use the same resource, such as one server, can be put in a group (create_group, then groups on the jobs): runs of the group take at most max_concurrent slots at a time, and the others wait in a queue.
 To pause or resume many jobs at once, such as all the jobs with a tag, use pause_jobs and resume_jobs with the filters of list_jobs.
 To tell why jobs do not start, use list_queue: the runs that wait, in their order, with why each waits, and the runs that take the slots. A job in state blocked waits for a group that is not defined, or takes more slots than its group has: it never starts until the job or the group is changed, so tell the user how to fix it.
-acron tells which jobs fail by their state (list_jobs with state failing), and records failures beginning, going on and over, and files that cannot be used, as events (list_events).
+acron tells which jobs fail by their state (list_jobs with state failing), and records failures beginning, going on and over, files that cannot be used, and tools denied to runs that did not fail (denied: allow them in allowed_tools, or keep them from the run in disallowed_tools), as events (list_events).
 To tell who changed or ran a job, or who tried to and was refused, use list_audit.
 For a task to do once at a later time ("check this tomorrow at 10"), create a job with a schedule of type once; it stays with its runs after it ran.
 When the exact time does not matter but the job should succeed regularly ("about once an hour"), use a schedule of type within: acron picks the time, which spreads the load, and the job is overdue (state overdue) when it did not succeed in time.
@@ -772,6 +773,7 @@ var _ = Service("jobs", func() {
 			Attribute("check", func() { Description(checkDesc + ". Replaces the check; the fields left out take the defaults") })
 			Attribute("no_check", Boolean, "true to run the job without a check, clearing check")
 			Attribute("sandbox", func() { Description(sandboxDesc + ". Replaces the sandbox") })
+			Attribute("on_denied")
 			Attribute("no_sandbox", Boolean, "true to run the job without the sandbox, clearing sandbox")
 		})
 		Result(Job)

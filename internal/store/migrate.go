@@ -52,7 +52,8 @@ import (
 //	29: oauth_tokens.resource (what a token is for: mcp, the MCP, or api,
 //	    the REST API).
 //	30: runs.denied_calls (what the denied tools were called for).
-const schemaVersion = 30
+//	31: jobs.on_denied (whether a denied tool fails a run of a prompt job).
+const schemaVersion = 31
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -211,6 +212,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	sandbox         TEXT NOT NULL DEFAULT 'null',
 	history_days    INTEGER NOT NULL DEFAULT 0,
 	notify_on       TEXT NOT NULL DEFAULT '',
+	on_denied       TEXT NOT NULL DEFAULT '',
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -405,6 +407,7 @@ CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
 `,
 	28: `ALTER TABLE oauth_tokens ADD COLUMN resource TEXT NOT NULL DEFAULT 'mcp';`,
 	29: `ALTER TABLE runs ADD COLUMN denied_calls TEXT NOT NULL DEFAULT '[]';`,
+	30: `ALTER TABLE jobs ADD COLUMN on_denied TEXT NOT NULL DEFAULT '';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -492,7 +495,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', 'null', 0, '', '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', 'null', 0, '', '', '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

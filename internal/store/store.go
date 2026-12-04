@@ -35,6 +35,17 @@ const (
 	CatchUpSkip = "skip" // skip the missed runs
 )
 
+// What a tool denied to a prompt run does to it (Job.OnDenied).
+const (
+	// OnDeniedWarn records the denied calls on the run and tells of them
+	// once, but the run ends as claude says: claude may have done the work
+	// another way, or told that it could not. It is the default.
+	OnDeniedWarn = "warn"
+	// OnDeniedFail fails the run (StatusDenied): the work is not done when
+	// a tool is denied.
+	OnDeniedFail = "fail"
+)
+
 // Run statuses.
 const (
 	StatusQueued  = "queued"  // due, waiting for slots of its groups
@@ -49,8 +60,9 @@ const (
 	// pause that stops it. It tells nothing of how the job does, so the state
 	// of the job comes from the run before.
 	StatusStopped = "stopped"
-	// StatusDenied is a prompt run that finished, but a tool it asked for was
-	// denied: it did not do all its work. It counts as a failure.
+	// StatusDenied is a prompt run of a job with on_denied: fail that
+	// finished, but a tool it asked for was denied: it did not do all its
+	// work. It counts as a failure.
 	StatusDenied = "denied"
 	// StatusNoItems is a run whose check found nothing to do: the job did
 	// not run. Like a skipped run, it does not count in the history or the

@@ -55,6 +55,9 @@ func (n *Notifier) RunFinished(ctx context.Context, j *store.Job, run *store.Run
 	if j.Quiet {
 		return
 	}
+	if run.Status == store.StatusSuccess && len(run.DeniedCalls) > 0 {
+		n.denied(ctx, j, run)
+	}
 	now := n.now()
 	e := &store.Event{JobID: j.ID, JobName: j.Name, RunID: run.ID, Status: run.Status, Error: run.Error, ErrorKind: run.ErrorKind}
 	switch {
@@ -80,6 +83,30 @@ func (n *Notifier) RunFinished(ctx context.Context, j *store.Job, run *store.Run
 		return
 	}
 	e.At = now
+	if err := n.Store.AddEvent(ctx, e); err != nil {
+		n.Log.Error("record event", "job", j.Name, "kind", e.Kind, "err", err)
+	}
+}
+
+// finishedStatuses are the statuses of the runs that ended by themselves,
+// whose denied calls tell what the run before was denied.
+var finishedStatuses = []string{store.StatusSuccess, store.StatusFailed, store.StatusTimeout, store.StatusDenied}
+
+// denied records an event for a run that succeeded with tools denied
+// (on_denied: warn), when it had calls denied that the run of the job
+// before it had not: once, rather than at each run, until what is denied
+// changes.
+func (n *Notifier) denied(ctx context.Context, j *store.Job, run *store.Run) {
+	prev, _, err := n.Store.PageRuns(ctx, j.ID, finishedStatuses, run.ID, 1)
+	if err != nil {
+		n.Log.Error("read the run before", "job", j.Name, "err", err)
+		return
+	}
+	if len(prev) > 0 && !slices.ContainsFunc(run.DeniedCalls, func(c string) bool { return !slices.Contains(prev[0].DeniedCalls, c) }) {
+		return
+	}
+	e := &store.Event{Kind: store.EventDenied, JobID: j.ID, JobName: j.Name, RunID: run.ID, Status: run.Status,
+		Error: strings.Join(run.DeniedCalls, ", "), At: n.now()}
 	if err := n.Store.AddEvent(ctx, e); err != nil {
 		n.Log.Error("record event", "job", j.Name, "kind", e.Kind, "err", err)
 	}
@@ -114,6 +141,11 @@ func (n *Notifier) RunEnded(j *store.Job, run *store.Run) {
 // store's events (store.OnEvent).
 func (n *Notifier) Notify(e store.Event) {
 	if e.Kind == store.EventMissed && !n.Missed {
+		return
+	}
+	// A tool denied to a run that did not fail is for the dashboard and the
+	// agents to see, not worth a notification.
+	if e.Kind == store.EventDenied {
 		return
 	}
 	if n.commands != nil {
@@ -165,6 +197,8 @@ func Text(e store.Event, lang string) string {
 		return e.Error
 	case store.EventFileError:
 		return pick("ファイルを使えません", "the file cannot be used")
+	case store.EventDenied:
+		return pick("ツールが拒否されました（実行は成功）", "tools were denied (the run succeeded)")
 	case store.EventStarted:
 		if e.Attempt > 1 {
 			return pick(fmt.Sprintf("始まりました（%d 回目の試行）", e.Attempt), fmt.Sprintf("started (attempt %d)", e.Attempt))

@@ -1303,12 +1303,12 @@ var createJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -1489,6 +1489,11 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
 		JSONType:    "boolean",
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -1653,12 +1658,12 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -1839,6 +1844,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
 		JSONType:    "boolean",
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -2023,7 +2033,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -2163,7 +2173,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("items")},
@@ -2348,7 +2358,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("items")},
@@ -2858,12 +2868,12 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("permission_mode")},
@@ -3044,6 +3054,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
 		JSONType:    "boolean",
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -3228,7 +3243,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -3368,7 +3383,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("items")},
@@ -3553,7 +3568,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("items")},
@@ -3718,7 +3733,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -3913,7 +3928,7 @@ var getLogResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("items")},
@@ -4038,12 +4053,12 @@ var getLogResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("disallowed_tools")},
@@ -4268,7 +4283,7 @@ var listEventsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)",
+		Description: "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used), denied (a run of a prompt job with on_denied warn ended as claude said, but was denied calls the run before was not; error holds the calls) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("job")},
@@ -4718,12 +4733,12 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("permission_mode")},
@@ -4904,6 +4919,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
 		JSONType:    "boolean",
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_command")},
@@ -5088,7 +5108,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -5228,7 +5248,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("items")},
@@ -5413,7 +5433,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("items")},
@@ -6163,7 +6183,7 @@ var listRunsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -6413,12 +6433,12 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -6599,6 +6619,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
 		JSONType:    "boolean",
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -6783,7 +6808,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -6923,7 +6948,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("items")},
@@ -7108,7 +7133,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("items")},
@@ -7438,12 +7463,12 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("permission_mode")},
@@ -7624,6 +7649,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
 		JSONType:    "boolean",
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -7808,7 +7838,7 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -7948,7 +7978,7 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("items")},
@@ -8133,7 +8163,7 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("items")},
@@ -8313,7 +8343,7 @@ var rerunJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("items")},
@@ -8583,12 +8613,12 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -8769,6 +8799,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
 		JSONType:    "boolean",
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -8953,7 +8988,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -9093,7 +9128,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("items")},
@@ -9278,7 +9313,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("items")},
@@ -9603,12 +9638,12 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("permission_mode")},
@@ -9789,6 +9824,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
 		JSONType:    "boolean",
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -9973,7 +10013,7 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -10113,7 +10153,7 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("items")},
@@ -10298,7 +10338,7 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("items")},
@@ -10473,7 +10513,7 @@ var runJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("items")},
@@ -10838,12 +10878,12 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools")},
@@ -11091,6 +11131,11 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("no_sandbox")},
 		JSONType:    "boolean",
 		Description: "true to run the job without the sandbox, clearing sandbox",
@@ -11223,12 +11268,12 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -11409,6 +11454,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
 		JSONType:    "boolean",
 		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("on_denied")},
+		JSONType:    "string",
+		Description: "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -11593,7 +11643,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
@@ -11733,7 +11783,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("items")},
@@ -11918,7 +11968,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("items")},
@@ -14523,6 +14573,7 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		History:        in.History,
 		HistoryDays:    in.HistoryDays,
 		Notify:         in.Notify,
+		OnDenied:       in.OnDenied,
 		NotifyCommand:  in.NotifyCommand,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
@@ -14620,6 +14671,7 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		History:        in.History,
 		HistoryDays:    in.HistoryDays,
 		Notify:         in.Notify,
+		OnDenied:       in.OnDenied,
 		NotifyCommand:  in.NotifyCommand,
 	}
 	if in.TimeoutMinutes != nil {
@@ -14725,6 +14777,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		History:             in.History,
 		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
+		OnDenied:            in.OnDenied,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
@@ -14867,6 +14920,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		History:             in.History,
 		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
+		OnDenied:            in.OnDenied,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
@@ -16423,6 +16477,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		History:             in.History,
 		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
+		OnDenied:            in.OnDenied,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
@@ -16565,6 +16620,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		History:             in.History,
 		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
+		OnDenied:            in.OnDenied,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
@@ -17128,6 +17184,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		History:             in.History,
 		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
+		OnDenied:            in.OnDenied,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
@@ -17270,6 +17327,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		History:             in.History,
 		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
+		OnDenied:            in.OnDenied,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
@@ -17857,6 +17915,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		NotifyCommand:  in.NotifyCommand,
 		NoRetry:        in.NoRetry,
 		NoCheck:        in.NoCheck,
+		OnDenied:       in.OnDenied,
 		NoSandbox:      in.NoSandbox,
 	}
 	if in.Schedule != nil {
@@ -17959,6 +18018,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		NotifyCommand:  in.NotifyCommand,
 		NoRetry:        in.NoRetry,
 		NoCheck:        in.NoCheck,
+		OnDenied:       in.OnDenied,
 		NoSandbox:      in.NoSandbox,
 	}
 	if in.Schedule != nil {
@@ -18042,6 +18102,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		History:             in.History,
 		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
+		OnDenied:            in.OnDenied,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
@@ -18184,6 +18245,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		History:             in.History,
 		HistoryDays:         in.HistoryDays,
 		Notify:              in.Notify,
+		OnDenied:            in.OnDenied,
 		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
@@ -19222,7 +19284,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "allowed_tools":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 			); err != nil {
 				return err
 			}
@@ -19412,6 +19474,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The runs to tell of besides the failures, by the notifications of the OS and the notify command (not recorded as events): started when a run starts its process, finished when a run that started ends, with ACRON_STATUS (each attempt of a retry; a skipped run or one whose check found nothing is not told of). Not with notify false",
+			); err != nil {
+				return err
+			}
+		case "on_denied":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
 			); err != nil {
 				return err
 			}
@@ -19606,6 +19675,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"notify",
 				"notify_command",
 				"notify_on",
+				"on_denied",
 				"permission_mode",
 				"prompt",
 				"queue_deadline",
@@ -19919,7 +19989,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 		case "status":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 			); err != nil {
 				return err
 			}
@@ -20665,7 +20735,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 		case "allowed_tools":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 			); err != nil {
 				return err
 			}
@@ -20788,6 +20858,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "on_denied":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
+			); err != nil {
+				return err
+			}
 		case "paused":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -20899,6 +20976,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"notify",
 				"notify_command",
 				"notify_on",
+				"on_denied",
 				"paused",
 				"permission_mode",
 				"prompt",
@@ -20941,7 +21019,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 		case "allowed_tools":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
 			); err != nil {
 				return err
 			}
@@ -21085,6 +21163,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "on_denied":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools",
+			); err != nil {
+				return err
+			}
 		case "permission_mode":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -21199,6 +21284,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"notify",
 				"notify_command",
 				"notify_on",
+				"on_denied",
 				"permission_mode",
 				"prompt",
 				"retry",
@@ -22321,7 +22407,7 @@ func validateGetLogResultRunInputTransportJSONValue(path string, value any, desc
 		case "allowed_tools":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 			); err != nil {
 				return err
 			}
@@ -23598,7 +23684,7 @@ func validateListEventsResultEventTransportJSONValue(path string, value any, des
 		case "kind":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)",
+				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used), denied (a run of a prompt job with on_denied warn ended as claude said, but was denied calls the run before was not; error holds the calls) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)",
 			); err != nil {
 				return err
 			}
@@ -24385,6 +24471,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		History:             v.History,
 		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
+		OnDenied:            v.OnDenied,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        *v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
@@ -24518,6 +24605,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		History:             v.History,
 		HistoryDays:         v.HistoryDays,
 		Notify:              v.Notify,
+		OnDenied:            v.OnDenied,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
