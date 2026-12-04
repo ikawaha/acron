@@ -20,7 +20,7 @@ acron の MCP サーバーは、次のツールを出します。ツールの細
 | `list_items` / `reset_items` | 事前チェックの項目（済み、失敗、諦めた）を見る・忘れさせる | [事前チェック](check.md) |
 | `list_queue` | 待ち行列。待っている回と理由、slot を使っている回、グループごとの slot。ジョブが始まらない理由を調べる | [グループと待ち行列](groups.md) |
 | `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group` | 同じ資源を使うジョブのグループ | [グループと待ち行列](groups.md) |
-| `list_events` | 出来事（失敗の始まり・続き・終わり、使えないジョブファイル）。古い順。`since` か `after` で新しいものだけ | [失敗の知らせ](notify.md) |
+| `list_events` | 出来事（失敗の始まり・続き・終わり、使えないジョブファイル）。古い順。`since` か `after` で新しいものだけ | [失敗のお知らせ](notify.md) |
 | `list_audit` | 操作の記録（だれが・何を・どれに・いつ・どう終わったか。権限がなく断られた 403 も）。新しい順。`target` で 1 つのジョブやグループ、`before` で次のページ | [操作の記録](server.md) |
 
 サーバーモードでは、`read` のロールで使えるのは読むだけの 10 のツール（`list_jobs`、`get_job`、`get_log`、`list_runs`、`list_events`、`list_audit`、`list_items`、`list_queue`、`list_groups`、`get_group`）です。`dry_run_job` は事前チェックのコマンドが動くので `write` が要ります。どのロールで何ができるかは、[権限と出来ること](server.md) の表にあります。

@@ -31,7 +31,7 @@ timezone: Asia/Tokyo
 lang: ja       # デーモンの書く文の言語（ja / en。省略でロケールから）
 history: 100   # 各ジョブが出力ごと残す実行の件数（省略で 100）
 history_days: 7   # それより古い回の記録を、出力なしで残す日数（省略で 7、0 で残さない）
-notify:        # 失敗の知らせ（notify.md）
+notify:        # 失敗のお知らせ（notify.md）
   os: true
   repeat: 24h
 log:

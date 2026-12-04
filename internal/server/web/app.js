@@ -199,7 +199,7 @@ const runningNote = (r, du) => {
   const took = r.duration_sec;
   // A tentative p90 is about the longest run: past it is not "longer than usual" yet.
   // Past twice the p90, and 5 minutes past it, the daemon tells of it as slow.
-  if (!du.tentative && took > Math.max(2 * du.p90_seconds, du.p90_seconds + 300)) return `<div class="desc error" title="${t("10 回に 9 回は {d} 以内に終わっています。知らせ（slow）も出しました", { d: dur(du.p90_seconds) })}">${t("ずっと長い（止まっているかもしれません）")}</div>`;
+  if (!du.tentative && took > Math.max(2 * du.p90_seconds, du.p90_seconds + 300)) return `<div class="desc error" title="${t("10 回に 9 回は {d} 以内に終わっています。お知らせ（slow）も出しました", { d: dur(du.p90_seconds) })}">${t("ずっと長い（止まっているかもしれません）")}</div>`;
   if (took > du.p90_seconds && !du.tentative) return `<div class="desc error" title="${t("10 回に 9 回は {d} 以内に終わっています", { d: dur(du.p90_seconds) })}">${t("ふだんより長い")}</div>`;
   if (took < du.median_seconds) return `<div class="desc">${t("あと {d} ほど", { d: dur(du.median_seconds - took) })}</div>`;
   return `<div class="desc">${t("ふだん {d}", { d: dur(du.median_seconds) })}</div>`;
@@ -1095,7 +1095,7 @@ function summary(web) {
       sec(t("実行中"), running, t("ありません")),
       sec(t("待ち行列"), waiting, t("待っている回はありません"), slots ? `<div class="c-slots">${slots}</div>` : ""),
       sec(t("次の予定"), next, t("予定はありません")),
-      sec(t("最近の知らせ"), events, t("24 時間の知らせはありません"), unread.length ? ` <button class="c-act" id="c-ack">${t("確認済みにする")}</button>` : ""),
+      sec(t("最近のお知らせ"), events, t("24 時間のお知らせはありません"), unread.length ? ` <button class="c-act" id="c-ack">${t("確認済みにする")}</button>` : ""),
     ],
   };
 }
@@ -1204,13 +1204,13 @@ function render() {
         <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>${t("待ち行列")}${queuedRuns ? ` <b>${queuedRuns}</b>` : ""}</a>
         <a href="#timeline" class="${view === "timeline" ? "on" : ""}" ${view === "timeline" ? 'aria-current="page"' : ""}>${t("タイムライン")}</a>
       </nav>
-      ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">${t("未確認の知らせ")} <b>${unread.length}</b></button>` : ""}
+      ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">${t("未確認のお知らせ")} <b>${unread.length}</b></button>` : ""}
       <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : t("更新 ") + new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23" })}<span class="tz" title="${t("acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します")}">${esc(tz || t("システムのローカル時刻"))}</span></div>
       <button id="lang" class="logout" title="${t("表示の言語を切り替えます（このブラウザーに覚えます）")}">${uiLang === "en" ? "日本語" : "English"}</button>
       ${viewerBadge()}
       ${viewer?.kind === "user" && !viewer.session ? "" : `<button id="logout" class="logout" title="${t("このブラウザーのログインを終えます。すべてのブラウザーのログインを終えるには acron ui -logout")}">${t("ログアウト")}</button>`}
     </header>
-    ${showEvents && unread.length ? `<section class="events" aria-label="${t("未確認の知らせ")}">
+    ${showEvents && unread.length ? `<section class="events" aria-label="${t("未確認のお知らせ")}">
       <table><tbody>${unread.slice().reverse().map(e => `<tr>
         <td class="nowrap muted">${fmtTime(e.at)}</td>
         <td>${e.job ? `<button class="link" data-open="${esc(e.job)}">${esc(e.job)}</button>` : `<span class="muted">acron</span>`}</td>
@@ -1453,7 +1453,7 @@ function renderDetail() {
       <dt>${t("履歴")}</dt><dd>${t("{n} 件まで残す", { n: j.history ?? defaultHistory })}${j.history ? "" : t("（acron の既定）")}<div class="desc">${t("最後の成功と、連続した失敗の最初の回は、それより古くても残します")}</div>${(j.history_days ?? defaultHistoryDays) ? `<div class="desc">${t("それより古い回も {d} 日間は、出力と入力を消して記録だけを残します（history_days）", { d: j.history_days ?? defaultHistoryDays })}${j.history_days ? "" : t("（acron の既定）")}</div>` : ""}</dd>
       <dt>${t("再試行")}</dt><dd>${j.retry ? `${t("失敗したら最大 {n} 回まで（{d} から倍々に待つ）", { n: j.retry.max_attempts, d: esc(j.retry.backoff) })}<div class="desc">${t("対象: {on}。知らせるのは最後の回だけ", { on: (j.retry.on || []).map(o => statusLabel[o] || o).join(t("、")) })}</div>` : t("しない")}</dd>
       <dt>${t("取りこぼし")}</dt><dd>${j.catch_up === "once" ? t("復帰時に1回実行") : t("スキップ")}</dd>
-      <dt>${t("知らせ")}</dt><dd>${j.notify === false ? t("失敗を知らせない") : (j.notify_on || []).length
+      <dt>${t("お知らせ")}</dt><dd>${j.notify === false ? t("失敗を知らせない") : (j.notify_on || []).length
         ? t("失敗のほか、{on}も知らせる", { on: j.notify_on.length > 1 ? t("始まったときと終わったとき") : t(notifyOnLabel[j.notify_on[0]] || j.notify_on[0]) })
         : t("失敗を知らせる")}</dd>
     </dl>

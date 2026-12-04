@@ -17,7 +17,7 @@ acron の機能の細かな説明です。概要は [README](../../README.ja.md)
 
 - [ダッシュボード](dashboard.md): 概要、待ち行列、タイムライン、まとめのページ
 - [アプリ（macOS）](app.md): メニューバーに常駐し、まとめのページを細い窓で出すアプリ
-- [失敗の知らせ](notify.md): OS の通知、通知のコマンド（Slack など）、出来事
+- [失敗のお知らせ](notify.md): OS の通知、通知のコマンド（Slack など）、出来事
 - [テレメトリー](telemetry.md): OpenTelemetry のトレース・メトリクス・ログ
 
 ## つなぐ

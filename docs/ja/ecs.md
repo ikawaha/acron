@@ -1,6 +1,6 @@
 # ECS の定期タスクを acron から起動する（`contrib/ecs`）
 
-EventBridge が ECS で動かしている定期タスク（[ecschedule](https://github.com/Songmu/ecschedule) の定義）を、acron から起動する道具です。acron は「いつ起動するか」だけを受け持ち、タスクは今までどおり ECS が動かします（タスク定義、資源、シークレット、ネットワーク、ログはそのまま）。acron の再試行、知らせ、タイムライン、グループ、ダッシュボードが使えるようになります。AWS SDK は acron 本体には入れず、別のモジュールにしています。
+EventBridge が ECS で動かしている定期タスク（[ecschedule](https://github.com/Songmu/ecschedule) の定義）を、acron から起動する道具です。acron は「いつ起動するか」だけを受け持ち、タスクは今までどおり ECS が動かします（タスク定義、資源、シークレット、ネットワーク、ログはそのまま）。acron の再試行、お知らせ、タイムライン、グループ、ダッシュボードが使えるようになります。AWS SDK は acron 本体には入れず、別のモジュールにしています。
 
 ```sh
 cd contrib/ecs && go install .        # acron-ecs

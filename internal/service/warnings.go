@@ -35,7 +35,7 @@ func warningsOf(j *store.Job, lang string) []string {
 	var w []string
 	if gap := runGap(j); len(j.NotifyOn) > 0 && !j.Quiet && gap > 0 && gap < notifyOnGap {
 		m := int(gap.Round(time.Minute) / time.Minute)
-		w = append(w, pick(fmt.Sprintf("notify_on で回ごとに知らせます。このジョブは %d 分ほどごとに動くので、知らせもそのたびに来ます", max(m, 1)),
+		w = append(w, pick(fmt.Sprintf("notify_on で回ごとに知らせます。このジョブは %d 分ほどごとに動くので、お知らせもそのたびに来ます", max(m, 1)),
 			fmt.Sprintf("notify_on tells of each run, and the job runs about every %d minutes, so the notifications come as often", max(m, 1))))
 	}
 	if j.Kind == store.KindPrompt && j.Sandbox != nil && runtime.GOOS == "windows" {

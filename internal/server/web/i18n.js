@@ -1,7 +1,7 @@
 // EN gives the texts of the dashboard, written in Japanese in app.js, in
 // English. A text not here shows as it is. {names} are filled in by t.
 const EN = {
-  "10 回に 9 回は {d} 以内に終わっています。知らせ（slow）も出しました": "9 runs in 10 ended within {d}; it was told of as slow",
+  "10 回に 9 回は {d} 以内に終わっています。お知らせ（slow）も出しました": "9 runs in 10 ended within {d}; it was told of as slow",
   "ずっと長い（止まっているかもしれません）": "much longer than usual (it may be stuck)",
   "10 回に 9 回は {d} 以内に終わっています": "9 runs in 10 ended within {d}",
   "ふだんより長い": "longer than usual",
@@ -143,7 +143,7 @@ const EN = {
   "ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。": "No jobs yet.<br>Ask Claude for a scheduled task, and it shows here.",
   "ページ": "Pages",
   "タイムライン": "Timeline",
-  "未確認の知らせ": "Unseen events",
+  "未確認のお知らせ": "Unseen events",
   "更新失敗: ": "Update failed: ",
   "更新 ": "Updated ",
   "acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します": "The time zone of acron, in which all times show",
@@ -233,7 +233,7 @@ const EN = {
   "対象: {on}。知らせるのは最後の回だけ": "On: {on}. Only the last attempt is told of",
   "しない": "none",
   "取りこぼし": "Catch up",
-  "知らせ": "Notifications",
+  "お知らせ": "Notifications",
   "失敗を知らせない": "does not tell of its failures",
   "失敗を知らせる": "tells of its failures",
   "失敗のほか、{on}も知らせる": "tells of its failures, and of a run {on}",
@@ -407,8 +407,8 @@ const EN = {
   "待っている回はありません": "No runs wait",
   "次の予定": "Next",
   "予定はありません": "Nothing planned",
-  "最近の知らせ": "Recent events",
-  "24 時間の知らせはありません": "No events in 24 hours",
+  "最近のお知らせ": "Recent events",
+  "24 時間のお知らせはありません": "No events in 24 hours",
   "まとめ": "Summary",
   "概要": "Overview",
   "取りこぼした {n} 回分（{since} から）": "stands for {n} missed times (since {since})",
