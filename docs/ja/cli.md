@@ -10,14 +10,14 @@ acron show <name>       ジョブの定義と直近の実行
 acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron runs <name>       残っている実行を新しい順に（-status failed,timeout で絞り込み、-limit n、-before <id> で続き）
 acron groups            グループの一覧（slot、規則、次の起動、ジョブ、待機中）
-acron queue             待ち行列（待っている回の順番と理由、待った時間、期限）と、slot を使っている実行（-tag a,b・-group g で絞り込み）
+acron queue             待ち行列（待っている実行の順番と理由、待った時間、期限）と、slot を使っている実行（-tag a,b・-group g で絞り込み）
 acron events            直近のお知らせ（失敗、失敗が続いている、回復、起動できない、終わらない、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
 acron ui [-logout] [-compact]  ダッシュボードを開く（-logout ですべてのブラウザーのログインを終える、-compact でまとめのページを細い窓に）
 acron run -dry-run <name>     本処理を動かさずに、待つか、事前チェックが見つけるもの、渡す入力を確かめる
 acron items <name>      事前チェックの項目（-status done|failed|dead、-reset で忘れる、-keys a,b）
-acron rerun <name> <run-id>   過去の回を、その回の入力でもう一度実行（-force で slot を待たない）
-acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中の回も止める）
+acron rerun <name> <run-id>   過去の実行を、その入力でもう一度実行（-force で slot を待たない）
+acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中のものも止める）
 acron daemon            デーモンをフォアグラウンドで実行
 acron login [-read] <server URL>   サーバーの acron にブラウザーでログインする（server.oidc のサーバー。以後 ACRON_SERVER=<URL> を付けたジョブのコマンドはサーバーへ）
 acron logout [<server URL>]        サーバーへのログインを取り消す
