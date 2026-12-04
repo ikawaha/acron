@@ -10,7 +10,7 @@
   "panels": [
     {
       "type": "timeseries",
-      "title": "終わった回（状態ごと、1 分あたり）",
+      "title": "終わった実行（状態ごと、1 分あたり）",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -75,7 +75,7 @@
     },
     {
       "type": "timeseries",
-      "title": "待っている回の数",
+      "title": "待っている実行の数",
       "gridPos": {
         "x": 12,
         "y": 0,
@@ -95,7 +95,7 @@
         {
           "refId": "A",
           "expr": "acron_queue_runs{instance=~\"$instance\"}",
-          "legendFormat": "待っている回"
+          "legendFormat": "待っている実行"
         }
       ]
     },

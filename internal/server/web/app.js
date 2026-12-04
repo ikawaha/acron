@@ -209,14 +209,14 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const stateLabel = translated({ running: "実行中", queued: "待機中", paused: "一時停止中", failing: "失敗", blocked: "起動不可", overdue: "遅延", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" });
 // What each state means, shown when the pointer is on it.
 const stateDesc = translated({
-  running: "いま実行している回がある",
-  queued: "回がグループの slot や停止時間帯の終わりなどを待っている",
+  running: "いま動いている実行がある",
+  queued: "実行がグループの slot や停止時間帯の終わりなどを待っている",
   paused: "一時停止中で、スケジュールでは動かない（今すぐ実行はできる）",
-  failing: "最後の回が失敗した（失敗・タイムアウト・中断・拒否）",
-  blocked: "回が待っているが、ジョブかグループを直すまで起動しない（グループが定義されていない、slot が足りない）",
+  failing: "最後の実行が失敗した（失敗・タイムアウト・中断・拒否）",
+  blocked: "実行が待っているが、ジョブかグループを直すまで起動しない（グループが定義されていない、slot が足りない）",
   overdue: "期限内に実行する（within）ジョブが、期限までに成功していない",
-  stopped: "最後の回を意図して止めた（取り消し、一時停止で止めた）。失敗には数えない",
-  ok: "最後の回が成功した",
+  stopped: "最後の実行を意図して止めた（取り消し、一時停止で止めた）。失敗には数えない",
+  ok: "最後の実行が成功した",
   idle: "まだ一度も実行していない",
   done: "1 回だけのジョブが成功して終わった",
 });
@@ -293,7 +293,7 @@ async function bulkAct(action) {
   if (!names.length) return;
   const stop = action === "pause" && bulkStop;
   const head = (action === "pause" ? t("{n} 件のジョブを一時停止します", { n: names.length }) : t("{n} 件のジョブを再開します", { n: names.length }))
-    + (stop ? t("（interruptible のジョブは、実行中の回も止めます）") : "") + t("。");
+    + (stop ? t("（interruptible のジョブは、実行中のものも止めます）") : "") + t("。");
   const list = names.slice(0, 20).join("\n") + (names.length > 20 ? "\n" + t("ほか {n} 件", { n: names.length - 20 }) : "");
   if (!confirm(`${head}\n\n${list}`)) return;
   try {
@@ -304,8 +304,8 @@ async function bulkAct(action) {
     const failed = res.jobs.filter(it => it.result === "failed");
     if (failed.length) lines.push("", t("失敗:"), ...failed.map(it => `${it.name}: ${it.error}`));
     const stopped = res.jobs.filter(it => it.run === "stopped"), going = res.jobs.filter(it => it.run === "running");
-    if (stopped.length) lines.push("", t("実行中の回を止めました: {names}", { names: stopped.map(it => it.name).join(", ") }));
-    if (going.length) lines.push("", t("実行中の回は最後まで動きます: {names}", { names: going.map(it => it.name).join(", ") }));
+    if (stopped.length) lines.push("", t("実行中のものを止めました: {names}", { names: stopped.map(it => it.name).join(", ") }));
+    if (going.length) lines.push("", t("実行中のものは最後まで動きます: {names}", { names: going.map(it => it.name).join(", ") }));
     checked = new Set(failed.map(it => it.name));
     alert(lines.join("\n"));
   } catch (e) { alert(e.message); }
@@ -474,7 +474,7 @@ async function act(action) {
       await api(`/api/jobs/${n}`, { method: "DELETE" });
       selected = null; detail = null;
     } else if (action === "pause-stop") {
-      if (!confirm(t("一時停止して、実行中の回も止めます（SIGTERM のあと、猶予を過ぎたら SIGKILL）。"))) return;
+      if (!confirm(t("一時停止して、実行中のものも止めます（SIGTERM のあと、猶予を過ぎたら SIGKILL）。"))) return;
       await api(`/api/jobs/${n}/pause?stop_running=true`, { method: "POST" });
     } else if (action === "force") {
       if (!confirm(t("グループの空きを待たずに、今すぐ起動します。グループの上限を超えることがあります。"))) return;
@@ -692,7 +692,7 @@ function queueChip(r) {
   const late = r.deadline && new Date(r.deadline) <= Date.now();
   const due = r.on_deadline === "overdue" ? (late ? "overdue" : "due") : "";
   const title = [r.reason || "", r.wait?.until ? t("{at} まで", { at: fmtTime(r.wait.until) }) : "", deadlineText(r),
-    r.holds_back ? t("後ろの回を止めています") : ""].filter(Boolean).join("\n");
+    r.holds_back ? t("後ろの実行を止めています") : ""].filter(Boolean).join("\n");
   const deadlineBadge = r.on_deadline === "skip" ? `<span class="dl-badge" data-soon="${esc(r.deadline)}">${t("スキップ")}</span>`
     : due === "overdue" ? `<span class="dl-badge soon">${t("遅延")}</span>` : "";
   return `<button class="qchip ${r.holds_back ? "holds" : ""} ${due}" data-qjob="${esc(r.job)}" title="${esc(title)}">
@@ -744,7 +744,7 @@ function renderBlockedPanel() {
   const bs = queue?.blocked || [];
   if (!bs.length) return "";
   return `<section class="panel">
-    <h3 class="panel-title error">${t("起動できない回")} <span class="muted">${t("{n} 件 · ジョブかグループを直すまで起動しません", { n: bs.length })}</span></h3>
+    <h3 class="panel-title error">${t("起動できない実行")} <span class="muted">${t("{n} 件 · ジョブかグループを直すまで起動しません", { n: bs.length })}</span></h3>
     <div class="lanes">${bs.map(r => `<div class="lane">
       <div class="lane-head"><button class="qchip blocked" data-qjob="${esc(r.job)}" title="${esc([r.reason, blockedFix(r.wait)].filter(Boolean).join("\n"))}">
         <span class="qname">${esc(r.job)}</span>${waitBadge(r)}</button></div>
@@ -832,7 +832,7 @@ function renderTimelinePage() {
       <span class="tl-legend"><i class="tl-key tl-success"></i>${t("成功")} <i class="tl-key tl-failed"></i>${t("失敗")} <i class="tl-key tl-running"></i>${t("実行中")} <i class="tl-key tl-wait"></i>${t("待ち行列")} <i class="tl-key tl-plan"></i>${t("予定")} <i class="tl-key tl-window"></i>${t("期限内に実行")}</span></div>
     <div class="tl-row tl-axis"><span class="tl-name"></span><div class="tl-ticks">${ticks.filter((t, i) => pct(t) > 2 && pct(t) < 96 && (innerWidth >= 700 || ticks.length <= 6 || i % 2 === 0)).map(t => `<span style="left:${pct(t)}%">${tickLabel(t)}</span>`).join("")}<span class="tl-now-label" style="left:${pct(now)}%">${t("今")}</span></div></div>
     ${body}
-    <div class="desc" style="padding:10px 12px">${defaultHistoryDays ? t("棒にポインターを合わせると詳細、クリックするとその回の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と、{d} 日以内の回（history_days）を残すので、それより前は描けないことがあります。", { n: defaultHistory || 100, d: defaultHistoryDays }) : t("棒にポインターを合わせると詳細、クリックするとその回の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と最後の成功などだけを残すので、それより前は描けません。", { n: defaultHistory || 100 })}</div>
+    <div class="desc" style="padding:10px 12px">${defaultHistoryDays ? t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と、{d} 日以内の実行（history_days）を残すので、それより前は描けないことがあります。", { n: defaultHistory || 100, d: defaultHistoryDays }) : t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と最後の成功などだけを残すので、それより前は描けません。", { n: defaultHistory || 100 })}</div>
   </section></div></main>`;
 }
 
@@ -867,14 +867,14 @@ function renderQueuePage() {
       <td class="nowrap">${r.position}</td>
       <td><div class="name">${esc(r.job)}</div><div class="desc">#${r.run_id} · ${triggerLabel[r.trigger] || esc(r.trigger)}${r.weight > 1 ? ` · slot ${r.weight}` : ""}</div></td>
       <td class="nowrap hide-sm"><span data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span><div class="desc">${t("{at} から", { at: fmtTime(r.queued_at) })}</div></td>
-      <td>${waitBadge(r)} <span class="queue-reason">${esc(r.reason || t("スケジューラがまだ見ていません"))}</span>${r.holds_back ? `<div class="desc">${t("後ろの回を止めています")}</div>` : ""}</td>
+      <td>${waitBadge(r)} <span class="queue-reason">${esc(r.reason || t("スケジューラがまだ見ていません"))}</span>${r.holds_back ? `<div class="desc">${t("後ろの実行を止めています")}</div>` : ""}</td>
       <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)} ${r.on_deadline === "overdue" ? t("遅延") : t("スキップ")}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
       <td class="hide-sm">${(r.groups || []).length ? r.groups.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
   const filtered = tagFilter.length || groupFilter;
   const filters = renderFilters(true);
   return `<main class="queue-page">
-    ${filters ? `<section class="panel">${filters}${filtered ? `<div class="desc" style="padding:0 12px 10px">${t("絞り込みに合うジョブの回だけを出しています。番号は待ち行列の全体での順番です。")}</div>` : ""}</section>` : ""}
+    ${filters ? `<section class="panel">${filters}${filtered ? `<div class="desc" style="padding:0 12px 10px">${t("絞り込みに合うジョブの実行だけを出しています。番号は待ち行列の全体での順番です。")}</div>` : ""}</section>` : ""}
     ${renderBlockedPanel()}
     <section class="panel">
       <h3 class="panel-title">${t("slot と waiting")}</h3>
@@ -883,7 +883,7 @@ function renderQueuePage() {
     <section class="panel">
       <h3 class="panel-title">${t("待ち行列")} <span class="muted">${t("{n} 件 · スケジューラが判定する順（スキップされる時刻や期限が近いものが先、次に積まれた順）", { n: queue.queued.length })}</span></h3>
       ${rows ? `<table><thead><tr><th>#</th><th>${t("ジョブ")}</th><th class="hide-sm">${t("待った時間")}</th><th>${t("理由")}</th><th class="nowrap">${t("スキップ / 遅延")}</th><th class="hide-sm">${t("グループ")}</th></tr></thead><tbody>${rows}</tbody></table>`
-        : `<div class="empty">${filtered ? t("絞り込みに合う、待っている回はありません。") : t("待っている回はありません。")}</div>`}
+        : `<div class="empty">${filtered ? t("絞り込みに合う、待っている実行はありません。") : t("待っている実行はありません。")}</div>`}
     </section>
   </main>`;
 }
@@ -1026,7 +1026,7 @@ async function compactAct(action, name) {
   const n = encodeURIComponent(name);
   try {
     if (action === "cancel") {
-      if (!confirm(t("「{name}」の実行中の回を止め、待っている回を取り消します。", { name }))) return;
+      if (!confirm(t("「{name}」の実行中のものを止め、待っている実行を取り消します。", { name }))) return;
       await api(`/api/jobs/${n}/cancel`, { method: "POST" });
     } else {
       const r = await api(`/api/jobs/${n}/run`, { method: "POST" });
@@ -1093,7 +1093,7 @@ function summary(web) {
     sections: [
       sec(t("要対応"), attention, t("ありません")),
       sec(t("実行中"), running, t("ありません")),
-      sec(t("待ち行列"), waiting, t("待っている回はありません"), slots ? `<div class="c-slots">${slots}</div>` : ""),
+      sec(t("待ち行列"), waiting, t("待っている実行はありません"), slots ? `<div class="c-slots">${slots}</div>` : ""),
       sec(t("次の予定"), next, t("予定はありません")),
       sec(t("最近のお知らせ"), events, t("24 時間のお知らせはありません"), unread.length ? ` <button class="c-act" id="c-ack">${t("確認済みにする")}</button>` : ""),
     ],
@@ -1183,7 +1183,7 @@ function render() {
   const bulk = checked.size ? `<div class="bulk" role="toolbar" aria-label="${t("選んだジョブの操作")}">
       <b>${t("{n} 件を選択中", { n: checked.size })}</b>
       <button data-bulk="pause">${t("一時停止")}</button>
-      <label class="toggle" title="${t("interruptible のジョブだけが止まります。ほかのジョブの実行中の回は最後まで動きます")}"><input type="checkbox" id="bulk-stop" ${bulkStop ? "checked" : ""}>${t("実行中の回も止める")}</label>
+      <label class="toggle" title="${t("interruptible のジョブだけが止まります。ほかのジョブの実行中のものは最後まで動きます")}"><input type="checkbox" id="bulk-stop" ${bulkStop ? "checked" : ""}>${t("実行中のものも止める")}</label>
       <button data-bulk="resume">${t("再開")}</button>
       ${total > shown.length && allShown ? `<button id="pick-matching">${t("絞り込みに合う {n} 件をすべて選ぶ", { n: total })}</button>` : ""}
       <button id="pick-clear">${t("選択を解除")}</button>
@@ -1451,8 +1451,8 @@ function renderDetail() {
       ${j.usage ? `<dt>${t("起動回数")}</dt><dd>${t("24 時間で {day} 回、7 日で {week} 回", { day: j.usage.runs_24h, week: j.usage.runs_7d })}${j.usage.cost_usd_7d ? `<div class="desc">${t("費用 24 時間 {day}、7 日 {week}", { day: "$" + j.usage.cost_usd_24h.toFixed(2), week: "$" + j.usage.cost_usd_7d.toFixed(2) })}</div>` : ""}</dd>` : ""}
       <dt>${t("タイムアウト")}</dt><dd>${t("{n}分", { n: j.timeout_minutes })}</dd>
       <dt>${t("実行中の停止")}</dt><dd>${j.interruptible ? t("一時停止で止められる") : t("一時停止では止めない")}<div class="desc">${t("止めるときは SIGTERM のあと {d} 待って SIGKILL", { d: esc(j.stop_grace || "10s") })}</div></dd>
-      <dt>${t("履歴")}</dt><dd>${t("{n} 件まで残す", { n: j.history ?? defaultHistory })}${j.history ? "" : t("（acron の既定）")}<div class="desc">${t("最後の成功と、連続した失敗の最初の回は、それより古くても残します")}</div>${(j.history_days ?? defaultHistoryDays) ? `<div class="desc">${t("それより古い回も {d} 日間は、出力と入力を消して記録だけを残します（history_days）", { d: j.history_days ?? defaultHistoryDays })}${j.history_days ? "" : t("（acron の既定）")}</div>` : ""}</dd>
-      <dt>${t("再試行")}</dt><dd>${j.retry ? `${t("失敗したら最大 {n} 回まで（{d} から倍々に待つ）", { n: j.retry.max_attempts, d: esc(j.retry.backoff) })}<div class="desc">${t("対象: {on}。知らせるのは最後の回だけ", { on: (j.retry.on || []).map(o => statusLabel[o] || o).join(t("、")) })}</div>` : t("しない")}</dd>
+      <dt>${t("履歴")}</dt><dd>${t("{n} 件まで残す", { n: j.history ?? defaultHistory })}${j.history ? "" : t("（acron の既定）")}<div class="desc">${t("最後の成功と、連続した失敗の最初の実行は、それより古くても残します")}</div>${(j.history_days ?? defaultHistoryDays) ? `<div class="desc">${t("それより古い実行も {d} 日間は、出力と入力を消して記録だけを残します（history_days）", { d: j.history_days ?? defaultHistoryDays })}${j.history_days ? "" : t("（acron の既定）")}</div>` : ""}</dd>
+      <dt>${t("再試行")}</dt><dd>${j.retry ? `${t("失敗したら最大 {n} 回まで（{d} から倍々に待つ）", { n: j.retry.max_attempts, d: esc(j.retry.backoff) })}<div class="desc">${t("対象: {on}。知らせるのは最後の実行だけ", { on: (j.retry.on || []).map(o => statusLabel[o] || o).join(t("、")) })}</div>` : t("しない")}</dd>
       <dt>${t("取りこぼし")}</dt><dd>${j.catch_up === "once" ? t("復帰時に1回実行") : t("スキップ")}</dd>
       <dt>${t("お知らせ")}</dt><dd>${j.notify === false ? t("失敗を知らせない") : (j.notify_on || []).length
         ? t("失敗のほか、{on}も知らせる", { on: j.notify_on.length > 1 ? t("始まったときと終わったとき") : t(notifyOnLabel[j.notify_on[0]] || j.notify_on[0]) })
@@ -1462,10 +1462,10 @@ function renderDetail() {
     <h3>${t("実行履歴")} <span class="muted">${t("{n} 回", { n: runsTotal })}${runFilter ? paren(t(runFilters[runFilter].label)) : ""}</span></h3>
     <div class="filters run-filters" role="group" aria-label="${t("実行を状態で絞り込む")}">${Object.entries(runFilters).map(([k, f]) =>
       `<button class="chip ${runFilter === k ? "on" : ""}" data-run-filter="${k}" aria-pressed="${runFilter === k}">${t(f.label)}</button>`).join("")}</div>
-    ${noItems && !runFilter ? `<label class="toggle desc"><input type="checkbox" id="show-no-items" ${showNoItems ? "checked" : ""}>${t("対象のなかった回 {n} 件も表示", { n: noItems })}</label>` : ""}
-    ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : `<div class="muted">${runFilter ? t("この状態の回は残っていません") : t("まだ実行されていません")}</div>`}
+    ${noItems && !runFilter ? `<label class="toggle desc"><input type="checkbox" id="show-no-items" ${showNoItems ? "checked" : ""}>${t("対象のなかった実行 {n} 件も表示", { n: noItems })}</label>` : ""}
+    ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : `<div class="muted">${runFilter ? t("この状態の実行は残っていません") : t("まだ実行されていません")}</div>`}
     ${runsMore ? `<div class="actions"><button id="runs-more">${t("もっと見る（{shown} / {n} 回）", { shown: detail.runs.length, n: runsTotal })}</button></div>` : ""}
-    ${detail.runs.length && !runsMore ? `<div class="desc">${(j.history_days ?? defaultHistoryDays) ? t("残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は {d} 日間だけ記録を残して、そのあと消します。", { n: j.history ?? defaultHistory, d: j.history_days ?? defaultHistoryDays }) : t("残っている回はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は消します。", { n: j.history ?? defaultHistory })}</div>` : ""}
+    ${detail.runs.length && !runsMore ? `<div class="desc">${(j.history_days ?? defaultHistoryDays) ? t("残っている実行はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の実行を残し、それより古い実行は {d} 日間だけ記録を残して、そのあと消します。", { n: j.history ?? defaultHistory, d: j.history_days ?? defaultHistoryDays }) : t("残っている実行はここまでです。ジョブは直近 {n} 回と、最後の成功、連続した失敗の最初の実行を残し、それより古い実行は消します。", { n: j.history ?? defaultHistory })}</div>` : ""}
     ${logRun !== null ? renderLog() : ""}
     <details class="fold" data-fold="body" ${(opened.body ?? wide()) ? "open" : ""}><summary>${j.kind === "prompt" ? t("プロンプト") : t("コマンド")} <span class="muted">${t("{n} 行", { n: (j.kind === "prompt" ? j.prompt : j.command).split("\n").length })}</span></summary>
     ${foldPre(j.name + ":body", j.kind === "prompt" ? j.prompt : j.command)}
@@ -1476,7 +1476,7 @@ function renderDetail() {
 }
 
 const itemLabel = translated({ done: "済み", failed: "失敗", dead: "止めた" });
-const dryLabel = translated({ new: "対象", later: "次の回", done: "済み", dead: "止めた" });
+const dryLabel = translated({ new: "対象", later: "次の実行", done: "済み", dead: "止めた" });
 
 // renderDryRun shows what a run would do now.
 function renderDryRun(d) {
@@ -1535,11 +1535,11 @@ function renderLog() {
   const done = r && !["queued", "pending", "running"].includes(r.status);
   const body = logInput && (logInput.kind === "prompt" ? logInput.prompt : logInput.command);
   const changed = logInput && body !== (detail.job.kind === "prompt" ? detail.job.prompt : detail.job.command);
-  return `<h3>${t("出力 #{id}", { id: logRun })}${copyBtn(runRef(detail.job.name, logRun), t("ジョブ名と実行 ID をコピー"))}${done && r.input_saved ? ` <button data-rerun="${logRun}" title="${t("この回のプロンプト（コマンド）、作業ディレクトリ、ツール、モデルで、もう一度実行します")}">${t("この回の入力でやり直す")}</button>` : ""}</h3>
+  return `<h3>${t("出力 #{id}", { id: logRun })}${copyBtn(runRef(detail.job.name, logRun), t("ジョブ名と実行 ID をコピー"))}${done && r.input_saved ? ` <button data-rerun="${logRun}" title="${t("この実行のプロンプト（コマンド）、作業ディレクトリ、ツール、モデルで、もう一度実行します")}">${t("この実行の入力でやり直す")}</button>` : ""}</h3>
     ${r?.missed ? `<div class="desc queue-reason">${esc(missedNote(r))}</div>` : ""}
-    ${r?.output_pruned ? `<div class="desc queue-reason">${t("この回は履歴の件数（history）より古いので、出力と入力は残していません。記録だけを history_days の日数のあいだ残します。")}</div>` : ""}
+    ${r?.output_pruned ? `<div class="desc queue-reason">${t("この実行は履歴の件数（history）より古いので、出力と入力は残していません。記録だけを history_days の日数のあいだ残します。")}</div>` : ""}
     ${r?.output_truncated ? `<div class="desc queue-reason">${t("出力が上限（config.yaml の log.max_size、既定 10MiB）を超えたので、始めと終わりだけを残し、間を省きました。")}</div>` : ""}
-    ${logInput ? `<details><summary class="desc">${t("この回の入力")}${changed ? t("（今の定義と違います）") : ""}</summary><pre>${esc(body)}</pre><div class="desc mono">workdir: ${esc(logInput.workdir)}${logInput.model ? ` · model: ${esc(logInput.model)}` : ""} · timeout: ${logInput.timeout_minutes}m</div></details>` : ""}
+    ${logInput ? `<details><summary class="desc">${t("この実行の入力")}${changed ? t("（今の定義と違います）") : ""}</summary><pre>${esc(body)}</pre><div class="desc mono">workdir: ${esc(logInput.workdir)}${logInput.model ? ` · model: ${esc(logInput.model)}` : ""} · timeout: ${logInput.timeout_minutes}m</div></details>` : ""}
     <pre>${esc(logText)}</pre>`;
 }
 
@@ -1629,10 +1629,10 @@ function renderEdit() {
       <label>${t("起動しない時間帯（blackout、1行に1つ。02:00-04:00、mon-fri 12:00-13:00、23:00-01:00 など）")}<textarea name="blackout" style="min-height:50px">${esc((j.blackout || []).join("\n"))}</textarea></label>
       <div class="row">
         <label>${t("残す履歴の件数（空で acron の既定）")}<input type="number" name="history" min="1" max="10000" value="${j.history ?? ""}" placeholder="${defaultHistory}"></label>
-        <label>${t("それより古い回の記録を残す日数（history_days、出力は消す。空で acron の既定）")}<input type="number" name="history_days" min="1" max="366" value="${j.history_days ?? ""}" placeholder="${defaultHistoryDays}"></label>
+        <label>${t("それより古い実行の記録を残す日数（history_days、出力は消す。空で acron の既定）")}<input type="number" name="history_days" min="1" max="366" value="${j.history_days ?? ""}" placeholder="${defaultHistoryDays}"></label>
       </div>
       <div class="row">
-        <label class="toggle" style="color:var(--text);font-size:13px"><input type="checkbox" name="interruptible" ${j.interruptible ? "checked" : ""}>${t("一時停止で、実行中の回も止めてよい（interruptible）")}</label>
+        <label class="toggle" style="color:var(--text);font-size:13px"><input type="checkbox" name="interruptible" ${j.interruptible ? "checked" : ""}>${t("一時停止で、実行中のものも止めてよい（interruptible）")}</label>
         <label>${t("止めるときの猶予（SIGTERM から SIGKILL まで。1s〜1m）")}<input type="text" name="stop_grace" value="${esc(j.stop_grace === "10s" ? "" : j.stop_grace)}" placeholder="10s"></label>
         <label>${t("ずらす幅（spread。予定の時刻から最大この分だけあとに起動。ずらす量はジョブ名で決まる。1m〜24h、毎回同じ。期限内に実行・1 回だけのジョブには使えない）")}<input type="text" name="spread" value="${esc(j.spread || "")}" placeholder="${t("なし（例: 15m）")}"></label>
       </div>
@@ -1692,7 +1692,7 @@ function schedulePreview(f) {
     try {
       const p = await api("/api/schedule/preview", { method: "POST", body: JSON.stringify(scheduleFromForm(f)) });
       if (seq !== previewSeq) return;
-      out.innerHTML = `<b>${esc(p.schedule_text)}</b><div class="desc">${t("次の予定: ")}${p.next_runs.length ? p.next_runs.map(fmtTime).join(t("、")) : p.schedule.type === "within" ? t("成功のたびに、次の回を期限までのどこかに決めます") : t("なし（時刻を過ぎています）")}</div>`;
+      out.innerHTML = `<b>${esc(p.schedule_text)}</b><div class="desc">${t("次の予定: ")}${p.next_runs.length ? p.next_runs.map(fmtTime).join(t("、")) : p.schedule.type === "within" ? t("成功のたびに、次の実行を期限までのどこかに決めます") : t("なし（時刻を過ぎています）")}</div>`;
     } catch (e) {
       if (seq !== previewSeq) return;
       out.innerHTML = `<span class="error">${esc(e.message)}</span>`;
