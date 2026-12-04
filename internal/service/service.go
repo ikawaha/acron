@@ -140,6 +140,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		NotifyOn:        p.NotifyOn,
 		Blackout:        p.Blackout,
 		Sandbox:         fromSandbox(p.Sandbox),
+		OnDenied:        onDenied(deref(p.OnDenied)),
 		Enabled:         !p.Paused,
 	}
 	var err error
@@ -270,6 +271,9 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.NoCheck != nil && *p.NoCheck {
 		j.Check = nil
+	}
+	if p.OnDenied != nil {
+		j.OnDenied = onDenied(*p.OnDenied)
 	}
 	if p.Sandbox != nil {
 		j.Sandbox = fromSandbox(p.Sandbox)
@@ -804,4 +808,13 @@ func (s *Service) statusLang() string {
 		return "ja"
 	}
 	return "en"
+}
+
+// onDenied writes the default (warn) as no value, so that the file of a job
+// set back to it has no on_denied, as before it was set.
+func onDenied(v string) string {
+	if v == store.OnDeniedWarn {
+		return ""
+	}
+	return v
 }

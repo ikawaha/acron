@@ -869,3 +869,33 @@ func TestOutputPruned(t *testing.T) {
 		t.Errorf("history_days 0 for the default: %+v, %v", got, err)
 	}
 }
+
+func TestOnDeniedDefaultLeftOut(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local))
+	spec := onceSpec(t, "daily 09:00")
+	spec.Name, spec.Kind, spec.Command, spec.Prompt, spec.OnDenied = "p", store.KindPrompt, nil, ptr("hi"), ptr("warn")
+	j, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := func() string {
+		b, err := os.ReadFile(s.catalog.Path("p"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	if strings.Contains(file(), "on_denied") || j.OnDenied != nil {
+		t.Errorf("created with warn: on_denied %v, file:\n%s", j.OnDenied, file())
+	}
+	got, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "p", OnDenied: ptr("fail")})
+	if err != nil || got.OnDenied == nil || *got.OnDenied != "fail" || !strings.Contains(file(), "on_denied: fail") {
+		t.Errorf("update to fail: %+v, %v, file:\n%s", got, err, file())
+	}
+	// Set back to the default, the file is as before it was set.
+	got, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "p", OnDenied: ptr("warn")})
+	if err != nil || got.OnDenied != nil || strings.Contains(file(), "on_denied") {
+		t.Errorf("update to warn: %+v, %v, file:\n%s", got, err, file())
+	}
+}

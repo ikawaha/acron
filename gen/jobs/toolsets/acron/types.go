@@ -129,9 +129,10 @@ type (
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 		// permission prompts in an unattended run, so a tool that asks and is not
-		// listed here is denied, and the run is recorded as denied. This adds to what
-		// Claude Code allows anyway (read-only commands, its settings); it does not
-		// limit the run: use disallowed_tools or tools for that
+		// listed here is denied: the run records the call in denied_calls, and is
+		// recorded as denied only with on_denied fail. This adds to what Claude Code
+		// allows anyway (read-only commands, its settings); it does not limit the run:
+		// use disallowed_tools or tools for that
 		AllowedTools []string
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -210,6 +211,13 @@ type (
 		// permissions of Claude Code) and the MCP servers are outside it. {} for the
 		// defaults; omit for none
 		Sandbox *Sandbox
+		// kind=prompt: what a tool denied does to a run. warn (the default): the run
+		// ends as claude says, which may have done the work another way or told that
+		// it could not; the denied calls are kept in denied_calls, and a denied event
+		// is recorded when a run is denied calls the run before was not. fail: the run
+		// is recorded as denied, a failure, and is not run again. To keep a tool from
+		// the run without the warnings, put it in disallowed_tools
+		OnDenied *string
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, and on the runs of notify_on, instead of notify.command of
 		// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -262,9 +270,10 @@ type (
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 		// permission prompts in an unattended run, so a tool that asks and is not
-		// listed here is denied, and the run is recorded as denied. This adds to what
-		// Claude Code allows anyway (read-only commands, its settings); it does not
-		// limit the run: use disallowed_tools or tools for that
+		// listed here is denied: the run records the call in denied_calls, and is
+		// recorded as denied only with on_denied fail. This adds to what Claude Code
+		// allows anyway (read-only commands, its settings); it does not limit the run:
+		// use disallowed_tools or tools for that
 		AllowedTools []string
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -343,6 +352,13 @@ type (
 		// permissions of Claude Code) and the MCP servers are outside it. {} for the
 		// defaults; omit for none
 		Sandbox *Sandbox
+		// kind=prompt: what a tool denied does to a run. warn (the default): the run
+		// ends as claude says, which may have done the work another way or told that
+		// it could not; the denied calls are kept in denied_calls, and a denied event
+		// is recorded when a run is denied calls the run before was not. fail: the run
+		// is recorded as denied, a failure, and is not run again. To keep a tool from
+		// the run without the warnings, put it in disallowed_tools
+		OnDenied *string
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, and on the runs of notify_on, instead of notify.command of
 		// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -739,9 +755,10 @@ type (
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 		// permission prompts in an unattended run, so a tool that asks and is not
-		// listed here is denied, and the run is recorded as denied. This adds to what
-		// Claude Code allows anyway (read-only commands, its settings); it does not
-		// limit the run: use disallowed_tools or tools for that
+		// listed here is denied: the run records the call in denied_calls, and is
+		// recorded as denied only with on_denied fail. This adds to what Claude Code
+		// allows anyway (read-only commands, its settings); it does not limit the run:
+		// use disallowed_tools or tools for that
 		AllowedTools []string
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -820,6 +837,13 @@ type (
 		// permissions of Claude Code) and the MCP servers are outside it. {} for the
 		// defaults; omit for none
 		Sandbox *Sandbox
+		// kind=prompt: what a tool denied does to a run. warn (the default): the run
+		// ends as claude says, which may have done the work another way or told that
+		// it could not; the denied calls are kept in denied_calls, and a denied event
+		// is recorded when a run is denied calls the run before was not. fail: the run
+		// is recorded as denied, a failure, and is not run again. To keep a tool from
+		// the run without the warnings, put it in disallowed_tools
+		OnDenied *string
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, and on the runs of notify_on, instead of notify.command of
 		// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -958,9 +982,10 @@ type (
 		// timeout; skipped (not started: the previous run was still running, or it was
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
-		// stop_running); denied (a prompt run finished, but a tool it asked for was
-		// denied: see denied_tools and allowed_tools); no_items (the check of the job
-		// found nothing new to do, so the job did not run)
+		// stop_running); denied (a prompt run of a job with on_denied fail finished,
+		// but a tool it asked for was denied: see denied_calls and allowed_tools);
+		// no_items (the check of the job found nothing new to do, so the job did not
+		// run)
 		Status string
 		// How many items of the check the run took; absent for a job without a check
 		Items *int
@@ -1062,9 +1087,10 @@ type (
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 		// permission prompts in an unattended run, so a tool that asks and is not
-		// listed here is denied, and the run is recorded as denied. This adds to what
-		// Claude Code allows anyway (read-only commands, its settings); it does not
-		// limit the run: use disallowed_tools or tools for that
+		// listed here is denied: the run records the call in denied_calls, and is
+		// recorded as denied only with on_denied fail. This adds to what Claude Code
+		// allows anyway (read-only commands, its settings); it does not limit the run:
+		// use disallowed_tools or tools for that
 		AllowedTools []string
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -1143,6 +1169,13 @@ type (
 		// permissions of Claude Code) and the MCP servers are outside it. {} for the
 		// defaults; omit for none
 		Sandbox *Sandbox
+		// kind=prompt: what a tool denied does to a run. warn (the default): the run
+		// ends as claude says, which may have done the work another way or told that
+		// it could not; the denied calls are kept in denied_calls, and a denied event
+		// is recorded when a run is denied calls the run before was not. fail: the run
+		// is recorded as denied, a failure, and is not run again. To keep a tool from
+		// the run without the warnings, put it in disallowed_tools
+		OnDenied *string
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, and on the runs of notify_on, instead of notify.command of
 		// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -1276,9 +1309,10 @@ type (
 		// timeout; skipped (not started: the previous run was still running, or it was
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
-		// stop_running); denied (a prompt run finished, but a tool it asked for was
-		// denied: see denied_tools and allowed_tools); no_items (the check of the job
-		// found nothing new to do, so the job did not run)
+		// stop_running); denied (a prompt run of a job with on_denied fail finished,
+		// but a tool it asked for was denied: see denied_calls and allowed_tools);
+		// no_items (the check of the job found nothing new to do, so the job did not
+		// run)
 		Status string
 		// How many items of the check the run took; absent for a job without a check
 		Items *int
@@ -1441,10 +1475,11 @@ type (
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 		// permission prompts in an unattended run, so a tool that asks and is not
-		// listed here is denied, and the run is recorded as denied. This adds to what
-		// Claude Code allows anyway (read-only commands, its settings); it does not
-		// limit the run: use disallowed_tools or tools for that. Replaces the list; an
-		// empty list clears it
+		// listed here is denied: the run records the call in denied_calls, and is
+		// recorded as denied only with on_denied fail. This adds to what Claude Code
+		// allows anyway (read-only commands, its settings); it does not limit the run:
+		// use disallowed_tools or tools for that. Replaces the list; an empty list
+		// clears it
 		AllowedTools []string
 		// kind=prompt: tools the run cannot use at all, as for claude
 		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an
@@ -1560,6 +1595,13 @@ type (
 		// permissions of Claude Code) and the MCP servers are outside it. {} for the
 		// defaults; omit for none. Replaces the sandbox
 		Sandbox *Sandbox
+		// kind=prompt: what a tool denied does to a run. warn (the default): the run
+		// ends as claude says, which may have done the work another way or told that
+		// it could not; the denied calls are kept in denied_calls, and a denied event
+		// is recorded when a run is denied calls the run before was not. fail: the run
+		// is recorded as denied, a failure, and is not run again. To keep a tool from
+		// the run without the warnings, put it in disallowed_tools
+		OnDenied *string
 		// true to run the job without the sandbox, clearing sandbox
 		NoSandbox *bool
 	}
@@ -1594,9 +1636,10 @@ type (
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 		// permission prompts in an unattended run, so a tool that asks and is not
-		// listed here is denied, and the run is recorded as denied. This adds to what
-		// Claude Code allows anyway (read-only commands, its settings); it does not
-		// limit the run: use disallowed_tools or tools for that
+		// listed here is denied: the run records the call in denied_calls, and is
+		// recorded as denied only with on_denied fail. This adds to what Claude Code
+		// allows anyway (read-only commands, its settings); it does not limit the run:
+		// use disallowed_tools or tools for that
 		AllowedTools []string
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -1675,6 +1718,13 @@ type (
 		// permissions of Claude Code) and the MCP servers are outside it. {} for the
 		// defaults; omit for none
 		Sandbox *Sandbox
+		// kind=prompt: what a tool denied does to a run. warn (the default): the run
+		// ends as claude says, which may have done the work another way or told that
+		// it could not; the denied calls are kept in denied_calls, and a denied event
+		// is recorded when a run is denied calls the run before was not. fail: the run
+		// is recorded as denied, a failure, and is not run again. To keep a tool from
+		// the run without the warnings, put it in disallowed_tools
+		OnDenied *string
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, and on the runs of notify_on, instead of notify.command of
 		// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -1852,9 +1902,11 @@ type (
 		// waits but cannot start until the job or its group is changed; error tells
 		// why), slow (a running run takes much longer than the runs of the job usually
 		// do, which may be stuck; error tells how long), file_error (a job or group
-		// file cannot be used) or missed (jobs missed times of their schedules while
-		// the machine slept or the daemon was stopped: one event for all the jobs a
-		// check found, without a job; missed tells how many)
+		// file cannot be used), denied (a run of a prompt job with on_denied warn
+		// ended as claude said, but was denied calls the run before was not; error
+		// holds the calls) or missed (jobs missed times of their schedules while the
+		// machine slept or the daemon was stopped: one event for all the jobs a check
+		// found, without a job; missed tells how many)
 		Kind string
 		// The job, the file for a file_error, or empty for missed
 		Job string
@@ -1968,9 +2020,10 @@ type (
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 		// permission prompts in an unattended run, so a tool that asks and is not
-		// listed here is denied, and the run is recorded as denied. This adds to what
-		// Claude Code allows anyway (read-only commands, its settings); it does not
-		// limit the run: use disallowed_tools or tools for that
+		// listed here is denied: the run records the call in denied_calls, and is
+		// recorded as denied only with on_denied fail. This adds to what Claude Code
+		// allows anyway (read-only commands, its settings); it does not limit the run:
+		// use disallowed_tools or tools for that
 		AllowedTools []string
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -2049,6 +2102,13 @@ type (
 		// permissions of Claude Code) and the MCP servers are outside it. {} for the
 		// defaults; omit for none
 		Sandbox *Sandbox
+		// kind=prompt: what a tool denied does to a run. warn (the default): the run
+		// ends as claude says, which may have done the work another way or told that
+		// it could not; the denied calls are kept in denied_calls, and a denied event
+		// is recorded when a run is denied calls the run before was not. fail: the run
+		// is recorded as denied, a failure, and is not run again. To keep a tool from
+		// the run without the warnings, put it in disallowed_tools
+		OnDenied *string
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, and on the runs of notify_on, instead of notify.command of
 		// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -2277,9 +2337,10 @@ type (
 		// timeout; skipped (not started: the previous run was still running, or it was
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
-		// stop_running); denied (a prompt run finished, but a tool it asked for was
-		// denied: see denied_tools and allowed_tools); no_items (the check of the job
-		// found nothing new to do, so the job did not run)
+		// stop_running); denied (a prompt run of a job with on_denied fail finished,
+		// but a tool it asked for was denied: see denied_calls and allowed_tools);
+		// no_items (the check of the job found nothing new to do, so the job did not
+		// run)
 		Status string
 		// How many items of the check the run took; absent for a job without a check
 		Items *int
@@ -2345,9 +2406,10 @@ type (
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 		// permission prompts in an unattended run, so a tool that asks and is not
-		// listed here is denied, and the run is recorded as denied. This adds to what
-		// Claude Code allows anyway (read-only commands, its settings); it does not
-		// limit the run: use disallowed_tools or tools for that
+		// listed here is denied: the run records the call in denied_calls, and is
+		// recorded as denied only with on_denied fail. This adds to what Claude Code
+		// allows anyway (read-only commands, its settings); it does not limit the run:
+		// use disallowed_tools or tools for that
 		AllowedTools []string
 		// kind=prompt: tools the run cannot use at all, as for claude
 		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))

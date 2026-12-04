@@ -143,6 +143,11 @@ func ValidateCreateJobPayloadTransport(body *CreateJobPayloadTransport) (err err
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
+		}
+	}
 	for _, e := range body.NotifyOn {
 		if !(e == "started" || e == "finished") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
@@ -256,6 +261,11 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 	if body.Check != nil {
 		if err2 := ValidateCheckTransport(body.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range body.NotifyOn {
@@ -903,6 +913,11 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
+		}
+	}
 	for _, e := range body.NotifyOn {
 		if !(e == "started" || e == "finished") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
@@ -1194,6 +1209,11 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 	if body.Check != nil {
 		if err2 := ValidateCheckTransport(body.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range body.NotifyOn {
@@ -1494,6 +1514,11 @@ func ValidateUpdateJobPayloadTransport(body *UpdateJobPayloadTransport) (err err
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
+		}
+	}
 	return
 }
 
@@ -1584,6 +1609,11 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 	if body.Check != nil {
 		if err2 := ValidateCheckTransport(body.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range body.NotifyOn {
@@ -1778,8 +1808,8 @@ func ValidateEventTransport(body *EventTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error" || *body.Kind == "missed") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed"}))
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error" || *body.Kind == "denied" || *body.Kind == "missed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "denied", "missed"}))
 		}
 	}
 	if body.At != nil {
@@ -1963,6 +1993,11 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 	if body.Check != nil {
 		if err2 := ValidateCheckTransport(body.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	for _, e := range body.NotifyOn {

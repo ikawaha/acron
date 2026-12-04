@@ -137,9 +137,12 @@ const notLoggedIn = "Not logged in"
 var transientStatus = map[int]bool{429: true, 500: true, 502: true, 503: true, 504: true, 529: true}
 
 // classify decides the status of a prompt run that ended by itself from its
-// result: its status, the kind of failure and the error to record.
-func classify(c *claudeResult) (status, kind, msg string) {
-	if denied := c.deniedTools(); len(denied) > 0 {
+// result: its status, the kind of failure and the error to record. A tool
+// denied fails the run only with onDenied store.OnDeniedFail; otherwise the
+// run ends as claude says, which may have done the work another way or told
+// that it could not (the denied calls are recorded on the run all the same).
+func classify(c *claudeResult, onDenied string) (status, kind, msg string) {
+	if denied := c.deniedTools(); len(denied) > 0 && onDenied == store.OnDeniedFail {
 		if calls := c.deniedCalls(); len(calls) > 0 {
 			denied = calls
 		}
@@ -189,9 +192,10 @@ func firstLine(s string) string {
 
 // readResult reads the result of a prompt run that ended by itself (waitErr
 // from the process), writes its answer to the log, and fills in the status
-// and what the result tells. Without a result to read, the exit code
-// decides, and what claude wrote goes to the log as it is.
-func readResult(result *os.File, log io.Writer, run *store.Run, waitErr error) {
+// and what the result tells, as classify does with onDenied. Without a
+// result to read, the exit code decides, and what claude wrote goes to the
+// log as it is.
+func readResult(result *os.File, log io.Writer, run *store.Run, waitErr error, onDenied string) {
 	b, err := readAll(result)
 	if errors.Is(err, errResultTooLarge) {
 		copyRaw(result, log)
@@ -214,7 +218,7 @@ func readResult(result *os.File, log io.Writer, run *store.Run, waitErr error) {
 	run.Turns = c.NumTurns
 	run.DeniedTools = c.deniedTools()
 	run.DeniedCalls = c.deniedCalls()
-	run.Status, run.ErrorKind, run.Error = classify(&c)
+	run.Status, run.ErrorKind, run.Error = classify(&c, onDenied)
 	if run.Status == store.StatusSuccess && waitErr != nil {
 		// The result says it went well, but claude did not exit 0.
 		run.Status, run.ErrorKind, run.Error = store.StatusFailed, "", waitErr.Error()

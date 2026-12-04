@@ -63,7 +63,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: recovered
+                                      kind: file_error
                                       missed:
                                         after_start: false
                                         jobs: 5882846517934382628
@@ -79,7 +79,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: recovered
+                                      kind: file_error
                                       missed:
                                         after_start: false
                                         jobs: 5882846517934382628
@@ -95,7 +95,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: recovered
+                                      kind: file_error
                                       missed:
                                         after_start: false
                                         jobs: 5882846517934382628
@@ -111,7 +111,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: recovered
+                                      kind: file_error
                                       missed:
                                         after_start: false
                                         jobs: 5882846517934382628
@@ -836,6 +836,7 @@ paths:
                                       notify_on:
                                         - started
                                         - finished
+                                      on_denied: fail
                                       permission_mode: Expedita est ipsa in ut qui.
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1101,6 +1102,7 @@ paths:
                                       notify_on:
                                         - started
                                         - finished
+                                      on_denied: fail
                                       permission_mode: Expedita est ipsa in ut qui.
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1332,6 +1334,7 @@ paths:
                             notify_on:
                                 - started
                                 - finished
+                            on_denied: fail
                             paused: true
                             permission_mode: Neque quis veritatis aut at.
                             prompt: Aperiam eius iusto et tempore.
@@ -1495,6 +1498,7 @@ paths:
                                 notify_on:
                                     - started
                                     - finished
+                                on_denied: warn
                                 permission_mode: Iure at possimus distinctio facere consectetur.
                                 prompt: Harum pariatur dicta.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1919,6 +1923,7 @@ paths:
                                     notify_on:
                                         - started
                                         - finished
+                                    on_denied: fail
                                     permission_mode: Expedita est ipsa in ut qui.
                                     prompt: Ducimus velit minus omnis.
                                     queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -2284,6 +2289,7 @@ paths:
                             notify_on:
                                 - started
                                 - finished
+                            on_denied: warn
                             permission_mode: Vero suscipit corrupti.
                             prompt: Distinctio dolor similique laborum ab.
                             retry:
@@ -2447,6 +2453,7 @@ paths:
                                 notify_on:
                                     - started
                                     - finished
+                                on_denied: warn
                                 permission_mode: Vero eum.
                                 prompt: Officiis quaerat non id impedit.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3205,6 +3212,7 @@ paths:
                                 notify_on:
                                     - started
                                     - finished
+                                on_denied: warn
                                 permission_mode: Vel earum qui omnis et repellendus.
                                 prompt: Aut et et aspernatur culpa quasi accusantium.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3498,6 +3506,7 @@ paths:
                                 notify_on:
                                     - started
                                     - finished
+                                on_denied: fail
                                 permission_mode: Velit officia aspernatur sequi qui eaque.
                                 prompt: Ut id sed.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4209,6 +4218,7 @@ paths:
                                         notify_on:
                                             - started
                                             - finished
+                                        on_denied: fail
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4479,6 +4489,7 @@ paths:
                                         notify_on:
                                             - started
                                             - finished
+                                        on_denied: fail
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4749,6 +4760,7 @@ paths:
                                         notify_on:
                                             - started
                                             - finished
+                                        on_denied: fail
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -5019,6 +5031,7 @@ paths:
                                         notify_on:
                                             - started
                                             - finished
+                                        on_denied: fail
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -5356,6 +5369,7 @@ paths:
                                         notify_on:
                                             - started
                                             - finished
+                                        on_denied: fail
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -5626,6 +5640,7 @@ paths:
                                         notify_on:
                                             - started
                                             - finished
+                                        on_denied: fail
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -5896,6 +5911,7 @@ paths:
                                         notify_on:
                                             - started
                                             - finished
+                                        on_denied: fail
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -7198,6 +7214,7 @@ components:
                     notify_on:
                         - started
                         - finished
+                    on_denied: fail
                     permission_mode: Expedita est ipsa in ut qui.
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -7481,6 +7498,7 @@ components:
                             notify_on:
                                 - started
                                 - finished
+                            on_denied: fail
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -7751,6 +7769,7 @@ components:
                             notify_on:
                                 - started
                                 - finished
+                            on_denied: fail
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -8021,6 +8040,7 @@ components:
                             notify_on:
                                 - started
                                 - finished
+                            on_denied: fail
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -8291,6 +8311,7 @@ components:
                             notify_on:
                                 - started
                                 - finished
+                            on_denied: fail
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -8563,6 +8584,7 @@ components:
                         notify_on:
                             - started
                             - finished
+                        on_denied: fail
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -8833,6 +8855,7 @@ components:
                         notify_on:
                             - started
                             - finished
+                        on_denied: fail
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -9103,6 +9126,7 @@ components:
                         notify_on:
                             - started
                             - finished
+                        on_denied: fail
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -9373,6 +9397,7 @@ components:
                         notify_on:
                             - started
                             - finished
+                        on_denied: fail
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -9911,8 +9936,8 @@ components:
                     example: Consequatur veritatis rerum ut.
                 kind:
                     type: string
-                    description: 'failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)'
-                    example: recovered
+                    description: 'failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used), denied (a run of a prompt job with on_denied warn ended as claude said, but was denied calls the run before was not; error holds the calls) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)'
+                    example: file_error
                     enum:
                         - failed
                         - still_failing
@@ -9920,6 +9945,7 @@ components:
                         - blocked
                         - slow
                         - file_error
+                        - denied
                         - missed
                 missed:
                     $ref: '#/components/schemas/MissedRuns'
@@ -9943,7 +9969,7 @@ components:
                 failures: 5939422771159331332
                 id: 7010400740248904771
                 job: Consequatur veritatis rerum ut.
-                kind: recovered
+                kind: file_error
                 missed:
                     after_start: false
                     jobs: 5882846517934382628
@@ -9974,7 +10000,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: recovered
+                          kind: file_error
                           missed:
                             after_start: false
                             jobs: 5882846517934382628
@@ -9990,7 +10016,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: recovered
+                          kind: file_error
                           missed:
                             after_start: false
                             jobs: 5882846517934382628
@@ -10006,7 +10032,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: recovered
+                          kind: file_error
                           missed:
                             after_start: false
                             jobs: 5882846517934382628
@@ -10022,7 +10048,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: recovered
+                          kind: file_error
                           missed:
                             after_start: false
                             jobs: 5882846517934382628
@@ -10045,7 +10071,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: recovered
+                      kind: file_error
                       missed:
                         after_start: false
                         jobs: 5882846517934382628
@@ -10061,7 +10087,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: recovered
+                      kind: file_error
                       missed:
                         after_start: false
                         jobs: 5882846517934382628
@@ -10077,7 +10103,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: recovered
+                      kind: file_error
                       missed:
                         after_start: false
                         jobs: 5882846517934382628
@@ -10093,7 +10119,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: recovered
+                      kind: file_error
                       missed:
                         after_start: false
                         jobs: 5882846517934382628
@@ -10396,7 +10422,7 @@ components:
                     items:
                         type: string
                         example: Autem omnis.
-                    description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that'
+                    description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that'
                     example:
                         - Read
                         - Bash(git log:*)
@@ -10551,6 +10577,13 @@ components:
                     example:
                         - started
                         - finished
+                on_denied:
+                    type: string
+                    description: 'kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools'
+                    example: fail
+                    enum:
+                        - warn
+                        - fail
                 permission_mode:
                     type: string
                     description: 'kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default'
@@ -10856,6 +10889,7 @@ components:
                 notify_on:
                     - started
                     - finished
+                on_denied: fail
                 permission_mode: Expedita est ipsa in ut qui.
                 prompt: Ducimus velit minus omnis.
                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -11269,6 +11303,7 @@ components:
                     notify_on:
                         - started
                         - finished
+                    on_denied: fail
                     permission_mode: Expedita est ipsa in ut qui.
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -11707,6 +11742,7 @@ components:
                           notify_on:
                             - started
                             - finished
+                          on_denied: fail
                           permission_mode: Expedita est ipsa in ut qui.
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -11972,6 +12008,7 @@ components:
                           notify_on:
                             - started
                             - finished
+                          on_denied: fail
                           permission_mode: Expedita est ipsa in ut qui.
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -12274,6 +12311,7 @@ components:
                       notify_on:
                         - started
                         - finished
+                      on_denied: fail
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -12539,6 +12577,7 @@ components:
                       notify_on:
                         - started
                         - finished
+                      on_denied: fail
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -12795,7 +12834,7 @@ components:
                     items:
                         type: string
                         example: Saepe ut nam itaque nemo.
-                    description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that'
+                    description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that'
                     example:
                         - Read
                         - Bash(git log:*)
@@ -12906,6 +12945,13 @@ components:
                     example:
                         - started
                         - finished
+                on_denied:
+                    type: string
+                    description: 'kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools'
+                    example: fail
+                    enum:
+                        - warn
+                        - fail
                 paused:
                     type: boolean
                     description: Create the job paused
@@ -13010,6 +13056,7 @@ components:
                 notify_on:
                     - started
                     - finished
+                on_denied: fail
                 paused: true
                 permission_mode: Neque quis veritatis aut at.
                 prompt: Aperiam eius iusto et tempore.
@@ -14140,7 +14187,7 @@ components:
                     format: date-time
                 status:
                     type: string
-                    description: 'queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)'
+                    description: 'queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run of a job with on_denied fail finished, but a tool it asked for was denied: see denied_calls and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)'
                     example: aborted
                     enum:
                         - queued
@@ -14209,7 +14256,7 @@ components:
                     items:
                         type: string
                         example: Enim aut velit sit dolorum expedita.
-                    description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that'
+                    description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that'
                     example:
                         - Enim aut velit sit dolorum expedita.
                         - Vel at veniam similique.
@@ -15949,7 +15996,7 @@ components:
                     items:
                         type: string
                         example: Quia dolore a.
-                    description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it'
+                    description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied: the run records the call in denied_calls, and is recorded as denied only with on_denied fail. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it'
                     example:
                         - Read
                         - Bash(git log:*)
@@ -16061,6 +16108,13 @@ components:
                     example:
                         - started
                         - finished
+                on_denied:
+                    type: string
+                    description: 'kind=prompt: what a tool denied does to a run. warn (the default): the run ends as claude says, which may have done the work another way or told that it could not; the denied calls are kept in denied_calls, and a denied event is recorded when a run is denied calls the run before was not. fail: the run is recorded as denied, a failure, and is not run again. To keep a tool from the run without the warnings, put it in disallowed_tools'
+                    example: warn
+                    enum:
+                        - warn
+                        - fail
                 permission_mode:
                     type: string
                     description: 'kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear'
@@ -16163,6 +16217,7 @@ components:
                 notify_on:
                     - started
                     - finished
+                on_denied: warn
                 permission_mode: Vero suscipit corrupti.
                 prompt: Distinctio dolor similique laborum ab.
                 retry:

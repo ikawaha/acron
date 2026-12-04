@@ -4,12 +4,13 @@ acron tells you of the failures of jobs by notifications of the OS, in the dashb
 
 | Event | When |
 |---|---|
-| Failed | A failure (failed, timed out, refused) begins (the first of a row) |
+| Failed | A failure (failed, timed out, refused; refused for a job with `on_denied: fail`) begins (the first of a row) |
 | Still failing | The failures go on, and `notify.repeat` (24 hours by default) has passed since the last notice |
 | Recovered | A run succeeds after a failure that was told |
 | Cannot start | A run in the queue cannot start, because its group is not defined or the `weight` of the job is larger than the number of slots of the group (once for each run) |
 | Does not end | A running run takes far longer than usual (when it passes both twice the time that 9 runs in 10 fit in, and that time plus 5 minutes; after 10 successes have piled up; once for each run). It may be stuck. acron does not stop the run and lets it go on |
 | File cannot be used | A job file or a group file became unusable (the error changed) |
+| Tool refused | A run of a prompt job with `on_denied: warn` (the default) ended with calls refused that the run before was not refused (it tells the refused calls). The run is not a failure. **It does not go to notifications of the OS or to the notify command**. It shows in the notices of the dashboard, `acron events` and `list_events`. Look at `allowed_tools` or `disallowed_tools` |
 | Missed | A job missed its time because the machine slept or the daemon was down. The jobs found in one check become one event that tells the number of jobs, how many ran once each, how many were skipped, and the time of the first missed run (with no job). **By default, it does not go to notifications of the OS or to the notify command** (it happens every day on a laptop). It shows in the notices of the dashboard, `acron events` and `list_events` |
 
 - Interruptions (the daemon stopped), cancellations (stopped on purpose) and skips are not told. A job with `notify: false` tells nothing.

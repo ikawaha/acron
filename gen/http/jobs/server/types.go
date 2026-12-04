@@ -44,9 +44,10 @@ type CreateRequestBody struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -125,6 +126,13 @@ type CreateRequestBody struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *SandboxRequestBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `form:"on_denied,omitempty" json:"on_denied,omitempty" xml:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -171,10 +179,11 @@ type UpdateRequestBody struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that. Replaces the list; an
-	// empty list clears it
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that. Replaces the list; an empty list
+	// clears it
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: tools the run cannot use at all, as for claude
 	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an
@@ -290,6 +299,13 @@ type UpdateRequestBody struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none. Replaces the sandbox
 	Sandbox *SandboxRequestBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `form:"on_denied,omitempty" json:"on_denied,omitempty" xml:"on_denied,omitempty"`
 	// true to run the job without the sandbox, clearing sandbox
 	NoSandbox *bool `form:"no_sandbox,omitempty" json:"no_sandbox,omitempty" xml:"no_sandbox,omitempty"`
 }
@@ -515,9 +531,10 @@ type CreateResponseBody struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -596,6 +613,13 @@ type CreateResponseBody struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `form:"on_denied,omitempty" json:"on_denied,omitempty" xml:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -710,9 +734,10 @@ type UpdateResponseBody struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -791,6 +816,13 @@ type UpdateResponseBody struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `form:"on_denied,omitempty" json:"on_denied,omitempty" xml:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -905,9 +937,10 @@ type PauseResponseBody struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -986,6 +1019,13 @@ type PauseResponseBody struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `form:"on_denied,omitempty" json:"on_denied,omitempty" xml:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -1100,9 +1140,10 @@ type ResumeResponseBody struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -1181,6 +1222,13 @@ type ResumeResponseBody struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `form:"on_denied,omitempty" json:"on_denied,omitempty" xml:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -1304,9 +1352,10 @@ type RunResponseBody2 struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status string `form:"status" json:"status" xml:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
@@ -1386,9 +1435,10 @@ type RerunResponseBody struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status string `form:"status" json:"status" xml:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
@@ -2933,9 +2983,10 @@ type JobResponseBody struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -3014,6 +3065,13 @@ type JobResponseBody struct {
 	// permissions of Claude Code) and the MCP servers are outside it. {} for the
 	// defaults; omit for none
 	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `form:"on_denied,omitempty" json:"on_denied,omitempty" xml:"on_denied,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, and on the runs of notify_on, instead of notify.command of
 	// ~/.acron/config.yaml; it reads the event from environment variables such as
@@ -3265,9 +3323,10 @@ type RunResponseBody struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools); no_items (the check of the job
-	// found nothing new to do, so the job did not run)
+	// stop_running); denied (a prompt run of a job with on_denied fail finished,
+	// but a tool it asked for was denied: see denied_calls and allowed_tools);
+	// no_items (the check of the job found nothing new to do, so the job did not
+	// run)
 	Status string `form:"status" json:"status" xml:"status"`
 	// How many items of the check the run took; absent for a job without a check
 	Items *int `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
@@ -3464,9 +3523,10 @@ type RunInputResponseBody struct {
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
 	// permission prompts in an unattended run, so a tool that asks and is not
-	// listed here is denied, and the run is recorded as denied. This adds to what
-	// Claude Code allows anyway (read-only commands, its settings); it does not
-	// limit the run: use disallowed_tools or tools for that
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: tools the run cannot use at all, as for claude
 	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
@@ -3673,9 +3733,11 @@ type EventResponseBody struct {
 	// waits but cannot start until the job or its group is changed; error tells
 	// why), slow (a running run takes much longer than the runs of the job usually
 	// do, which may be stuck; error tells how long), file_error (a job or group
-	// file cannot be used) or missed (jobs missed times of their schedules while
-	// the machine slept or the daemon was stopped: one event for all the jobs a
-	// check found, without a job; missed tells how many)
+	// file cannot be used), denied (a run of a prompt job with on_denied warn
+	// ended as claude said, but was denied calls the run before was not; error
+	// holds the calls) or missed (jobs missed times of their schedules while the
+	// machine slept or the daemon was stopped: one event for all the jobs a check
+	// found, without a job; missed tells how many)
 	Kind string `form:"kind" json:"kind" xml:"kind"`
 	// The job, the file for a file_error, or empty for missed
 	Job string `form:"job" json:"job" xml:"job"`
@@ -3966,6 +4028,7 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		History:             res.History,
 		HistoryDays:         res.HistoryDays,
 		Notify:              res.Notify,
+		OnDenied:            res.OnDenied,
 		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
@@ -4097,6 +4160,7 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		History:             res.History,
 		HistoryDays:         res.HistoryDays,
 		Notify:              res.Notify,
+		OnDenied:            res.OnDenied,
 		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
@@ -4228,6 +4292,7 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		History:             res.History,
 		HistoryDays:         res.HistoryDays,
 		Notify:              res.Notify,
+		OnDenied:            res.OnDenied,
 		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
@@ -4359,6 +4424,7 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		History:             res.History,
 		HistoryDays:         res.HistoryDays,
 		Notify:              res.Notify,
+		OnDenied:            res.OnDenied,
 		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
@@ -5946,6 +6012,7 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 		History:        body.History,
 		HistoryDays:    body.HistoryDays,
 		Notify:         body.Notify,
+		OnDenied:       body.OnDenied,
 		NotifyCommand:  body.NotifyCommand,
 	}
 	if body.TimeoutMinutes != nil {
@@ -6052,6 +6119,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		NotifyCommand:  body.NotifyCommand,
 		NoRetry:        body.NoRetry,
 		NoCheck:        body.NoCheck,
+		OnDenied:       body.OnDenied,
 		NoSandbox:      body.NoSandbox,
 	}
 	if body.Schedule != nil {
@@ -6485,6 +6553,11 @@ func ValidateCreateRequestBody(body *CreateRequestBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
+		}
+	}
 	for _, e := range body.NotifyOn {
 		if !(e == "started" || e == "finished") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
@@ -6568,6 +6641,11 @@ func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
 	if body.Check != nil {
 		if err2 := validateCheckRequestBody(body.Check, "body.check"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
 		}
 	}
 	return

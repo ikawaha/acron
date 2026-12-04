@@ -30,6 +30,7 @@ func SpecOf(j *store.Job, paused bool) *genjobs.JobSpec {
 		Blackout:        j.Blackout,
 		Check:           toCheck(j.Check),
 		Sandbox:         toSandbox(j.Sandbox),
+		OnDenied:        optional(j.OnDenied),
 		TimeoutMinutes:  j.TimeoutSec / 60,
 		CatchUp:         j.CatchUp,
 		Weight:          max(j.Weight, 1),

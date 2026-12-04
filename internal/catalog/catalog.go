@@ -111,6 +111,7 @@ func validate(j *store.Job, checkWorkdir bool) error {
 		for name, set := range map[string]bool{
 			"prompt": j.Prompt != "", "allowed_tools": len(j.AllowedTools) > 0, "disallowed_tools": len(j.DisallowedTools) > 0,
 			"tools": j.Tools != nil, "model": j.Model != "", "permission_mode": j.PermissionMode != "", "sandbox": j.Sandbox != nil,
+			"on_denied": j.OnDenied != "",
 		} {
 			if set {
 				agent = append(agent, name)
@@ -174,6 +175,11 @@ func validate(j *store.Job, checkWorkdir bool) error {
 	}
 	if j.Quiet && len(j.NotifyOn) > 0 {
 		return errors.New("notify_on: the job says notify: false, so it tells of no run; take one of them out")
+	}
+	switch j.OnDenied {
+	case "", store.OnDeniedWarn, store.OnDeniedFail:
+	default:
+		return fmt.Errorf("on_denied %q: use warn (the run ends as claude says; the default) or fail (a denied tool fails the run)", j.OnDenied)
 	}
 	if j.Weight == 0 {
 		j.Weight = 1

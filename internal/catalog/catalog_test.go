@@ -814,6 +814,42 @@ func TestNotifyOn(t *testing.T) {
 	}
 }
 
+func TestOnDenied(t *testing.T) {
+	dir := t.TempDir()
+	prompt := "kind: prompt\nschedule: daily 09:00\nworkdir: " + dir + "\nprompt: hi\n"
+	for _, v := range []string{"", "warn", "fail"} {
+		src := prompt
+		if v != "" {
+			src += "on_denied: " + v + "\n"
+		}
+		j, err := decode("j", []byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Validate(j); err != nil || j.OnDenied != v {
+			t.Errorf("on_denied %q: %q, %v", v, j.OnDenied, err)
+		}
+		// Written back as it was given: left out by default.
+		b, _ := encode(j, nil)
+		if got := strings.Contains(string(b), "on_denied: "+v+"\n"); got != (v != "") || (v == "" && strings.Contains(string(b), "on_denied")) {
+			t.Errorf("on_denied %q, file:\n%s", v, b)
+		}
+	}
+	command := "kind: command\nschedule: daily 09:00\nworkdir: " + dir + "\ncommand: \"true\"\n"
+	for src, want := range map[string]string{
+		prompt + "on_denied: ignore\n": `on_denied "ignore"`,
+		command + "on_denied: fail\n":  "on_denied: only a job of kind prompt",
+	} {
+		j, err := decode("j", []byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Validate(j); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: err = %v", src, err)
+		}
+	}
+}
+
 func TestWithinFile(t *testing.T) {
 	base := "kind: command\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
 	j, err := decode("j", []byte(base+"schedule:\n  type: within\n  within: 60m\n  min_interval: 40m\n  anchor: start\n  retry_after: 10m\n"))

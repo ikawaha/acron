@@ -255,3 +255,70 @@ func TestRunStartedEnded(t *testing.T) {
 		t.Errorf("recorded %v, %v", es, err)
 	}
 }
+
+// A run that succeeded with tools denied (on_denied: warn) is recorded as an
+// event when it was denied calls the run before was not: once, not at each
+// run. It is not shown as a notification.
+func TestRunFinishedDenied(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(filepath.Join(t.TempDir(), "acron.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	j := &store.Job{Name: "p", Schedule: schedule.MustParse("daily 09:00"), Kind: store.KindPrompt, Prompt: "hi",
+		Workdir: t.TempDir(), TimeoutSec: 60, CatchUp: store.CatchUpOnce, Enabled: true}
+	if j.ID, err = st.NewJobID(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.IndexJob(ctx, j, store.File{Path: "p.yaml"}); err != nil {
+		t.Fatal(err)
+	}
+	shown := make(chan string, 10)
+	n := &Notifier{Store: st, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Lang: "en",
+		Show: func(title, sub, msg string) error { shown <- msg; return nil }}
+	st.OnEvent(n.Notify)
+	finish := func(status string, calls ...string) {
+		t.Helper()
+		before, err := st.JobFailureState(ctx, j.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := &store.Run{JobID: j.ID, Trigger: store.TriggerSchedule, Status: store.StatusRunning, StartedAt: time.Now()}
+		if err := st.CreateRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+		r.Status, r.DeniedCalls = status, calls
+		if err := st.FinishRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+		n.RunFinished(ctx, j, r, before)
+	}
+	finish(store.StatusSuccess, "Bash(git fetch origin)")                // new: told of
+	finish(store.StatusSuccess, "Bash(git fetch origin)")                // the same: not
+	finish(store.StatusSuccess, "Bash(git fetch origin)", "WebFetch(x)") // a new call: told of
+	finish(store.StatusSuccess, "WebFetch(x)")                           // fewer: not
+	finish(store.StatusSuccess)                                          // none: not
+	finish(store.StatusSuccess, "WebFetch(x)")                           // again after none: told of
+	finish(store.StatusStopped, "Edit(/w/a.go)")                         // stopped: not
+	events, err := st.Events(ctx, 0, time.Time{}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range events {
+		if e.Kind != store.EventDenied || !strings.Contains(Text(e, "en"), "denied") {
+			t.Errorf("event %+v", e)
+		}
+		got = append(got, e.Error)
+	}
+	want := []string{"Bash(git fetch origin)", "Bash(git fetch origin), WebFetch(x)", "WebFetch(x)"}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("events:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	select {
+	case msg := <-shown:
+		t.Errorf("shown %q", msg)
+	case <-time.After(200 * time.Millisecond):
+	}
+}
