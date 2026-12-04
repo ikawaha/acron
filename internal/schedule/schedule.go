@@ -12,8 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/robfig/cron/v3"
 )
 
 // Types of schedules.
@@ -80,10 +78,6 @@ func (s Spec) IsOnce() bool { return s.Type == Once }
 // run, rather than at times of the clock.
 func (s Spec) IsWithin() bool { return s.Type == Within }
 
-// parser reads standard 5-field cron expressions and descriptors such as
-// @hourly and @every 1h30m.
-var parser = cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)
-
 // Normalize checks a schedule and returns it in canonical form: times as
 // HH:MM, days in the order of the week, the interval as 30m or 1h30m, the
 // time of once in its time zone to the minute.
@@ -141,7 +135,7 @@ func Normalize(s Spec) (Spec, error) {
 		if strings.HasPrefix(expr, "@once") {
 			return Spec{}, errors.New("@once is not a cron expression: use the type once")
 		}
-		if _, err := parser.Parse(expr); err != nil {
+		if _, err := parseCron(expr, loc); err != nil {
 			return Spec{}, fmt.Errorf("cron expression %q: %w", expr, err)
 		}
 		out.Expr = expr
@@ -292,8 +286,8 @@ func Next(s Spec, t time.Time) (*time.Time, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The parser reads a schedule without a time zone in the location of the
-	// time it is given, not in time.Local.
+	// A schedule without a time zone runs in the location of the time it is
+	// given, not in time.Local.
 	next := c.Next(t.In(time.Local))
 	if next.IsZero() {
 		return nil, nil
@@ -324,7 +318,7 @@ func NextN(s Spec, t time.Time, n int) ([]time.Time, error) {
 }
 
 // compile turns a normalized schedule into something that computes its run times.
-func compile(s Spec) (cron.Schedule, error) {
+func compile(s Spec) (cronSchedule, error) {
 	loc, err := location(s.Timezone)
 	if err != nil {
 		return nil, err
@@ -346,7 +340,7 @@ func compile(s Spec) (cron.Schedule, error) {
 		}
 		return onceSchedule{at: at}, nil
 	case Cron:
-		return parser.Parse(tzPrefix(s.Timezone) + s.Expr)
+		return parseCron(s.Expr, loc)
 	case Within:
 		return nil, errors.New("a within schedule has no times of the clock: its times follow its runs")
 	}
@@ -372,7 +366,7 @@ func compile(s Spec) (cron.Schedule, error) {
 		if err != nil {
 			return nil, err
 		}
-		cs, err := parser.Parse(fmt.Sprintf("%s%d %d %s * %s", tzPrefix(s.Timezone), c.m, c.h, dom, dow))
+		cs, err := parseCron(fmt.Sprintf("%d %d %s * %s", c.m, c.h, dom, dow), loc)
 		if err != nil {
 			return nil, err
 		}
@@ -381,15 +375,8 @@ func compile(s Spec) (cron.Schedule, error) {
 	return all, nil
 }
 
-func tzPrefix(tz string) string {
-	if tz == "" {
-		return ""
-	}
-	return "CRON_TZ=" + tz + " "
-}
-
 // anySchedule runs at the times of any of its schedules.
-type anySchedule []cron.Schedule
+type anySchedule []cronSchedule
 
 func (a anySchedule) Next(t time.Time) time.Time {
 	var next time.Time
