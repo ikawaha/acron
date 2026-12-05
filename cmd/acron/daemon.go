@@ -135,12 +135,15 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	}
 	defer logFile.Close()
 	// The log goes to daemon.log, and also over OTLP once the telemetry starts.
-	logTee := telemetry.NewTee(slog.NewTextHandler(io.MultiWriter(os.Stderr, logFile), nil))
+	fileLog := slog.NewTextHandler(io.MultiWriter(os.Stderr, logFile), nil)
+	logTee := telemetry.NewTee(fileLog)
 	logger := slog.New(logTee)
 	for _, f := range secured {
 		logger.Warn("others could read the data of acron; took away their permissions", "change", f)
 	}
 	slog.SetDefault(logger)
+	// The errors of OTel go to daemon.log only, not over OTLP too.
+	telemetry.LogErrors(fileLog)
 
 	token, err := cfg.EnsureToken()
 	if err != nil {
