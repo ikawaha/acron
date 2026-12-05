@@ -11,7 +11,6 @@ const EN = {
   "{n} 件のジョブを再開します": "Resume these jobs ({n})",
   "（interruptible のジョブは、実行中のものも止めます）": " (and stop the running runs of the interruptible ones)",
   "。": ".",
-  "ほか {n} 件": "and {n} more",
   "{label} {n} 件": "{label}: {n}",
   "、": ", ",
   "失敗:": "Failed:",
