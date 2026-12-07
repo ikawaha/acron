@@ -36,6 +36,7 @@ notify:        # 失敗のお知らせ（notify.md）
   repeat: 24h
 log:
   max_size: 10MiB   # 1 回の実行の出力の上限（0 で上限なし）
+supervise: true     # 実行を見張り役（acron supervise）の下で動かす（省略で true。jobs.md）
 ```
 
 - `name` は、この daemon の名前です（64 文字まで、省略可）。1 台のマシンでいくつかの daemon を動かすとき（試し用のデーモンなど）に見分けるためのもので、ダッシュボードのヘッダーの「acron」の横とブラウザーのタブの題に出ます（名前がなければ、既定の 7319 以外のポートのときだけアドレスを出します）。ログインしていない画面にも、名前と、その daemon の開き方（`ACRON_HOME=<データディレクトリ> acron ui`）を出します。テレメトリーのインスタンス（`service.instance.id`）の既定にもなります（[テレメトリー](telemetry.md)）。変えたら `acron restart` してください

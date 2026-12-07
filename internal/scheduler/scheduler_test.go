@@ -177,30 +177,33 @@ func TestRunnerResults(t *testing.T) {
 		// The child of the shell must be killed too, or Run would wait for it.
 		{"timeout", "sleep 30 & wait", 1, store.StatusTimeout, -1},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			s, st := newTestScheduler(t)
-			j := createJob(t, st, "job", tt.command, store.CatchUpOnce, time.Now())
-			j.TimeoutSec = tt.timeout
-			run := &store.Run{JobID: j.ID, Trigger: store.TriggerManual, Status: store.StatusRunning, StartedAt: time.Now()}
-			if err := st.CreateRun(context.Background(), run); err != nil {
-				t.Fatal(err)
-			}
-			start := time.Now()
-			s.runner.Run(context.Background(), j, run, nil)
-			if d := time.Since(start); d > 15*time.Second {
-				t.Errorf("took %v", d)
-			}
-			if run.Status != tt.wantStatus {
-				t.Errorf("status = %s (%s), want %s", run.Status, run.Error, tt.wantStatus)
-			}
-			if run.ExitCode == nil || *run.ExitCode != tt.wantCode {
-				t.Errorf("exit code = %v, want %d", run.ExitCode, tt.wantCode)
-			}
-			if run.FinishedAt == nil || run.LogPath == "" {
-				t.Errorf("finished_at or log path missing: %+v", run)
-			}
-		})
+	for mode, supervisor := range supervisors() {
+		for _, tt := range tests {
+			t.Run(mode+"/"+tt.name, func(t *testing.T) {
+				s, st := newTestScheduler(t)
+				setSupervisor(s, supervisor)
+				j := createJob(t, st, "job", tt.command, store.CatchUpOnce, time.Now())
+				j.TimeoutSec = tt.timeout
+				run := &store.Run{JobID: j.ID, Trigger: store.TriggerManual, Status: store.StatusRunning, StartedAt: time.Now()}
+				if err := st.CreateRun(context.Background(), run); err != nil {
+					t.Fatal(err)
+				}
+				start := time.Now()
+				s.runner.Run(context.Background(), j, run, nil)
+				if d := time.Since(start); d > 15*time.Second {
+					t.Errorf("took %v", d)
+				}
+				if run.Status != tt.wantStatus {
+					t.Errorf("status = %s (%s), want %s", run.Status, run.Error, tt.wantStatus)
+				}
+				if run.ExitCode == nil || *run.ExitCode != tt.wantCode {
+					t.Errorf("exit code = %v, want %d", run.ExitCode, tt.wantCode)
+				}
+				if run.FinishedAt == nil || run.LogPath == "" {
+					t.Errorf("finished_at or log path missing: %+v", run)
+				}
+			})
+		}
 	}
 }
 

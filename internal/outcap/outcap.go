@@ -1,4 +1,8 @@
-package scheduler
+// Package outcap keeps the output of a run in its log within a limit: past
+// it, the log keeps the beginning and the end, and leaves out what is
+// between. The daemon and the supervisor of a run (acron supervise) write
+// the output of runs with it.
+package outcap
 
 import (
 	"fmt"
@@ -11,10 +15,10 @@ import (
 // file is already at the limit.
 const minTail = 64 << 10
 
-// capWriter writes the output of a run to its log, up to a limit: past it,
-// it keeps the beginning and the end, and leaves out what is between. The
-// end is held until Close.
-type capWriter struct {
+// Writer writes the output of a run to its log, up to a limit: past it, it
+// keeps the beginning and the end, and leaves out what is between. The end
+// is held until Close.
+type Writer struct {
 	mu      sync.Mutex
 	w       io.Writer
 	head    int64  // what may still be written as the beginning
@@ -24,12 +28,12 @@ type capWriter struct {
 	omitted int64
 }
 
-// newCapWriter writes to the log f, which already holds what was written
-// before (by the check of the run): the log stays within limit bytes, but
-// for the line that tells what was left out. A limit of 0 or less is none.
-func newCapWriter(f *os.File, limit int64) *capWriter {
+// New writes to the log f, which already holds what was written before (by
+// the check of the run): the log stays within limit bytes, but for the line
+// that tells what was left out. A limit of 0 or less is none.
+func New(f *os.File, limit int64) *Writer {
 	if limit <= 0 {
-		return &capWriter{w: f, head: -1}
+		return &Writer{w: f, head: -1}
 	}
 	room := limit
 	if fi, err := f.Stat(); err == nil {
@@ -40,10 +44,10 @@ func newCapWriter(f *os.File, limit int64) *capWriter {
 	if head < 0 {
 		head = 0
 	}
-	return &capWriter{w: f, head: head, tailMax: int(tail)}
+	return &Writer{w: f, head: head, tailMax: int(tail)}
 }
 
-func (c *capWriter) Write(p []byte) (int, error) {
+func (c *Writer) Write(p []byte) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	n := len(p)
@@ -63,7 +67,7 @@ func (c *capWriter) Write(p []byte) (int, error) {
 }
 
 // keep adds p to the end held, dropping the oldest bytes past tailMax.
-func (c *capWriter) keep(p []byte) {
+func (c *Writer) keep(p []byte) {
 	if len(p) == 0 {
 		return
 	}
@@ -88,14 +92,14 @@ func (c *capWriter) keep(p []byte) {
 
 // Close writes the end held, after a line that tells how much was left
 // out, if any. It does not close the log.
-func (c *capWriter) Close() error {
+func (c *Writer) Close() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if len(c.tail) == 0 {
 		return nil
 	}
 	if c.omitted > 0 {
-		if _, err := fmt.Fprintf(c.w, "\n== %s of output left out (the log keeps its beginning and its end) ==\n", sizeText(c.omitted)); err != nil {
+		if _, err := fmt.Fprintf(c.w, "\n== %s of output left out (the log keeps its beginning and its end) ==\n", SizeText(c.omitted)); err != nil {
 			return err
 		}
 	}
@@ -110,14 +114,14 @@ func (c *capWriter) Close() error {
 }
 
 // Truncated tells whether some of the output was left out.
-func (c *capWriter) Truncated() bool {
+func (c *Writer) Truncated() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.omitted > 0
 }
 
-// sizeText is a size in bytes in a few characters, such as 12.3 MiB.
-func sizeText(n int64) string {
+// SizeText is a size in bytes in a few characters, such as 12.3 MiB.
+func SizeText(n int64) string {
 	switch {
 	case n >= 1<<30:
 		return fmt.Sprintf("%.1f GiB", float64(n)/(1<<30))

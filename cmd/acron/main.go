@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/ikawaha/acron/internal/config"
+	"github.com/ikawaha/acron/internal/supervise"
 )
 
 type command struct {
@@ -68,6 +69,11 @@ var commands = map[string]command{
 }
 
 func main() {
+	// The supervisor of a run, which the daemon starts (internal/supervise):
+	// not a command for people, so not in the usage, and it reads no config.
+	if len(os.Args) >= 2 && os.Args[1] == "supervise" {
+		os.Exit(supervise.Main(os.Args[2:]))
+	}
 	if len(os.Args) < 2 || os.Args[1] == "-h" || os.Args[1] == "--help" || os.Args[1] == "help" {
 		usage()
 		return

@@ -36,6 +36,7 @@ notify:        # notifications of failures (notify.md)
   repeat: 24h
 log:
   max_size: 10MiB   # the limit of the output of one run (0 for no limit)
+supervise: true     # run the processes of runs under a supervisor, acron supervise (true if omitted; jobs.md)
 ```
 
 - `name` is the name of this daemon (up to 64 characters, optional). It tells daemons apart when one machine runs more than one (a daemon for trials, for example): the dashboard shows it after "acron" in the header and in the title of the browser tab (with no name, it shows the address, only when the port is not the default 7319). The page shown before you log in tells the name too, and how to open that daemon (`ACRON_HOME=<data directory> acron ui`). It is also the default instance of the telemetry (`service.instance.id`; see [Telemetry](telemetry.md)). Run `acron restart` after you change it.

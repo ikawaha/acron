@@ -55,7 +55,7 @@ const (
 	StatusFailed  = "failed"
 	StatusTimeout = "timeout"
 	StatusSkipped = "skipped" // not started (previous run still running, or missed with catch_up=skip)
-	StatusAborted = "aborted" // the daemon stopped while it was running
+	StatusAborted = "aborted" // the daemon stopped while it was running, or its supervisor ended without telling how it ended
 	// StatusStopped is a run stopped from outside on purpose: cancel_job, or a
 	// pause that stops it. It tells nothing of how the job does, so the state
 	// of the job comes from the run before.

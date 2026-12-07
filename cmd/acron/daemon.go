@@ -28,6 +28,7 @@ import (
 	"github.com/ikawaha/acron/internal/server"
 	jobsvc "github.com/ikawaha/acron/internal/service"
 	"github.com/ikawaha/acron/internal/store"
+	"github.com/ikawaha/acron/internal/supervise"
 	"github.com/ikawaha/acron/internal/telemetry"
 )
 
@@ -224,6 +225,17 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err != nil {
 		return fmt.Errorf("log: %w", err)
 	}
+	// The processes of runs run under a supervisor (acron supervise), apart
+	// from the daemon, unless config.yaml says supervise: false; on
+	// Windows, from the daemon.
+	var supervisor string
+	if on, err := cfg.Supervise(); err != nil {
+		return fmt.Errorf("supervise: %w", err)
+	} else if on && supervise.Supported {
+		if supervisor, err = os.Executable(); err != nil {
+			return fmt.Errorf("find the acron executable for the supervisors of runs: %w", err)
+		}
+	}
 	// Telemetry goes out over OTLP/HTTP when an endpoint is set.
 	endpoint, err := cfg.TelemetryEndpoint()
 	if err != nil {
@@ -271,7 +283,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		}()
 	}
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), StateDir: filepath.Join(cfg.Home, "state"), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Env: env, Log: logger,
-		MaxOutput: maxOutput}
+		MaxOutput: maxOutput, Supervisor: supervisor}
 	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history), scheduler.WithHistoryDays(historyDays), scheduler.WithLang(lang),
 		scheduler.WithFinished(func(j *store.Job, run *store.Run, before store.FailureState) {
 			notifier.RunFinished(context.Background(), j, run, before)
