@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -262,7 +264,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 			used = sc.Snapshot().Usage
 		}
 		return used, limit, len(queued), nil
-	})
+	}, telemetry.WithTraceSalt(traceSalt(ctx, st, logger)))
 	if err != nil {
 		return fmt.Errorf("telemetry: %w", err)
 	}
@@ -449,4 +451,24 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	<-watchDone
 	logger.Info("acron stopped")
 	return nil
+}
+
+// traceSalt is the random value the IDs of the traces of runs follow from,
+// kept in the database: made and kept at the first start, so that a run
+// taken back by a daemon started again keeps its trace. nil, for a value of
+// this start only, when the database cannot keep it.
+func traceSalt(ctx context.Context, st *store.Store, logger *slog.Logger) []byte {
+	v, err := st.Setting(ctx, store.SettingTraceSalt)
+	if b, derr := hex.DecodeString(v); err == nil && derr == nil && len(b) == telemetry.SaltSize {
+		return b
+	}
+	b := make([]byte, telemetry.SaltSize)
+	if _, err := rand.Read(b); err != nil {
+		return nil
+	}
+	if err := st.SetSetting(ctx, store.SettingTraceSalt, hex.EncodeToString(b)); err != nil {
+		logger.Warn("keep the value the traces follow from; a run taken back after a restart gets another trace", "err", err)
+		return nil
+	}
+	return b
 }

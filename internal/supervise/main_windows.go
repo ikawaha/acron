@@ -20,3 +20,6 @@ func Alive(log string) bool { return false }
 
 // Supported tells whether processes can run under a supervisor here.
 const Supported = false
+
+// KillLeft does nothing on Windows, which has no supervisors.
+func KillLeft(*Lock) bool { return false }

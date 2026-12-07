@@ -375,6 +375,9 @@ wait:
 		case supErr = <-done:
 			break wait
 		case <-stop:
+			if errors.Is(context.Cause(ctx), errLeft) {
+				return // the supervisor goes on, for the next daemon
+			}
 			stop = nil
 			stopSup()
 		case <-backstop.C:
@@ -403,6 +406,10 @@ func ended(ctx context.Context, j *store.Job, run, out *store.Run, f io.Writer, 
 	}
 	e, err := supervise.ReadExit(run.LogPath)
 	if err != nil {
+		// What its process left goes too (see supervise.KillLeft).
+		if l, err := supervise.ReadLock(run.LogPath); err == nil {
+			supervise.KillLeft(l)
+		}
 		if stoppedBy == nil {
 			stoppedBy = fmt.Errorf("the supervisor of the run ended without telling how the run ended (%s)", gone)
 		}
@@ -487,6 +494,10 @@ func (r *Runner) Left(j *store.Job, run *store.Run) Leftover {
 	if supervise.Alive(run.LogPath) {
 		return LeftRunning
 	}
+	// The supervisor is gone without telling: what its process left goes.
+	if l, err := supervise.ReadLock(run.LogPath); err == nil {
+		supervise.KillLeft(l)
+	}
 	return LeftGone
 }
 
@@ -527,6 +538,9 @@ func (r *Runner) await(ctx context.Context, j *store.Job, run *store.Run, wait b
 	late := false
 	if wait {
 		late = r.watch(ctx, j, run, timeout)
+		if errors.Is(context.Cause(ctx), errLeft) {
+			return // the supervisor goes on, for the next daemon
+		}
 	}
 	ended(ctx, j, run, run, f, result, timeout, late, "it was gone", finish)
 }
@@ -561,6 +575,9 @@ func (r *Runner) watch(ctx context.Context, j *store.Job, run *store.Run, timeou
 		select {
 		case <-tick.C:
 		case <-stop:
+			if errors.Is(context.Cause(ctx), errLeft) {
+				return false
+			}
 			stop = nil
 			stopSup()
 		case <-backstop.C:

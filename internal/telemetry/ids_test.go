@@ -37,7 +37,7 @@ func (p *records) ForceFlush(context.Context) error { return nil }
 // RunFinished sends for the run, and point at its root span.
 func TestRunContext(t *testing.T) {
 	spans := tracetest.NewInMemoryExporter()
-	ids := newIDGenerator()
+	ids := newIDGenerator(nil)
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSyncer(spans), sdktrace.WithIDGenerator(ids))
 	tel, err := newTelemetry(tp, sdkmetric.NewMeterProvider(), nil)
 	if err != nil {
@@ -84,12 +84,33 @@ func TestRunContext(t *testing.T) {
 		t.Errorf("a record of no run has trace %s", r.TraceID())
 	}
 	// Another daemon gives the same run another trace.
-	if a, _ := newIDGenerator().run(7); a == root.SpanContext().TraceID() {
+	if a, _ := newIDGenerator(nil).run(7); a == root.SpanContext().TraceID() {
 		t.Error("two daemons give run 7 the same trace")
 	}
 	// Without telemetry, the context is as it was.
 	var none *Telemetry
 	if c := none.RunContext(context.Background(), 7); trace.SpanContextFromContext(c).IsValid() {
 		t.Error("a nil Telemetry put a trace in the context")
+	}
+}
+
+// The IDs of the trace of a run follow from the salt: the same salt, kept by
+// the daemon, gives the same trace after a restart; another salt, or none,
+// another one.
+func TestTraceSalt(t *testing.T) {
+	salt := []byte("0123456789abcdef")
+	a, as := newIDGenerator(salt).run(7)
+	b, bs := newIDGenerator(append([]byte(nil), salt...)).run(7)
+	if a != b || as != bs {
+		t.Errorf("the same salt: %s %s, %s %s", a, as, b, bs)
+	}
+	if c, _ := newIDGenerator([]byte("fedcba9876543210")).run(7); c == a {
+		t.Error("another salt, the same trace")
+	}
+	if d, _ := newIDGenerator(nil).run(7); d == a {
+		t.Error("no salt, the same trace")
+	}
+	if e, _ := newIDGenerator([]byte("short")).run(7); e == a {
+		t.Error("a short salt was used")
 	}
 }
