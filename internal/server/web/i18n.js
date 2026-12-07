@@ -359,7 +359,7 @@ const EN = {
   "いま動いている実行がある": "A run is running now",
   "実行がグループの slot や停止時間帯の終わりなどを待っている": "A run waits, such as for the slots of its groups or the end of a blackout",
   "一時停止中で、スケジュールでは動かない（今すぐ実行はできる）": "Paused: it does not run on schedule (it can be run now)",
-  "最後の実行が失敗した（失敗・タイムアウト・中断・拒否）": "The last run failed (failed, timed out, aborted or denied)",
+  "最後の実行が失敗した（失敗・タイムアウト・拒否。デーモンの停止による中断は、時刻を過ぎた 1 回だけのジョブのときだけ）": "The last run failed (failed, timed out or denied; aborted by a stop of the daemon only for a job that runs once, past its time)",
   "実行が待っているが、ジョブかグループを直すまで起動しない（グループが定義されていない、slot が足りない）": "A run waits but does not start until the job or the group is fixed (a group is not defined, or has too few slots)",
   "期限内に実行する（within）ジョブが、期限までに成功していない": "A within job that has not succeeded by its deadline",
   "最後の実行を意図して止めた（取り消し、一時停止で止めた）。失敗には数えない": "The last run was stopped on purpose (canceled, or stopped by a pause); not counted as a failure",

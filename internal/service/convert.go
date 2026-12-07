@@ -28,15 +28,17 @@ const (
 
 // toJob describes a job with its latest run and the error of its file, if
 // ferrs (by job name) has one.
-// toJob shows a job with its latest run (not skipped or queued), last, from
-// which its state comes, and what its runs tell of it, sum.
+// toJob shows a job with its latest run (not skipped or queued), last, and
+// what its runs tell of it, sum. Its state comes from last, or from settled,
+// its latest run not aborted, when the daemon aborted last (see stateRun).
 //
 // groups is the defined groups, by name, to tell of a group in which the job
 // never starts; nil reads them.
-func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, ferrs map[string]store.FileError, groups map[string]*store.Group) *genjobs.Job {
+func (s *Service) toJob(j *store.Job, last, settled *store.Run, sum *store.RunSummary, ferrs map[string]store.FileError, groups map[string]*store.Group) *genjobs.Job {
 	if sum == nil {
 		sum = &store.RunSummary{}
 	}
+	stateRun := s.stateRun(j, last, settled)
 	res := &genjobs.Job{
 		Name:                j.Name,
 		Description:         optional(j.Description),
@@ -58,7 +60,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		Tags:                j.Tags,
 		Weight:              max(j.Weight, 1),
 		Enabled:             j.Enabled,
-		State:               s.state(j, last, false),
+		State:               s.state(j, stateRun, false),
 		RecentRuns:          make([]*genjobs.Run, 0, len(sum.Recent)),
 		ConsecutiveFailures: sum.Failures,
 		CreatedAt:           formatTime(j.CreatedAt),
@@ -81,7 +83,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		if plan, err := scheduler.PlanWithin(context.Background(), s.store, j); err == nil {
 			t := formatTime(plan.Deadline)
 			res.Deadline = &t
-			res.State = s.state(j, last, !s.now().Before(plan.Deadline))
+			res.State = s.state(j, stateRun, !s.now().Before(plan.Deadline))
 		}
 	}
 	if w, ok := s.sched.Queued(j.ID); ok {
@@ -142,12 +144,24 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	if e, ok := ferrs[j.Name]; ok {
 		res.FileError = &e.Error
 	}
-	res.Acknowledged = acknowledged(j, last, res.State)
+	res.Acknowledged = acknowledged(j, stateRun, res.State)
 	return res
 }
 
-// state sums up a job from its latest run, last: the runs before show in its
-// recent runs and last success.
+// stateRun is the run the state of a job follows: its latest run, last; but
+// for a run the daemon aborted (it stopped while the run ran), which tells
+// nothing of the job, its latest run before, settled (nil when no other ran:
+// the job is idle). A once job whose time passed follows its aborted run: it
+// does not run again, and its work was cut off, which is to see to.
+func (s *Service) stateRun(j *store.Job, last, settled *store.Run) *store.Run {
+	if last == nil || last.Status != store.StatusAborted || (!j.Enabled && s.oncePassed(j)) {
+		return last
+	}
+	return settled
+}
+
+// state sums up a job from its latest run, last (as stateRun tells it): the
+// runs before show in its recent runs and last success.
 // The state of a job with a within schedule is overdue past its deadline,
 // whatever its latest run, unless it runs or is paused: a run that waits
 // past the deadline is overdue too, as the job does not keep its deadline.

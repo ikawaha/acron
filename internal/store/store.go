@@ -437,10 +437,33 @@ func (s *Store) Durations(ctx context.Context, jobID int64, n int) ([]time.Durat
 // LastRuns returns the latest run of each job that was not skipped and is
 // not queued, by job ID.
 func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {
+	return s.lastRuns(ctx, StatusSkipped, StatusQueued, StatusNoItems)
+}
+
+// LastRun is LastRuns for one job; nil when it has none.
+func (s *Store) LastRun(ctx context.Context, jobID int64) (*Run, error) {
+	return s.lastRun(ctx, jobID, StatusSkipped, StatusQueued, StatusNoItems)
+}
+
+// LastSettledRuns is LastRuns without the runs aborted: the daemon stopped
+// while they ran, which tells nothing of their jobs. The state of a job that
+// runs again follows from it.
+func (s *Store) LastSettledRuns(ctx context.Context) (map[int64]*Run, error) {
+	return s.lastRuns(ctx, StatusSkipped, StatusQueued, StatusNoItems, StatusAborted)
+}
+
+// LastSettledRun is LastSettledRuns for one job; nil when it has none.
+func (s *Store) LastSettledRun(ctx context.Context, jobID int64) (*Run, error) {
+	return s.lastRun(ctx, jobID, StatusSkipped, StatusQueued, StatusNoItems, StatusAborted)
+}
+
+// lastRuns returns the latest run of each job not in one of the statuses
+// left out, by job ID.
+func (s *Store) lastRuns(ctx context.Context, out ...string) (map[int64]*Run, error) {
 	// Job by job, by the index on job_id and id (see runSummaries).
 	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id IN (SELECT
-		(SELECT id FROM runs WHERE job_id=j.id AND status NOT IN (?, ?, ?) ORDER BY id DESC LIMIT 1) FROM job_state j)`,
-		StatusSkipped, StatusQueued, StatusNoItems)
+		(SELECT id FROM runs WHERE job_id=j.id AND status NOT IN (`+placeholders(len(out))+`) ORDER BY id DESC LIMIT 1) FROM job_state j)`,
+		anys(out)...)
 	if err != nil {
 		return nil, err
 	}
@@ -456,10 +479,24 @@ func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {
 	return m, rows.Err()
 }
 
-// LastRun is LastRuns for one job; nil when it has none.
-func (s *Store) LastRun(ctx context.Context, jobID int64) (*Run, error) {
+// placeholders is n placeholders of SQL, for a list after IN.
+func placeholders(n int) string {
+	return strings.TrimSuffix(strings.Repeat("?, ", n), ", ")
+}
+
+// anys is the values of vs, for the arguments of a query.
+func anys(vs []string) []any {
+	res := make([]any, len(vs))
+	for i, v := range vs {
+		res[i] = v
+	}
+	return res
+}
+
+// lastRun is lastRuns for one job; nil when it has none.
+func (s *Store) lastRun(ctx context.Context, jobID int64, out ...string) (*Run, error) {
 	r, err := scanRun(s.db.QueryRowContext(ctx, `SELECT `+runColumns+` FROM runs
-		WHERE job_id=? AND status NOT IN (?, ?, ?) ORDER BY id DESC LIMIT 1`, jobID, StatusSkipped, StatusQueued, StatusNoItems))
+		WHERE job_id=? AND status NOT IN (`+placeholders(len(out))+`) ORDER BY id DESC LIMIT 1`, append([]any{jobID}, anys(out)...)...))
 	if errors.Is(err, ErrNotFound) || errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

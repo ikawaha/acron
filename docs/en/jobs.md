@@ -192,6 +192,7 @@ A run keeps what it gave to the process when it started (the input): the prompt 
 
 - **A run before it started** (`pending`): nothing was done yet, so the next time the daemon starts, it puts it back in the queue and runs it.
 - **A run that was running**: acron records it as aborted (`aborted`). If `retry.on` has `aborted`, it is retried.
+- **Aborted runs and the state of the job**: a run is aborted because the daemon stopped, not because of its job. A job that runs again (on a schedule, or `once` before its time) takes its state from the run before the aborted one (OK if it succeeded, failing if it failed, idle if no other run). An aborted run is not told of as a failure, nor counted among the failures in a row. A `once` job past its time does not run again, and its work was cut off: it stays failing (to see to). Run it again with "Run now", or [mark it as handled](#marking-a-failure-as-handled-acknowledge). The latest runs and the run history show the aborted run as it is.
 
 ## Marking a failure as handled (acknowledge)
 

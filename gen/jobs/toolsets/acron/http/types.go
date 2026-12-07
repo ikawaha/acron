@@ -424,7 +424,10 @@ type (
 		// paused, failing (the last run did not succeed), stopped (the last run was
 		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
 		// idle (never ran) or done (a job with a once schedule whose last run
-		// succeeded); see recent_runs and last_success for the runs before
+		// succeeded); see recent_runs and last_success for the runs before. A run
+		// aborted because the daemon stopped tells nothing of the job: the state
+		// follows the run before it (idle when none), but for a job with a once
+		// schedule whose time passed, which stays failing
 		State *string `json:"state"`
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*RunTransport `json:"recent_runs"`
@@ -994,7 +997,10 @@ type (
 		// paused, failing (the last run did not succeed), stopped (the last run was
 		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
 		// idle (never ran) or done (a job with a once schedule whose last run
-		// succeeded); see recent_runs and last_success for the runs before
+		// succeeded); see recent_runs and last_success for the runs before. A run
+		// aborted because the daemon stopped tells nothing of the job: the state
+		// follows the run before it (idle when none), but for a job with a once
+		// schedule whose time passed, which stays failing
 		State *string `json:"state"`
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*RunTransport `json:"recent_runs"`
@@ -1354,7 +1360,10 @@ type (
 		// paused, failing (the last run did not succeed), stopped (the last run was
 		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
 		// idle (never ran) or done (a job with a once schedule whose last run
-		// succeeded); see recent_runs and last_success for the runs before
+		// succeeded); see recent_runs and last_success for the runs before. A run
+		// aborted because the daemon stopped tells nothing of the job: the state
+		// follows the run before it (idle when none), but for a job with a once
+		// schedule whose time passed, which stays failing
 		State *string `json:"state"`
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*RunTransport `json:"recent_runs"`
@@ -1931,7 +1940,10 @@ type (
 		// paused, failing (the last run did not succeed), stopped (the last run was
 		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
 		// idle (never ran) or done (a job with a once schedule whose last run
-		// succeeded); see recent_runs and last_success for the runs before
+		// succeeded); see recent_runs and last_success for the runs before. A run
+		// aborted because the daemon stopped tells nothing of the job: the state
+		// follows the run before it (idle when none), but for a job with a once
+		// schedule whose time passed, which stays failing
 		State *string `json:"state"`
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*RunTransport `json:"recent_runs"`
@@ -2379,7 +2391,10 @@ type (
 		// paused, failing (the last run did not succeed), stopped (the last run was
 		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
 		// idle (never ran) or done (a job with a once schedule whose last run
-		// succeeded); see recent_runs and last_success for the runs before
+		// succeeded); see recent_runs and last_success for the runs before. A run
+		// aborted because the daemon stopped tells nothing of the job: the state
+		// follows the run before it (idle when none), but for a job with a once
+		// schedule whose time passed, which stays failing
 		State *string `json:"state"`
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*RunTransport `json:"recent_runs"`
