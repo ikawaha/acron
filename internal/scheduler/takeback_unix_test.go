@@ -192,6 +192,22 @@ func TestShutdownKeepsRuns(t *testing.T) {
 		if r := lastRun(t, st, j.ID); r.Status != store.StatusRunning {
 			t.Errorf("run = %s %q, want running", r.Status, r.Error)
 		}
+		// When its supervisor ends now, this daemon records nothing: the
+		// next one does, from what the supervisor wrote.
+		l, err := supervise.ReadLock(log)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stopProcess(l.Supervisor)
+		wait(t, "the supervisor ended", func() bool { return !supervise.Alive(log) })
+		waitIdle(t, s, j.ID)
+		time.Sleep(200 * time.Millisecond)
+		if r := lastRun(t, st, j.ID); r.Status != store.StatusRunning {
+			t.Errorf("run = %s %q after its supervisor ended, want running for the next daemon", r.Status, r.Error)
+		}
+		if _, err := supervise.ReadExit(log); err != nil {
+			t.Errorf("the exit of the supervisor is gone: %v", err)
+		}
 	})
 
 	t.Run("stopped when asked", func(t *testing.T) {

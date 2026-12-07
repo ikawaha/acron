@@ -12,9 +12,10 @@ import (
 // The trace of a run has IDs that follow from the ID of the run, so that
 // the records of the log written while the run goes on carry the trace that
 // is sent when it ends (RunFinished builds the spans of a run only then).
-// They follow from a random value of the daemon too, so that the runs of
-// other daemons, and of other databases, have other traces. A daemon that
-// starts again has another one: the runs it had going were aborted.
+// They follow from a random value too, so that the runs of other daemons,
+// with other databases, have other traces. The daemon keeps the value in its
+// database (WithTraceSalt), so that a run taken back by a daemon started
+// again keeps its trace, and the records of its log written before.
 
 // runKey is the key of the context of RunFinished that tells the run whose
 // trace the root span starts.
@@ -24,11 +25,20 @@ type runKey struct{}
 // from the ID of the run, and random ones for the others.
 type idGenerator struct{ salt [16]byte }
 
-func newIDGenerator() *idGenerator {
+// newIDGenerator follows from salt, when it is 16 bytes, or from a random
+// value of its own.
+func newIDGenerator(salt []byte) *idGenerator {
 	g := &idGenerator{}
-	_, _ = rand.Read(g.salt[:])
+	if len(salt) == len(g.salt) {
+		copy(g.salt[:], salt)
+	} else {
+		_, _ = rand.Read(g.salt[:])
+	}
 	return g
 }
+
+// SaltSize is the size of the value the IDs of the traces follow from.
+const SaltSize = 16
 
 // run is the trace ID of run id, and the span ID of its root span.
 func (g *idGenerator) run(id int64) (trace.TraceID, trace.SpanID) {

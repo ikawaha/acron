@@ -96,12 +96,26 @@ func Enabled(endpoint string) bool {
 	return false
 }
 
+// Option is an option of Start.
+type Option func(*options)
+
+type options struct{ salt []byte }
+
+// WithTraceSalt has the IDs of the traces of runs follow from salt
+// (SaltSize bytes), which the daemon keeps, rather than from a random value
+// of each start: a run taken back after a restart keeps its trace.
+func WithTraceSalt(salt []byte) Option { return func(o *options) { o.salt = salt } }
+
 // Start starts sending to endpoint, the base URL of an OTLP/HTTP receiver
 // (empty for the variables of the environment), as service acron of
 // version. It returns nil, and sends nothing, when not Enabled.
-func Start(ctx context.Context, endpoint, version, instance string, slots Slots) (*Telemetry, error) {
+func Start(ctx context.Context, endpoint, version, instance string, slots Slots, opts ...Option) (*Telemetry, error) {
 	if !Enabled(endpoint) {
 		return nil, nil
+	}
+	var o options
+	for _, opt := range opts {
+		opt(&o)
 	}
 	var topts []otlptracehttp.Option
 	var mopts []otlpmetrichttp.Option
@@ -128,7 +142,7 @@ func Start(ctx context.Context, endpoint, version, instance string, slots Slots)
 	if err != nil {
 		return nil, err
 	}
-	ids := newIDGenerator()
+	ids := newIDGenerator(o.salt)
 	tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(te), sdktrace.WithResource(res), sdktrace.WithIDGenerator(ids))
 	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(sdkmetric.NewPeriodicReader(me)), sdkmetric.WithResource(res))
 	t, err := newTelemetry(tp, mp, slots)

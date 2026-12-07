@@ -141,6 +141,10 @@ var (
 	ErrCanceled       = errors.New("canceled")
 	ErrStoppedByPause = errors.New("stopped by a pause of the job")
 	errDaemonStopping = errors.New(store.ErrorAbortedWhileRunning)
+	// errLeft is why the context of a run ends that the daemon leaves going
+	// under its supervisor as it stops: it does no more with it, for the
+	// next daemon to take it back (or record it, if it ended meanwhile).
+	errLeft = errors.New("left to the next daemon")
 )
 
 // Executor runs the runs of jobs: Runner, or a fake one in tests.
@@ -1267,6 +1271,9 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 				return nil
 			})
 		}
+		if errors.Is(context.Cause(runCtx), errLeft) {
+			return // the next daemon records it
+		}
 		s.complete(logCtx, j, run, ran)
 	}()
 }
@@ -1382,6 +1389,9 @@ func (s *Scheduler) adopt(ctx, logCtx context.Context, j, runJob *store.Job, r *
 		defer s.Wake() // its slots are free for the queue
 		defer s.release(j.ID)
 		s.runner.(Keeper).Await(runCtx, runJob, r)
+		if errors.Is(context.Cause(runCtx), errLeft) {
+			return // the next daemon records it
+		}
 		s.complete(logCtx, j, r, true)
 	}()
 }
@@ -1512,6 +1522,7 @@ func (s *Scheduler) shutdown() {
 	for id, r := range s.running {
 		if keep && r.keeps {
 			s.log.Info("left a run going on under its supervisor, for the next daemon", "job_id", id)
+			r.cancel(errLeft)
 			continue
 		}
 		r.cancel(errDaemonStopping)

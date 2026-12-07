@@ -10,6 +10,11 @@ import (
 // in, to tell when acron's changes.
 const SettingTimezone = "timezone"
 
+// SettingTraceSalt is the random value, in hex, that the IDs of the traces
+// of runs follow from (see telemetry.WithTraceSalt): kept, so that a run
+// taken back by a daemon started again keeps its trace.
+const SettingTraceSalt = "trace_salt"
+
 // Setting reads a setting; empty when it is not set.
 func (s *Store) Setting(ctx context.Context, key string) (string, error) {
 	var v string

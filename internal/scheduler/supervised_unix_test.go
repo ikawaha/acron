@@ -5,7 +5,6 @@ package scheduler
 import (
 	"context"
 	"os"
-	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -75,14 +74,15 @@ func TestSupervisorSignaled(t *testing.T) {
 	}
 }
 
-// A supervisor killed tells nothing of its run, which fails, saying so.
+// A supervisor killed tells nothing of its run, which is aborted, saying so;
+// its process, and what it started, go too (on macOS, where nothing kills
+// them with the supervisor, by supervise.KillLeft).
 func TestSupervisorKilled(t *testing.T) {
-	_, st, j, log := startSupervised(t, `sleep 30`)
+	_, st, j, log := startSupervised(t, `sleep 30 & sleep 30`)
 	l, err := supervise.ReadLock(log)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Without Pdeathsig (not Linux), the process goes on: it is killed here.
 	t.Cleanup(func() { killGroup(l.Group) })
 	syscall.Kill(l.Supervisor, syscall.SIGKILL)
 	wait(t, "the run ended", func() bool { return lastRun(t, st, j.ID).Status != store.StatusRunning })
@@ -90,7 +90,5 @@ func TestSupervisorKilled(t *testing.T) {
 	if r.Status != store.StatusAborted || !strings.Contains(r.Error, "the supervisor of the run ended without telling") {
 		t.Errorf("run = %s %q", r.Status, r.Error)
 	}
-	if runtime.GOOS == "linux" {
-		wait(t, "the process killed with its supervisor", func() bool { return syscall.Kill(l.Group, 0) != nil })
-	}
+	wait(t, "the process group gone", func() bool { return syscall.Kill(-l.Group, 0) != nil })
 }
