@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -1293,6 +1294,7 @@ func (s *Scheduler) complete(logCtx context.Context, j *store.Job, run *store.Ru
 	} else {
 		if run.LogPath != "" {
 			supervise.Cleanup(run.LogPath)
+			os.Remove(progressPath(run.LogPath))
 		}
 		if s.ended != nil {
 			s.ended(j, run)

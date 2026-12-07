@@ -4,9 +4,13 @@ package scheduler
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -238,26 +242,155 @@ func TestShutdownKeepsRuns(t *testing.T) {
 	})
 }
 
-// A run of a process for each item is not kept: the daemon runs its items.
-// Left over, it is aborted, and its supervisor stopped.
-func TestPerItemNotKept(t *testing.T) {
-	s, st, _ := newQueueScheduler(t)
-	setSupervisor(s, os.Args[0])
-	r := s.runner.(*Runner)
-	perItem := &store.Run{Input: &store.Input{PerItem: true, Items: []store.Item{{Key: "a"}}}}
-	if r.Keeps(perItem) || !r.Keeps(&store.Run{}) {
-		t.Errorf("keeps a run per item %v, a run %v", r.Keeps(perItem), r.Keeps(&store.Run{}))
-	}
-	j := sleeper(t, st, "left", `sleep 30`)
-	run, log := leftRun(t, s, st, j)
-	if err := st.SetRunInput(context.Background(), run.ID, perItem.Input); err != nil {
+// nextScheduler is the scheduler of a daemon started again on the store and
+// the logs of s, with a supervisor.
+func nextScheduler(t *testing.T, s *Scheduler, st *store.Store) *Scheduler {
+	t.Helper()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	next := New(st, &Runner{LogDir: s.runner.(*Runner).LogDir, Log: log, Supervisor: os.Args[0]}, log)
+	t.Cleanup(func() { next.KeepRuns(false, time.Now().Add(time.Minute)); next.shutdown() })
+	return next
+}
+
+// perItemJob is a job whose check finds the items a, b and c, and which runs
+// a process for each, a second long, that writes its key to the file got.
+func perItemJob(t *testing.T, st *store.Store) *store.Job {
+	t.Helper()
+	j := checkJob(t, st, &store.Check{Dedupe: true, DedupeTTL: time.Hour, MaxItems: 10, MaxItemAttempts: 3, Mode: store.CheckPerItem})
+	j.Command = `sleep 1; echo "$ACRON_ITEM_KEY" >> got; echo "item $ACRON_ITEM_KEY"`
+	j.StopGrace = time.Second
+	if err := st.IndexJob(context.Background(), j, store.File{Path: "c.yaml"}); err != nil {
 		t.Fatal(err)
 	}
+	write(t, j.Workdir, "items", "a\nb\nc\n")
+	return j
+}
+
+// A run of a process for each item goes on across a restart: the daemon
+// stops while the process of an item runs, and the next takes it back,
+// waits for that item, and runs the items left.
+func TestPerItemTakenBack(t *testing.T) {
+	s, st, _ := newQueueScheduler(t)
+	setSupervisor(s, os.Args[0])
+	ctx := context.Background()
+	j := perItemJob(t, st)
+	if _, err := s.RunNow(ctx, j, true); err != nil {
+		t.Fatal(err)
+	}
+	var log string
+	wait(t, "the second item runs", func() bool {
+		r := lastRun(t, st, j.ID)
+		log = s.runner.(*Runner).logPath(j, r)
+		p, err := readProgress(log)
+		return err == nil && p.Next == 1 && p.Running && supervise.Alive(log)
+	})
+	s.shutdown() // keeps the run
+	if r := lastRun(t, st, j.ID); r.Status != store.StatusRunning {
+		t.Fatalf("run = %s %q, want running", r.Status, r.Error)
+	}
+
+	next := nextScheduler(t, s, st)
+	if err := next.takeBack(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// The items and the files are done with once the run gives back its slot.
+	waitIdle(t, next, j.ID)
+	if r := lastRun(t, st, j.ID); r.Status != store.StatusSuccess {
+		t.Errorf("run = %s %q", r.Status, r.Error)
+	}
+	doneItems(t, st, j.ID, "a", "b", "c")
+	if got, _ := os.ReadFile(filepath.Join(j.Workdir, "got")); string(got) != "a\nb\nc\n" {
+		t.Errorf("the job got:\n%s", got)
+	}
+	if b, _ := os.ReadFile(log); !strings.Contains(string(b), "item b\n== item 3 of 3: c\nitem c\n") {
+		t.Errorf("log:\n%s", b)
+	}
+	for _, f := range append(supervise.Files(log), progressPath(log)) {
+		if _, err := os.Stat(f); err == nil {
+			t.Errorf("%s is left", f)
+		}
+	}
+}
+
+// doneItems checks that the items of keys, and those only, are done.
+func doneItems(t *testing.T, st *store.Store, jobID int64, keys ...string) {
+	t.Helper()
+	seen, err := st.SeenItems(context.Background(), jobID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var done []string
+	for k, it := range seen {
+		if it.Status == store.ItemDone {
+			done = append(done, k)
+		}
+	}
+	slices.Sort(done)
+	if !slices.Equal(done, keys) {
+		t.Errorf("done items %v, want %v", done, keys)
+	}
+}
+
+// leftItems records a run of a process for each item of a and b as a daemon
+// before left it, with its progress p.
+func leftItems(t *testing.T, s *Scheduler, st *store.Store, p *itemProgress) (*store.Job, *store.Run, string) {
+	t.Helper()
+	ctx := context.Background()
+	j := perItemJob(t, st)
+	in := &store.Input{Kind: j.Kind, Command: j.Command, Workdir: j.Workdir, TimeoutSec: j.TimeoutSec, CheckCommand: j.Check.Command, PerItem: true,
+		Items: []store.Item{{Key: "a", Line: "a"}, {Key: "b", Line: "b"}}}
+	r := &store.Run{JobID: j.ID, Trigger: store.TriggerSchedule, Status: store.StatusRunning, StartedAt: time.Now(), Input: in}
+	if err := st.CreateRun(ctx, r); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetRunInput(ctx, r.ID, in); err != nil {
+		t.Fatal(err)
+	}
+	log := s.runner.(*Runner).logPath(j, r)
+	if err := os.MkdirAll(filepath.Dir(log), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeProgress(log, p); err != nil {
+		t.Fatal(err)
+	}
+	return j, r, log
+}
+
+// Left between two items, the run goes on with the next.
+func TestPerItemLeftBetweenItems(t *testing.T) {
+	s, st, _ := newQueueScheduler(t)
+	setSupervisor(s, os.Args[0])
+	j, _, _ := leftItems(t, s, st, &itemProgress{Next: 1, Done: []string{"a"}})
 	if err := s.takeBack(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if got := lastRun(t, st, j.ID); got.Status != store.StatusAborted {
-		t.Errorf("run = %s, want aborted", got.Status)
+	waitIdle(t, s, j.ID)
+	if r := lastRun(t, st, j.ID); r.Status != store.StatusSuccess {
+		t.Errorf("run = %s %q", r.Status, r.Error)
 	}
-	wait(t, "the supervisor stopped", func() bool { return !supervise.Alive(log) })
+	doneItems(t, st, j.ID, "a", "b")
+	if got, _ := os.ReadFile(filepath.Join(j.Workdir, "got")); string(got) != "b\n" {
+		t.Errorf("the job got %q, want b only", got)
+	}
+}
+
+// Left with the supervisor of its item gone, or with no progress (a daemon
+// that ran the processes itself), the run is aborted.
+func TestPerItemGone(t *testing.T) {
+	s, st, _ := newQueueScheduler(t)
+	setSupervisor(s, os.Args[0])
+	j, _, _ := leftItems(t, s, st, &itemProgress{Next: 1, Running: true, Done: []string{"a"}})
+	k, _, log := leftItems(t, s, st, &itemProgress{})
+	os.Remove(progressPath(log))
+	if err := s.takeBack(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{j.ID, k.ID} {
+		if r := lastRun(t, st, id); r.Status != store.StatusAborted {
+			t.Errorf("job %d: run = %s %q, want aborted", id, r.Status, r.Error)
+		}
+	}
+	if r := s.runner.(*Runner); !r.Keeps(&store.Run{Input: &store.Input{PerItem: true, Items: []store.Item{{Key: "a"}}}}) {
+		t.Error("a run per item under supervisors is not kept")
+	}
 }
