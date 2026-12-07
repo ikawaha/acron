@@ -43,8 +43,9 @@ func startSupervised(t *testing.T, line string) (*Scheduler, *store.Store, *stor
 
 // A run under a supervisor leaves no files of it once it ended.
 func TestSupervisedFilesRemoved(t *testing.T) {
-	_, st, j, _ := startSupervised(t, `sleep 0.2; echo done`)
-	wait(t, "the run ended", func() bool { return lastRun(t, st, j.ID).Status != store.StatusRunning })
+	s, st, j, _ := startSupervised(t, `sleep 0.2; echo done`)
+	// The files go once the run is recorded, before its slot does.
+	waitIdle(t, s, j.ID)
 	r := lastRun(t, st, j.ID)
 	if r.Status != store.StatusSuccess {
 		t.Fatalf("run = %s %q", r.Status, r.Error)
