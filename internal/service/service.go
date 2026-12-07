@@ -580,6 +580,7 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 		Jobs:               len(jobs),
 		Running:            c.Running,
 		Failing:            c.Failing,
+		Acknowledged:       c.Acknowledged,
 		Paused:             c.Paused,
 	}, nil
 }

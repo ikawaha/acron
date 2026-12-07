@@ -205,6 +205,28 @@ func wrapResumeWriteAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endp
 	}
 }
 
+// wrapAcknowledgeWriteAccess applies the WriteAccess server interceptor to
+// endpoints.
+func wrapAcknowledgeWriteAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		info := &writeAccessAcknowledgeServerUnaryInfo{
+			writeAccessAcknowledgeInfo: writeAccessAcknowledgeInfo{rawPayload: req},
+		}
+		return i.WriteAccess(ctx, info, endpoint)
+	}
+}
+
+// wrapUnacknowledgeWriteAccess applies the WriteAccess server interceptor to
+// endpoints.
+func wrapUnacknowledgeWriteAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		info := &writeAccessUnacknowledgeServerUnaryInfo{
+			writeAccessUnacknowledgeInfo: writeAccessUnacknowledgeInfo{rawPayload: req},
+		}
+		return i.WriteAccess(ctx, info, endpoint)
+	}
+}
+
 // wrapPauseJobsWriteAccess applies the WriteAccess server interceptor to
 // endpoints.
 func wrapPauseJobsWriteAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {

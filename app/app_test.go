@@ -70,7 +70,7 @@ func TestStatusAndEvents(t *testing.T) {
 	d := fakeDaemon(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/status":
-			json.NewEncoder(w).Encode(map[string]any{"failing": 2, "blocked": []any{map[string]any{"job": "x"}}, "lang": "ja",
+			json.NewEncoder(w).Encode(map[string]any{"failing": 3, "acknowledged": 1, "blocked": []any{map[string]any{"job": "x"}}, "lang": "ja",
 				"warnings": []any{map[string]any{"kind": "scheduler_stalled"}}})
 		case "/api/events":
 			if r.URL.Query().Get("after") == "" {

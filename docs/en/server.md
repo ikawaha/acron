@@ -212,6 +212,7 @@ server:
 | Preview a schedule | `POST /api/schedule/preview` | — | — | ○ | ○ |
 | The record of operations | `GET /audit` | `list_audit` | `audit` | ○ | ○ |
 | Create, change, delete a job | `POST /api/jobs`, `PATCH`/`DELETE /api/jobs/{name}` | `create_job`, `update_job`, `delete_job` | `create`, `rm` | — | ○ |
+| Mark a failure as handled, undo | `POST`/`DELETE /api/jobs/{name}/acknowledge` | — (not a tool) | `ack`, `ack -undo` | — | ○ |
 | Pause, resume (one, many) | `POST /api/jobs/{name}/pause`/`resume`, `POST /api/jobs/pause`/`resume` | `pause_job`, `resume_job`, `pause_jobs`, `resume_jobs` | `pause`, `resume` | — | ○ |
 | Run now, rerun, cancel | `POST /api/jobs/{name}/run`, `…/runs/{run}/rerun`, `…/cancel` | `run_job`, `rerun_job`, `cancel_job` | `run`, `rerun`, `cancel` | — | ○ |
 | Dry run (runs the command of the check) | `POST /api/jobs/{name}/dry-run` | `dry_run_job` | `run -dry-run` | — | ○ |

@@ -17,6 +17,7 @@ acron ui [-logout] [-compact]  ダッシュボードを開く（-logout です�
 acron run -dry-run <name>     本処理を動かさずに、待つか、事前チェックが見つけるもの、渡す入力を確かめる
 acron items <name>      事前チェックの項目（-status done|failed|dead、-reset で忘れる、-keys a,b）
 acron rerun <name> <run-id>   過去の実行を、その入力でもう一度実行（-force で slot を待たない）
+acron ack [-m メモ] <name>    失敗を対応済みにする（やり直さずに要対応から外す。次にまた失敗すれば戻る。-undo で取り消す。[対応済み](jobs.md#失敗を対応済みにするacknowledge)）
 acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中のものも止める）
 acron daemon            デーモンをフォアグラウンドで実行
 acron login [-read] <server URL>   サーバーの acron にブラウザーでログインする（server.oidc のサーバー。以後 ACRON_SERVER=<URL> を付けたジョブのコマンドはサーバーへ）

@@ -83,6 +83,16 @@ func (fakeJobs) Resume(ctx context.Context, _ *genjobs.ResumePayload) (*genjobs.
 	return &genjobs.Job{}, nil
 }
 
+func (fakeJobs) Acknowledge(ctx context.Context, _ *genjobs.AcknowledgePayload) (*genjobs.Job, error) {
+	seen(ctx, "Acknowledge")
+	return &genjobs.Job{}, nil
+}
+
+func (fakeJobs) Unacknowledge(ctx context.Context, _ *genjobs.UnacknowledgePayload) (*genjobs.Job, error) {
+	seen(ctx, "Unacknowledge")
+	return &genjobs.Job{}, nil
+}
+
 func (fakeJobs) PauseJobs(ctx context.Context, _ *genjobs.PauseJobsPayload) (*genjobs.BulkResult, error) {
 	seen(ctx, "PauseJobs")
 	return &genjobs.BulkResult{}, nil

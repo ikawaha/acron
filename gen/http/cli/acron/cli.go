@@ -25,7 +25,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|audit|preview-schedule|status)",
+		"jobs (list|get|create|update|delete|pause|resume|acknowledge|unacknowledge|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|audit|preview-schedule|status)",
 		"daemon whoami",
 		"local (login-code|end-sessions|list-keys|create-key|delete-key|list-oauth|revoke-oauth|shutdown)",
 	}
@@ -33,7 +33,7 @@ func UsageCommands() []string {
 
 // UsageExamples produces an example of a valid invocation of the CLI tool.
 func UsageExamples() string {
-	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"queued\",\n      \"paused\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091" + "\n" +
+	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"queued\",\n      \"paused\"\n   ]' --acknowledged false --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091" + "\n" +
 		os.Args[0] + " " + "daemon whoami" + "\n" +
 		os.Args[0] + " " + "local login-code" + "\n" +
 		""
@@ -70,14 +70,15 @@ func ParseEndpoint(
 	var (
 		jobsFlags = flag.NewFlagSet("jobs", flag.ContinueOnError)
 
-		jobsListFlags      = flag.NewFlagSet("list", flag.ExitOnError)
-		jobsListSortFlag   = jobsListFlags.String("sort", "state", "")
-		jobsListOrderFlag  = new(cliStringFlag)
-		jobsListStateFlag  = new(cliStringFlag)
-		jobsListTagFlag    = new(cliStringFlag)
-		jobsListGroupFlag  = new(cliStringFlag)
-		jobsListLimitFlag  = new(cliStringFlag)
-		jobsListOffsetFlag = jobsListFlags.String("offset", "0", "")
+		jobsListFlags            = flag.NewFlagSet("list", flag.ExitOnError)
+		jobsListSortFlag         = jobsListFlags.String("sort", "state", "")
+		jobsListOrderFlag        = new(cliStringFlag)
+		jobsListStateFlag        = new(cliStringFlag)
+		jobsListAcknowledgedFlag = new(cliStringFlag)
+		jobsListTagFlag          = new(cliStringFlag)
+		jobsListGroupFlag        = new(cliStringFlag)
+		jobsListLimitFlag        = new(cliStringFlag)
+		jobsListOffsetFlag       = jobsListFlags.String("offset", "0", "")
 
 		jobsGetFlags    = flag.NewFlagSet("get", flag.ExitOnError)
 		jobsGetNameFlag = new(cliStringFlag)
@@ -99,6 +100,13 @@ func ParseEndpoint(
 
 		jobsResumeFlags    = flag.NewFlagSet("resume", flag.ExitOnError)
 		jobsResumeNameFlag = new(cliStringFlag)
+
+		jobsAcknowledgeFlags    = flag.NewFlagSet("acknowledge", flag.ExitOnError)
+		jobsAcknowledgeBodyFlag = new(cliStringFlag)
+		jobsAcknowledgeNameFlag = new(cliStringFlag)
+
+		jobsUnacknowledgeFlags    = flag.NewFlagSet("unacknowledge", flag.ExitOnError)
+		jobsUnacknowledgeNameFlag = new(cliStringFlag)
 
 		jobsPauseJobsFlags    = flag.NewFlagSet("pause-jobs", flag.ExitOnError)
 		jobsPauseJobsBodyFlag = new(cliStringFlag)
@@ -206,6 +214,7 @@ func ParseEndpoint(
 	)
 	jobsListFlags.Var(jobsListOrderFlag, "order", "")
 	jobsListFlags.Var(jobsListStateFlag, "state", "")
+	jobsListFlags.Var(jobsListAcknowledgedFlag, "acknowledged", "")
 	jobsListFlags.Var(jobsListTagFlag, "tag", "")
 	jobsListFlags.Var(jobsListGroupFlag, "group", "")
 	jobsListFlags.Var(jobsListLimitFlag, "limit", "")
@@ -216,6 +225,9 @@ func ParseEndpoint(
 	jobsDeleteFlags.Var(jobsDeleteNameFlag, "name", "Job name")
 	jobsPauseFlags.Var(jobsPauseNameFlag, "name", "Job name")
 	jobsResumeFlags.Var(jobsResumeNameFlag, "name", "Job name")
+	jobsAcknowledgeFlags.Var(jobsAcknowledgeBodyFlag, "body", "")
+	jobsAcknowledgeFlags.Var(jobsAcknowledgeNameFlag, "name", "Job name")
+	jobsUnacknowledgeFlags.Var(jobsUnacknowledgeNameFlag, "name", "Job name")
 	jobsPauseJobsFlags.Var(jobsPauseJobsBodyFlag, "body", "")
 	jobsResumeJobsFlags.Var(jobsResumeJobsBodyFlag, "body", "")
 	jobsRunFlags.Var(jobsRunNameFlag, "name", "Job name")
@@ -259,6 +271,8 @@ func ParseEndpoint(
 	jobsDeleteFlags.Usage = jobsDeleteUsage
 	jobsPauseFlags.Usage = jobsPauseUsage
 	jobsResumeFlags.Usage = jobsResumeUsage
+	jobsAcknowledgeFlags.Usage = jobsAcknowledgeUsage
+	jobsUnacknowledgeFlags.Usage = jobsUnacknowledgeUsage
 	jobsPauseJobsFlags.Usage = jobsPauseJobsUsage
 	jobsResumeJobsFlags.Usage = jobsResumeJobsUsage
 	jobsRunFlags.Usage = jobsRunUsage
@@ -352,6 +366,12 @@ func ParseEndpoint(
 
 			case "resume":
 				epf = jobsResumeFlags
+
+			case "acknowledge":
+				epf = jobsAcknowledgeFlags
+
+			case "unacknowledge":
+				epf = jobsUnacknowledgeFlags
 
 			case "pause-jobs":
 				epf = jobsPauseJobsFlags
@@ -478,7 +498,7 @@ func ParseEndpoint(
 			switch epn {
 			case "list":
 				endpoint = c.List()
-				data, err = jobsc.BuildListPayload(*jobsListSortFlag, jobsListOrderFlag.value, jobsListStateFlag.value, jobsListTagFlag.value, jobsListGroupFlag.value, jobsListLimitFlag.value, *jobsListOffsetFlag)
+				data, err = jobsc.BuildListPayload(*jobsListSortFlag, jobsListOrderFlag.value, jobsListStateFlag.value, jobsListAcknowledgedFlag.value, jobsListTagFlag.value, jobsListGroupFlag.value, jobsListLimitFlag.value, *jobsListOffsetFlag)
 			case "get":
 				endpoint = c.Get()
 				data, err = jobsc.BuildGetPayload(jobsGetNameFlag.value, *jobsGetRunsFlag)
@@ -497,6 +517,12 @@ func ParseEndpoint(
 			case "resume":
 				endpoint = c.Resume()
 				data, err = jobsc.BuildResumePayload(jobsResumeNameFlag.value)
+			case "acknowledge":
+				endpoint = c.Acknowledge()
+				data, err = jobsc.BuildAcknowledgePayload(jobsAcknowledgeBodyFlag.value, jobsAcknowledgeNameFlag.value)
+			case "unacknowledge":
+				endpoint = c.Unacknowledge()
+				data, err = jobsc.BuildUnacknowledgePayload(jobsUnacknowledgeNameFlag.value)
 			case "pause-jobs":
 				endpoint = c.PauseJobs()
 				data, err = jobsc.BuildPauseJobsPayload(jobsPauseJobsBodyFlag.value)
@@ -609,6 +635,8 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    delete: Delete a job with its runs and logs. A running run is stopped.`)
 	fmt.Fprintln(os.Stderr, `    pause: Stop running a job on schedule. A running run goes on, unless stop_running is given and the job is interruptible.`)
 	fmt.Fprintln(os.Stderr, `    resume: Run a paused job on schedule again, from the next scheduled time on; the runs missed while paused are not made up.`)
+	fmt.Fprintln(os.Stderr, `    acknowledge: Acknowledge the failure of a failing job, its latest run, as seen to, without running it again: the job is then not among the jobs to see to, though it stays failing until a run succeeds; a run that fails after it is to see to again. Not a tool of MCP, so that a model does not put failures out of sight.`)
+	fmt.Fprintln(os.Stderr, `    unacknowledge: Take back the acknowledgement of the failure of a job: a failing job is among the jobs to see to again.`)
 	fmt.Fprintln(os.Stderr, `    pause-jobs: Pause the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A running run goes on, unless stop_running is given and its job is interruptible.`)
 	fmt.Fprintln(os.Stderr, `    resume-jobs: Resume the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A job with a once schedule whose time has passed is left paused.`)
 	fmt.Fprintln(os.Stderr, `    run: Run a job now, whether or not it is paused. The run waits for slots of the groups of the job, as a scheduled one; force starts it at once. It returns when the run is queued or started, not when it ends.`)
@@ -640,6 +668,7 @@ func jobsListUsage() {
 	fmt.Fprint(os.Stderr, " -sort STRING")
 	fmt.Fprint(os.Stderr, " -order STRING")
 	fmt.Fprint(os.Stderr, " -state JSON")
+	fmt.Fprint(os.Stderr, " -acknowledged BOOL")
 	fmt.Fprint(os.Stderr, " -tag JSON")
 	fmt.Fprint(os.Stderr, " -group STRING")
 	fmt.Fprint(os.Stderr, " -limit INT")
@@ -654,6 +683,7 @@ func jobsListUsage() {
 	fmt.Fprintln(os.Stderr, `    -sort STRING: `)
 	fmt.Fprintln(os.Stderr, `    -order STRING: `)
 	fmt.Fprintln(os.Stderr, `    -state JSON: `)
+	fmt.Fprintln(os.Stderr, `    -acknowledged BOOL: `)
 	fmt.Fprintln(os.Stderr, `    -tag JSON: `)
 	fmt.Fprintln(os.Stderr, `    -group STRING: `)
 	fmt.Fprintln(os.Stderr, `    -limit INT: `)
@@ -661,7 +691,7 @@ func jobsListUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"queued\",\n      \"paused\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"queued\",\n      \"paused\"\n   ]' --acknowledged false --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091")
 }
 
 func jobsGetUsage() {
@@ -776,6 +806,44 @@ func jobsResumeUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs resume --name \"daily-report\"")
+}
+
+func jobsAcknowledgeUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs acknowledge", os.Args[0])
+	fmt.Fprint(os.Stderr, " -body JSON")
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Acknowledge the failure of a failing job, its latest run, as seen to, without running it again: the job is then not among the jobs to see to, though it stays failing until a run succeeds; a run that fails after it is to see to again. Not a tool of MCP, so that a model does not put failures out of sight.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -body JSON: `)
+	fmt.Fprintln(os.Stderr, `    -name STRING: Job name`)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs acknowledge --body '{\n      \"note\": \"jc1\"\n   }' --name \"daily-report\"")
+}
+
+func jobsUnacknowledgeUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs unacknowledge", os.Args[0])
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Take back the acknowledgement of the failure of a job: a failing job is among the jobs to see to again.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -name STRING: Job name`)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs unacknowledge --name \"daily-report\"")
 }
 
 func jobsPauseJobsUsage() {

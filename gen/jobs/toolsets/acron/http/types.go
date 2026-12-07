@@ -454,6 +454,10 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *AcknowledgementTransport `json:"acknowledged,omitempty"`
 	}
 	// DeleteGroupPayloadTransport is the internal JSON transport type for DeleteGroupPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -712,15 +716,18 @@ type (
 	// the public tool type.
 	ListJobsPayloadTransport struct {
 		// Order of the jobs: state (the ones that need attention first: failing,
-		// blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by
-		// name), name, next_run (soonest first; jobs with no next run last) or
-		// last_run (latest first; jobs that never ran last)
+		// blocked, overdue, failing but acknowledged, stopped, running, queued, ok,
+		// idle, paused, done; then by name), name, next_run (soonest first; jobs with
+		// no next run last) or last_run (latest first; jobs that never ran last)
 		Sort *string `json:"sort,omitempty"`
 		// asc or desc, to reverse the order of sort; by default the order described
 		// for sort
 		Order *string `json:"order,omitempty"`
 		// List only the jobs in these states, e.g. ["failing"]
 		State []string `json:"state,omitempty"`
+		// false: leave out the failing jobs whose failure was acknowledged, to list
+		// the jobs to see to; true: list only those
+		Acknowledged *bool `json:"acknowledged,omitempty"`
 		// List only the jobs that have all these tags
 		Tag []string `json:"tag,omitempty"`
 		// List only the jobs in this group
@@ -1017,6 +1024,10 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *AcknowledgementTransport `json:"acknowledged,omitempty"`
 	}
 	// PauseJobsPayloadTransport is the internal JSON transport type for PauseJobsPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1373,6 +1384,10 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *AcknowledgementTransport `json:"acknowledged,omitempty"`
 	}
 	// ResumeJobsPayloadTransport is the internal JSON transport type for ResumeJobsPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1946,6 +1961,25 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *AcknowledgementTransport `json:"acknowledged,omitempty"`
+	}
+	// AcknowledgementTransport is the internal JSON transport type for AcknowledgementTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	AcknowledgementTransport struct {
+		// The failed run acknowledged, the latest run of the job
+		RunID *int64 `json:"run_id"`
+		// When it was acknowledged
+		At *string `json:"at"`
+		// Who acknowledged it, as the audit names them (kind:name, such as
+		// user:alice@example.com or socket:local)
+		By *string `json:"by"`
+		// What was done about it, as given
+		Note *string `json:"note,omitempty"`
 	}
 	// AuditEntryTransport is the internal JSON transport type for AuditEntryTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -2375,6 +2409,10 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *AcknowledgementTransport `json:"acknowledged,omitempty"`
 	}
 	// JobUsageTransport is the internal JSON transport type for JobUsageTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -2741,6 +2779,9 @@ type (
 	StateCountsTransport struct {
 		// Jobs whose last run did not succeed
 		Failing *int `json:"failing"`
+		// Failing jobs whose failure was acknowledged, which are not to see to;
+		// failing counts them too
+		Acknowledged *int `json:"acknowledged"`
 		// Jobs whose run waits but cannot start until the job or its group is changed
 		Blocked *int `json:"blocked"`
 		// Jobs with a within schedule past their deadline

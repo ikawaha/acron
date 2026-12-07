@@ -802,6 +802,39 @@ func ValidateCreatePayloadTransport(value *CreatePayloadTransport) (err error) {
 	return err
 }
 
+// CreateResultAcknowledgementTransport stores JSON fields until they have been validated.
+type CreateResultAcknowledgementTransport struct {
+	// The failed run acknowledged, the latest run of the job
+	RunID *int64 `json:"run_id"`
+	// When it was acknowledged
+	At *string `json:"at"`
+	// Who acknowledged it, as the audit names them (kind:name, such as
+	// user:alice@example.com or socket:local)
+	By *string `json:"by"`
+	// What was done about it, as given
+	Note *string `json:"note,omitempty"`
+}
+
+// ValidateCreateResultAcknowledgementTransport checks decoded JSON before it becomes a service value.
+func ValidateCreateResultAcknowledgementTransport(value *CreateResultAcknowledgementTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	return err
+}
+
 // CreateResultCheckTransport stores JSON fields until they have been validated.
 type CreateResultCheckTransport struct {
 	// Shell command, run in the workdir before the job, that writes the items to
@@ -1427,6 +1460,10 @@ type CreateResultTransport struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *CreateResultAcknowledgementTransport `json:"acknowledged,omitempty"`
 }
 
 // ValidateCreateResultTransport checks decoded JSON before it becomes a service value.
@@ -1585,6 +1622,11 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	if value.Acknowledged != nil {
+		if err2 := ValidateCreateResultAcknowledgementTransport(value.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -1938,6 +1980,39 @@ func ValidateGetPayloadTransport(value *GetPayloadTransport) (err error) {
 	return err
 }
 
+// GetResultAcknowledgementTransport stores JSON fields until they have been validated.
+type GetResultAcknowledgementTransport struct {
+	// The failed run acknowledged, the latest run of the job
+	RunID *int64 `json:"run_id"`
+	// When it was acknowledged
+	At *string `json:"at"`
+	// Who acknowledged it, as the audit names them (kind:name, such as
+	// user:alice@example.com or socket:local)
+	By *string `json:"by"`
+	// What was done about it, as given
+	Note *string `json:"note,omitempty"`
+}
+
+// ValidateGetResultAcknowledgementTransport checks decoded JSON before it becomes a service value.
+func ValidateGetResultAcknowledgementTransport(value *GetResultAcknowledgementTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	return err
+}
+
 // GetResultCheckTransport stores JSON fields until they have been validated.
 type GetResultCheckTransport struct {
 	// Shell command, run in the workdir before the job, that writes the items to
@@ -2223,6 +2298,10 @@ type GetResultJobTransport struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *GetResultAcknowledgementTransport `json:"acknowledged,omitempty"`
 }
 
 // ValidateGetResultJobTransport checks decoded JSON before it becomes a service value.
@@ -2381,6 +2460,11 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	if value.Acknowledged != nil {
+		if err2 := ValidateGetResultAcknowledgementTransport(value.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -3272,15 +3356,18 @@ func ValidateListPayloadIntTransport(value ListPayloadIntTransport) (err error) 
 // ListPayloadTransport stores JSON fields until they have been validated.
 type ListPayloadTransport struct {
 	// Order of the jobs: state (the ones that need attention first: failing,
-	// blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by
-	// name), name, next_run (soonest first; jobs with no next run last) or
-	// last_run (latest first; jobs that never ran last)
+	// blocked, overdue, failing but acknowledged, stopped, running, queued, ok,
+	// idle, paused, done; then by name), name, next_run (soonest first; jobs with
+	// no next run last) or last_run (latest first; jobs that never ran last)
 	Sort *string `json:"sort,omitempty"`
 	// asc or desc, to reverse the order of sort; by default the order described
 	// for sort
 	Order *string `json:"order,omitempty"`
 	// List only the jobs in these states, e.g. ["failing"]
 	State []string `json:"state,omitempty"`
+	// false: leave out the failing jobs whose failure was acknowledged, to list
+	// the jobs to see to; true: list only those
+	Acknowledged *bool `json:"acknowledged,omitempty"`
 	// List only the jobs that have all these tags
 	Tag []string `json:"tag,omitempty"`
 	// List only the jobs in this group
@@ -3699,6 +3786,39 @@ func ValidateListQueueResultTransport(value *ListQueueResultTransport) (err erro
 	return err
 }
 
+// ListResultAcknowledgementTransport stores JSON fields until they have been validated.
+type ListResultAcknowledgementTransport struct {
+	// The failed run acknowledged, the latest run of the job
+	RunID *int64 `json:"run_id"`
+	// When it was acknowledged
+	At *string `json:"at"`
+	// Who acknowledged it, as the audit names them (kind:name, such as
+	// user:alice@example.com or socket:local)
+	By *string `json:"by"`
+	// What was done about it, as given
+	Note *string `json:"note,omitempty"`
+}
+
+// ValidateListResultAcknowledgementTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultAcknowledgementTransport(value *ListResultAcknowledgementTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	return err
+}
+
 // ListResultCheckTransport stores JSON fields until they have been validated.
 type ListResultCheckTransport struct {
 	// Shell command, run in the workdir before the job, that writes the items to
@@ -3983,6 +4103,10 @@ type ListResultJobTransport struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *ListResultAcknowledgementTransport `json:"acknowledged,omitempty"`
 }
 
 // ValidateListResultJobTransport checks decoded JSON before it becomes a service value.
@@ -4141,6 +4265,11 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	if value.Acknowledged != nil {
+		if err2 := ValidateListResultAcknowledgementTransport(value.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -4525,6 +4654,9 @@ func ValidateListResultScheduleTransport(value *ListResultScheduleTransport) (er
 type ListResultStateCountsTransport struct {
 	// Jobs whose last run did not succeed
 	Failing *int `json:"failing"`
+	// Failing jobs whose failure was acknowledged, which are not to see to;
+	// failing counts them too
+	Acknowledged *int `json:"acknowledged"`
 	// Jobs whose run waits but cannot start until the job or its group is changed
 	Blocked *int `json:"blocked"`
 	// Jobs with a within schedule past their deadline
@@ -4553,6 +4685,9 @@ func ValidateListResultStateCountsTransport(value *ListResultStateCountsTranspor
 	}
 	if value.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if value.Acknowledged == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("acknowledged", "body"))
 	}
 	if value.Blocked == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "body"))
@@ -5322,6 +5457,39 @@ func ValidatePauseJobsPayloadTransport(value *PauseJobsPayloadTransport) (err er
 	return err
 }
 
+// PauseJobsResultAcknowledgementTransport stores JSON fields until they have been validated.
+type PauseJobsResultAcknowledgementTransport struct {
+	// The failed run acknowledged, the latest run of the job
+	RunID *int64 `json:"run_id"`
+	// When it was acknowledged
+	At *string `json:"at"`
+	// Who acknowledged it, as the audit names them (kind:name, such as
+	// user:alice@example.com or socket:local)
+	By *string `json:"by"`
+	// What was done about it, as given
+	Note *string `json:"note,omitempty"`
+}
+
+// ValidatePauseJobsResultAcknowledgementTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultAcknowledgementTransport(value *PauseJobsResultAcknowledgementTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	return err
+}
+
 // PauseJobsResultBulkItemTransport stores JSON fields until they have been validated.
 type PauseJobsResultBulkItemTransport struct {
 	// Job name
@@ -5618,6 +5786,10 @@ type PauseJobsResultJobTransport struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *PauseJobsResultAcknowledgementTransport `json:"acknowledged,omitempty"`
 }
 
 // ValidatePauseJobsResultJobTransport checks decoded JSON before it becomes a service value.
@@ -5776,6 +5948,11 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	if value.Acknowledged != nil {
+		if err2 := ValidatePauseJobsResultAcknowledgementTransport(value.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -6199,6 +6376,39 @@ func ValidatePausePayloadTransport(value *PausePayloadTransport) (err error) {
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return err
+}
+
+// PauseResultAcknowledgementTransport stores JSON fields until they have been validated.
+type PauseResultAcknowledgementTransport struct {
+	// The failed run acknowledged, the latest run of the job
+	RunID *int64 `json:"run_id"`
+	// When it was acknowledged
+	At *string `json:"at"`
+	// Who acknowledged it, as the audit names them (kind:name, such as
+	// user:alice@example.com or socket:local)
+	By *string `json:"by"`
+	// What was done about it, as given
+	Note *string `json:"note,omitempty"`
+}
+
+// ValidatePauseResultAcknowledgementTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseResultAcknowledgementTransport(value *PauseResultAcknowledgementTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
 	}
 	return err
 }
@@ -6828,6 +7038,10 @@ type PauseResultTransport struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *PauseResultAcknowledgementTransport `json:"acknowledged,omitempty"`
 }
 
 // ValidatePauseResultTransport checks decoded JSON before it becomes a service value.
@@ -6986,6 +7200,11 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	if value.Acknowledged != nil {
+		if err2 := ValidatePauseResultAcknowledgementTransport(value.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -7259,6 +7478,39 @@ func ValidateResumeJobsPayloadTransport(value *ResumeJobsPayloadTransport) (err 
 		if !(e == "failing" || e == "blocked" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
+	}
+	return err
+}
+
+// ResumeJobsResultAcknowledgementTransport stores JSON fields until they have been validated.
+type ResumeJobsResultAcknowledgementTransport struct {
+	// The failed run acknowledged, the latest run of the job
+	RunID *int64 `json:"run_id"`
+	// When it was acknowledged
+	At *string `json:"at"`
+	// Who acknowledged it, as the audit names them (kind:name, such as
+	// user:alice@example.com or socket:local)
+	By *string `json:"by"`
+	// What was done about it, as given
+	Note *string `json:"note,omitempty"`
+}
+
+// ValidateResumeJobsResultAcknowledgementTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultAcknowledgementTransport(value *ResumeJobsResultAcknowledgementTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
 	}
 	return err
 }
@@ -7559,6 +7811,10 @@ type ResumeJobsResultJobTransport struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *ResumeJobsResultAcknowledgementTransport `json:"acknowledged,omitempty"`
 }
 
 // ValidateResumeJobsResultJobTransport checks decoded JSON before it becomes a service value.
@@ -7717,6 +7973,11 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	if value.Acknowledged != nil {
+		if err2 := ValidateResumeJobsResultAcknowledgementTransport(value.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -8137,6 +8398,39 @@ func ValidateResumePayloadTransport(value *ResumePayloadTransport) (err error) {
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return err
+}
+
+// ResumeResultAcknowledgementTransport stores JSON fields until they have been validated.
+type ResumeResultAcknowledgementTransport struct {
+	// The failed run acknowledged, the latest run of the job
+	RunID *int64 `json:"run_id"`
+	// When it was acknowledged
+	At *string `json:"at"`
+	// Who acknowledged it, as the audit names them (kind:name, such as
+	// user:alice@example.com or socket:local)
+	By *string `json:"by"`
+	// What was done about it, as given
+	Note *string `json:"note,omitempty"`
+}
+
+// ValidateResumeResultAcknowledgementTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeResultAcknowledgementTransport(value *ResumeResultAcknowledgementTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
 	}
 	return err
 }
@@ -8766,6 +9060,10 @@ type ResumeResultTransport struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *ResumeResultAcknowledgementTransport `json:"acknowledged,omitempty"`
 }
 
 // ValidateResumeResultTransport checks decoded JSON before it becomes a service value.
@@ -8924,6 +9222,11 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	if value.Acknowledged != nil {
+		if err2 := ValidateResumeResultAcknowledgementTransport(value.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -9721,6 +10024,39 @@ func ValidateUpdatePayloadTransport(value *UpdatePayloadTransport) (err error) {
 	return err
 }
 
+// UpdateResultAcknowledgementTransport stores JSON fields until they have been validated.
+type UpdateResultAcknowledgementTransport struct {
+	// The failed run acknowledged, the latest run of the job
+	RunID *int64 `json:"run_id"`
+	// When it was acknowledged
+	At *string `json:"at"`
+	// Who acknowledged it, as the audit names them (kind:name, such as
+	// user:alice@example.com or socket:local)
+	By *string `json:"by"`
+	// What was done about it, as given
+	Note *string `json:"note,omitempty"`
+}
+
+// ValidateUpdateResultAcknowledgementTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdateResultAcknowledgementTransport(value *UpdateResultAcknowledgementTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	return err
+}
+
 // UpdateResultCheckTransport stores JSON fields until they have been validated.
 type UpdateResultCheckTransport struct {
 	// Shell command, run in the workdir before the job, that writes the items to
@@ -10346,6 +10682,10 @@ type UpdateResultTransport struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *UpdateResultAcknowledgementTransport `json:"acknowledged,omitempty"`
 }
 
 // ValidateUpdateResultTransport checks decoded JSON before it becomes a service value.
@@ -10504,6 +10844,11 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	if value.Acknowledged != nil {
+		if err2 := ValidateUpdateResultAcknowledgementTransport(value.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -10929,6 +11274,9 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 		if in.LastRun != nil {
 			body.LastRun = encodeRunToCreateResultRunTransport3(in.LastRun)
 		}
+		if in.Acknowledged != nil {
+			body.Acknowledged = encodeAcknowledgementToCreateResultAcknowledgementTransport(in.Acknowledged)
+		}
 	}
 	if err := ValidateCreateResultTransport(body); err != nil {
 		return nil, fmt.Errorf("validate CreateResult JSON: %w", err)
@@ -11340,8 +11688,9 @@ func DecodeListPayload(data []byte) (out *jobs.ListPayload, err error) {
 	}
 	{
 		out = &jobs.ListPayload{
-			Order: body.Order,
-			Group: body.Group,
+			Order:        body.Order,
+			Acknowledged: body.Acknowledged,
+			Group:        body.Group,
 		}
 		if body.Sort != nil {
 			out.Sort = *body.Sort
@@ -11864,6 +12213,9 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 		if in.LastRun != nil {
 			body.LastRun = encodeRunToPauseResultRunTransport3(in.LastRun)
 		}
+		if in.Acknowledged != nil {
+			body.Acknowledged = encodeAcknowledgementToPauseResultAcknowledgementTransport(in.Acknowledged)
+		}
 	}
 	if err := ValidatePauseResultTransport(body); err != nil {
 		return nil, fmt.Errorf("validate PauseResult JSON: %w", err)
@@ -12230,6 +12582,9 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 		}
 		if in.LastRun != nil {
 			body.LastRun = encodeRunToResumeResultRunTransport3(in.LastRun)
+		}
+		if in.Acknowledged != nil {
+			body.Acknowledged = encodeAcknowledgementToResumeResultAcknowledgementTransport(in.Acknowledged)
 		}
 	}
 	if err := ValidateResumeResultTransport(body); err != nil {
@@ -12649,6 +13004,9 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 		if in.LastRun != nil {
 			body.LastRun = encodeRunToUpdateResultRunTransport3(in.LastRun)
 		}
+		if in.Acknowledged != nil {
+			body.Acknowledged = encodeAcknowledgementToUpdateResultAcknowledgementTransport(in.Acknowledged)
+		}
 	}
 	if err := ValidateUpdateResultTransport(body); err != nil {
 		return nil, fmt.Errorf("validate UpdateResult JSON: %w", err)
@@ -12851,6 +13209,94 @@ func decodeUpdatePayloadScheduleTransportToSchedule(v *UpdatePayloadScheduleTran
 		for i, val := range v.Days {
 			res.Days[i] = val
 		}
+	}
+
+	return res
+}
+
+func encodeAcknowledgementToCreateResultAcknowledgementTransport(v *jobs.Acknowledgement) *CreateResultAcknowledgementTransport {
+	res := &CreateResultAcknowledgementTransport{
+		RunID: &v.RunID,
+		At:    &v.At,
+		By:    &v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
+
+func encodeAcknowledgementToGetResultAcknowledgementTransport(v *jobs.Acknowledgement) *GetResultAcknowledgementTransport {
+	res := &GetResultAcknowledgementTransport{
+		RunID: &v.RunID,
+		At:    &v.At,
+		By:    &v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
+
+func encodeAcknowledgementToListResultAcknowledgementTransport(v *jobs.Acknowledgement) *ListResultAcknowledgementTransport {
+	res := &ListResultAcknowledgementTransport{
+		RunID: &v.RunID,
+		At:    &v.At,
+		By:    &v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
+
+func encodeAcknowledgementToPauseJobsResultAcknowledgementTransport(v *jobs.Acknowledgement) *PauseJobsResultAcknowledgementTransport {
+	res := &PauseJobsResultAcknowledgementTransport{
+		RunID: &v.RunID,
+		At:    &v.At,
+		By:    &v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
+
+func encodeAcknowledgementToPauseResultAcknowledgementTransport(v *jobs.Acknowledgement) *PauseResultAcknowledgementTransport {
+	res := &PauseResultAcknowledgementTransport{
+		RunID: &v.RunID,
+		At:    &v.At,
+		By:    &v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
+
+func encodeAcknowledgementToResumeJobsResultAcknowledgementTransport(v *jobs.Acknowledgement) *ResumeJobsResultAcknowledgementTransport {
+	res := &ResumeJobsResultAcknowledgementTransport{
+		RunID: &v.RunID,
+		At:    &v.At,
+		By:    &v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
+
+func encodeAcknowledgementToResumeResultAcknowledgementTransport(v *jobs.Acknowledgement) *ResumeResultAcknowledgementTransport {
+	res := &ResumeResultAcknowledgementTransport{
+		RunID: &v.RunID,
+		At:    &v.At,
+		By:    &v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
+
+func encodeAcknowledgementToUpdateResultAcknowledgementTransport(v *jobs.Acknowledgement) *UpdateResultAcknowledgementTransport {
+	res := &UpdateResultAcknowledgementTransport{
+		RunID: &v.RunID,
+		At:    &v.At,
+		By:    &v.By,
+		Note:  v.Note,
 	}
 
 	return res
@@ -13266,6 +13712,9 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToGetResultRunTransport3(v.LastRun)
 	}
+	if v.Acknowledged != nil {
+		res.Acknowledged = encodeAcknowledgementToGetResultAcknowledgementTransport(v.Acknowledged)
+	}
 
 	return res
 }
@@ -13390,6 +13839,9 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToListResultRunTransport3(v.LastRun)
+	}
+	if v.Acknowledged != nil {
+		res.Acknowledged = encodeAcknowledgementToListResultAcknowledgementTransport(v.Acknowledged)
 	}
 
 	return res
@@ -13516,6 +13968,9 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToPauseJobsResultRunTransport3(v.LastRun)
 	}
+	if v.Acknowledged != nil {
+		res.Acknowledged = encodeAcknowledgementToPauseJobsResultAcknowledgementTransport(v.Acknowledged)
+	}
 
 	return res
 }
@@ -13640,6 +14095,9 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToResumeJobsResultRunTransport3(v.LastRun)
+	}
+	if v.Acknowledged != nil {
+		res.Acknowledged = encodeAcknowledgementToResumeJobsResultAcknowledgementTransport(v.Acknowledged)
 	}
 
 	return res
@@ -15750,16 +16208,17 @@ func encodeSlotRunToListQueueResultSlotRunTransport(v *jobs.SlotRun) *ListQueueR
 
 func encodeStateCountsToListResultStateCountsTransport(v *jobs.StateCounts) *ListResultStateCountsTransport {
 	res := &ListResultStateCountsTransport{
-		Failing: &v.Failing,
-		Blocked: &v.Blocked,
-		Overdue: &v.Overdue,
-		Stopped: &v.Stopped,
-		Running: &v.Running,
-		Queued:  &v.Queued,
-		OK:      &v.OK,
-		Idle:    &v.Idle,
-		Paused:  &v.Paused,
-		Done:    &v.Done,
+		Failing:      &v.Failing,
+		Acknowledged: &v.Acknowledged,
+		Blocked:      &v.Blocked,
+		Overdue:      &v.Overdue,
+		Stopped:      &v.Stopped,
+		Running:      &v.Running,
+		Queued:       &v.Queued,
+		OK:           &v.OK,
+		Idle:         &v.Idle,
+		Paused:       &v.Paused,
+		Done:         &v.Done,
 	}
 
 	return res

@@ -52,6 +52,9 @@ func EncodeListRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.R
 		for _, value := range p.State {
 			values.Add("state", value)
 		}
+		if p.Acknowledged != nil {
+			values.Add("acknowledged", strconv.FormatBool(*p.Acknowledged))
+		}
 		for _, value := range p.Tag {
 			values.Add("tag", value)
 		}
@@ -873,6 +876,253 @@ func DecodeResumeResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrDecodingError("jobs", "resume", err)
 			}
 			return nil, goahttp.ErrInvalidResponse("jobs", "resume", resp.StatusCode, string(body))
+		}
+	}
+}
+
+// BuildAcknowledgeRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "acknowledge" endpoint
+func (c *Client) BuildAcknowledgeRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+	)
+	{
+		p, ok := v.(*jobs.AcknowledgePayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "acknowledge", "*jobs.AcknowledgePayload", v)
+		}
+		name = p.Name
+	}
+
+	rawPath := fmt.Sprintf("/api/jobs/%v/acknowledge", url.PathEscape(fmt.Sprint(name)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: AcknowledgeJobsPath(name), RawPath: rawPath}
+	req, err := http.NewRequest("POST", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "acknowledge", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeAcknowledgeRequest returns an encoder for requests sent to the jobs
+// acknowledge server.
+func EncodeAcknowledgeRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.AcknowledgePayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "acknowledge", "*jobs.AcknowledgePayload", v)
+		}
+		body := NewAcknowledgeRequestBody(p)
+		if err := encoder(req).Encode(&body); err != nil {
+			return goahttp.ErrEncodingError("jobs", "acknowledge", err)
+		}
+		return nil
+	}
+}
+
+// DecodeAcknowledgeResponse returns a decoder for responses returned by the
+// jobs acknowledge endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+// DecodeAcknowledgeResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - error: internal error
+func DecodeAcknowledgeResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "acknowledge", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "acknowledge", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body AcknowledgeResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "acknowledge", err)
+			}
+			err = ValidateAcknowledgeResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "acknowledge", err)
+			}
+			res := NewAcknowledgeJobOK(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body AcknowledgeNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "acknowledge", err)
+			}
+			err = ValidateAcknowledgeNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "acknowledge", err)
+			}
+			return nil, NewAcknowledgeNotFound(&body)
+		case http.StatusBadRequest:
+			var (
+				body AcknowledgeBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "acknowledge", err)
+			}
+			err = ValidateAcknowledgeBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "acknowledge", err)
+			}
+			return nil, NewAcknowledgeBadRequest(&body)
+		case http.StatusForbidden:
+			var (
+				body AcknowledgeForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "acknowledge", err)
+			}
+			err = ValidateAcknowledgeForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "acknowledge", err)
+			}
+			return nil, NewAcknowledgeForbidden(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "acknowledge", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "acknowledge", resp.StatusCode, string(body))
+		}
+	}
+}
+
+// BuildUnacknowledgeRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "unacknowledge" endpoint
+func (c *Client) BuildUnacknowledgeRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+	)
+	{
+		p, ok := v.(*jobs.UnacknowledgePayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "unacknowledge", "*jobs.UnacknowledgePayload", v)
+		}
+		name = p.Name
+	}
+
+	rawPath := fmt.Sprintf("/api/jobs/%v/acknowledge", url.PathEscape(fmt.Sprint(name)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: UnacknowledgeJobsPath(name), RawPath: rawPath}
+	req, err := http.NewRequest("DELETE", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "unacknowledge", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// DecodeUnacknowledgeResponse returns a decoder for responses returned by the
+// jobs unacknowledge endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+// DecodeUnacknowledgeResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - error: internal error
+func DecodeUnacknowledgeResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "unacknowledge", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "unacknowledge", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body UnacknowledgeResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "unacknowledge", err)
+			}
+			err = ValidateUnacknowledgeResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "unacknowledge", err)
+			}
+			res := NewUnacknowledgeJobOK(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body UnacknowledgeNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "unacknowledge", err)
+			}
+			err = ValidateUnacknowledgeNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "unacknowledge", err)
+			}
+			return nil, NewUnacknowledgeNotFound(&body)
+		case http.StatusForbidden:
+			var (
+				body UnacknowledgeForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "unacknowledge", err)
+			}
+			err = ValidateUnacknowledgeForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "unacknowledge", err)
+			}
+			return nil, NewUnacknowledgeForbidden(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "unacknowledge", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "unacknowledge", resp.StatusCode, string(body))
 		}
 	}
 }
@@ -3428,6 +3678,9 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 	if v.LastRun != nil {
 		res.LastRun = unmarshalRunResponseBodyToJobsRun(v.LastRun)
 	}
+	if v.Acknowledged != nil {
+		res.Acknowledged = unmarshalAcknowledgementResponseBodyToJobsAcknowledgement(v.Acknowledged)
+	}
 
 	return res
 }
@@ -3599,20 +3852,34 @@ func unmarshalJobUsageResponseBodyToJobsJobUsage(v *JobUsageResponseBody) *jobs.
 	return res
 }
 
+// unmarshalAcknowledgementResponseBodyToJobsAcknowledgement builds a value of
+// type *jobs.Acknowledgement from a value of type *AcknowledgementResponseBody.
+func unmarshalAcknowledgementResponseBodyToJobsAcknowledgement(v *AcknowledgementResponseBody) *jobs.Acknowledgement {
+	res := &jobs.Acknowledgement{
+		RunID: *v.RunID,
+		At:    *v.At,
+		By:    *v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
+
 // unmarshalStateCountsResponseBodyToJobsStateCounts builds a value of type
 // *jobs.StateCounts from a value of type *StateCountsResponseBody.
 func unmarshalStateCountsResponseBodyToJobsStateCounts(v *StateCountsResponseBody) *jobs.StateCounts {
 	res := &jobs.StateCounts{
-		Failing: *v.Failing,
-		Blocked: *v.Blocked,
-		Overdue: *v.Overdue,
-		Stopped: *v.Stopped,
-		Running: *v.Running,
-		Queued:  *v.Queued,
-		OK:      *v.OK,
-		Idle:    *v.Idle,
-		Paused:  *v.Paused,
-		Done:    *v.Done,
+		Failing:      *v.Failing,
+		Acknowledged: *v.Acknowledged,
+		Blocked:      *v.Blocked,
+		Overdue:      *v.Overdue,
+		Stopped:      *v.Stopped,
+		Running:      *v.Running,
+		Queued:       *v.Queued,
+		OK:           *v.OK,
+		Idle:         *v.Idle,
+		Paused:       *v.Paused,
+		Done:         *v.Done,
 	}
 
 	return res
@@ -4030,6 +4297,7 @@ func unmarshalTimelineJobResponseBodyToJobsTimelineJob(v *TimelineJobResponseBod
 	res := &jobs.TimelineJob{
 		Name:          *v.Name,
 		State:         *v.State,
+		Acknowledged:  *v.Acknowledged,
 		MedianSeconds: v.MedianSeconds,
 	}
 	res.Groups = make([]string, len(v.Groups))

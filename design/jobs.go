@@ -132,6 +132,7 @@ var TimelineJob = Type("TimelineJob", func() {
 	RequiredAttribute("name", String, "Job name")
 	RequiredAttribute("groups", ArrayOf(String), "Groups of the job")
 	RequiredAttribute("state", String, "The state of the job, as list_jobs tells it", stateDSL)
+	RequiredAttribute("acknowledged", Boolean, "Whether the job is failing and its failure was acknowledged, as list_jobs tells it")
 	RequiredAttribute("runs", ArrayOf(TimelineRun), "Its runs kept that overlap the span, oldest first; when it has more finished runs in the span than the timeline draws one by one, its finished runs are in bins instead and runs holds only those that run or wait")
 	RequiredAttribute("bins", ArrayOf(TimelineBin), "Its finished runs gathered by time, oldest first, when it has too many in the span to draw one by one (a job every minute over a day); empty otherwise")
 	RequiredAttribute("planned", ArrayOf(TimelinePlan), "Its runs planned before the end of the span, from its schedule; none while paused")
@@ -318,6 +319,7 @@ var Job = Type("Job", func() {
 	RequiredAttribute("updated_at", String, "When the definition of the job last changed", timeDSL)
 	RequiredAttribute("version", String, versionDesc)
 	Attribute("file_error", String, "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed")
+	Attribute("acknowledged", Acknowledgement, "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise")
 })
 
 // JobSpec is a job to create.
@@ -415,8 +417,18 @@ var FileError = Type("FileError", func() {
 	RequiredAttribute("at", String, "When the error was found", timeDSL)
 })
 
+// Acknowledgement is the word of a person that the failure of a job was
+// seen to.
+var Acknowledgement = Type("Acknowledgement", func() {
+	RequiredAttribute("run_id", Int64, "The failed run acknowledged, the latest run of the job")
+	RequiredAttribute("at", String, "When it was acknowledged", timeDSL)
+	RequiredAttribute("by", String, "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)")
+	Attribute("note", String, "What was done about it, as given")
+})
+
 var StateCounts = Type("StateCounts", func() {
 	RequiredAttribute("failing", Int, "Jobs whose last run did not succeed")
+	RequiredAttribute("acknowledged", Int, "Failing jobs whose failure was acknowledged, which are not to see to; failing counts them too")
 	RequiredAttribute("blocked", Int, "Jobs whose run waits but cannot start until the job or its group is changed")
 	RequiredAttribute("overdue", Int, "Jobs with a within schedule past their deadline")
 	RequiredAttribute("stopped", Int, "Jobs whose last run was stopped on purpose")
@@ -560,6 +572,7 @@ var Status = Type("Status", func() {
 	RequiredAttribute("jobs", Int, "Number of jobs")
 	RequiredAttribute("running", Int, "Number of jobs running now")
 	RequiredAttribute("failing", Int, "Number of jobs whose last run did not succeed")
+	RequiredAttribute("acknowledged", Int, "Number of failing jobs whose failure was acknowledged, which are not to see to; failing counts them too")
 	RequiredAttribute("paused", Int, "Number of paused jobs")
 	RequiredAttribute("queued_runs", Int, "Number of runs that wait in the queue, those that cannot start too (see list_queue)")
 	Attribute("scheduler_checked_at", String, "When the scheduler last looked at the due jobs and the queue, which it does at least every 30 seconds; absent before it did. Long past, the scheduler is stuck: warnings tells scheduler_stalled", timeDSL)
@@ -650,7 +663,7 @@ var _ = Service("jobs", func() {
 		ServerInterceptor(ReadAccess)
 		Description("List jobs with their state, next run and latest run, sorted and in pages.")
 		Payload(func() {
-			Attribute("sort", String, "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)", func() {
+			Attribute("sort", String, "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, failing but acknowledged, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)", func() {
 				Enum("state", "name", "next_run", "last_run")
 				Default("state")
 			})
@@ -658,6 +671,7 @@ var _ = Service("jobs", func() {
 				Enum("asc", "desc")
 			})
 			Attribute("state", ArrayOf(String, stateDSL), "List only the jobs in these states, e.g. [\"failing\"]")
+			Attribute("acknowledged", Boolean, "false: leave out the failing jobs whose failure was acknowledged, to list the jobs to see to; true: list only those")
 			Attribute("tag", ArrayOf(String), "List only the jobs that have all these tags")
 			Attribute("group", String, "List only the jobs in this group", groupNameDSL)
 			Attribute("limit", Int, "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise", func() {
@@ -675,6 +689,7 @@ var _ = Service("jobs", func() {
 			Param("sort")
 			Param("order")
 			Param("state")
+			Param("acknowledged")
 			Param("tag")
 			Param("group")
 			Param("limit")
@@ -846,6 +861,35 @@ var _ = Service("jobs", func() {
 			DestructiveHint(false)
 			IdempotentHint(true)
 			OpenWorldHint(true)
+		})
+	})
+
+	Method("acknowledge", func() {
+		ServerInterceptor(WriteAccess)
+		Description("Acknowledge the failure of a failing job, its latest run, as seen to, without running it again: the job is then not among the jobs to see to, though it stays failing until a run succeeds; a run that fails after it is to see to again. Not a tool of MCP, so that a model does not put failures out of sight.")
+		Payload(func() {
+			nameDSL()
+			Attribute("note", String, "What was done about it, in a few words", func() { MaxLength(500) })
+		})
+		Result(Job)
+		Error("not_found", ErrorResult, "No job has the name")
+		Error("bad_request", ErrorResult, "The job is not failing")
+		HTTP(func() {
+			POST("/api/jobs/{name}/acknowledge")
+			Response("not_found", StatusNotFound)
+			Response("bad_request", StatusBadRequest)
+		})
+	})
+
+	Method("unacknowledge", func() {
+		ServerInterceptor(WriteAccess)
+		Description("Take back the acknowledgement of the failure of a job: a failing job is among the jobs to see to again.")
+		Payload(nameDSL)
+		Result(Job)
+		Error("not_found", ErrorResult, "No job has the name")
+		HTTP(func() {
+			DELETE("/api/jobs/{name}/acknowledge")
+			Response("not_found", StatusNotFound)
 		})
 	})
 

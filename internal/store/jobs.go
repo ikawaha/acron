@@ -63,6 +63,17 @@ type Job struct {
 	NextRunAt *time.Time
 	CreatedAt time.Time
 	UpdatedAt time.Time // when the definition last changed
+	// Ack is the failed run of the job a person acknowledged, so that the job
+	// is not to see to while that run is its latest; nil when none was.
+	Ack *Ack
+}
+
+// Ack is the word of a person that a failed run of a job was seen to.
+type Ack struct {
+	Run  int64     // the failed run, the latest of the job when acknowledged
+	At   time.Time // when it was acknowledged
+	By   string    // who acknowledged it, as the audit names them (kind:name)
+	Note string    // what was done about it, as given; empty for nothing
 }
 
 // Retry is how a job runs again a run that failed.
@@ -128,7 +139,8 @@ type IndexedFile struct {
 }
 
 const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
-	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.spread_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.check_spec, j.sandbox, j.history_days, j.notify_on, j.on_denied, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.spread_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.check_spec, j.sandbox, j.history_days, j.notify_on, j.on_denied, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at,
+	st.ack_run, st.ack_at, st.ack_by, st.ack_note`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
 
@@ -155,9 +167,14 @@ func scanJob(row scanner) (*Job, error) {
 		next       sql.NullInt64
 		created    int64
 		updated    int64
+		ackRun     sql.NullInt64
+		ackAt      sql.NullInt64
+		ackBy      string
+		ackNote    string
 	)
 	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
-		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &spread, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &check, &sandbox, &j.HistoryDays, &notifyOn, &j.OnDenied, &j.FileHash, &enabled, &next, &created, &updated)
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &spread, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &check, &sandbox, &j.HistoryDays, &notifyOn, &j.OnDenied, &j.FileHash, &enabled, &next, &created, &updated,
+		&ackRun, &ackAt, &ackBy, &ackNote)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -208,6 +225,9 @@ func scanJob(row scanner) (*Job, error) {
 	j.NextRunAt = fromNull(next)
 	j.CreatedAt = time.Unix(created, 0)
 	j.UpdatedAt = time.Unix(updated, 0)
+	if ackRun.Valid {
+		j.Ack = &Ack{Run: ackRun.Int64, At: time.Unix(ackAt.Int64, 0), By: ackBy, Note: ackNote}
+	}
 	return &j, nil
 }
 
@@ -389,6 +409,19 @@ func (s *Store) SetJobState(ctx context.Context, id int64, enabled bool, next *t
 		return ErrNotFound
 	}
 	return nil
+}
+
+// SetAck records that a person acknowledged a failed run of a job, or with
+// nil, takes the acknowledgement back.
+func (s *Store) SetAck(ctx context.Context, id int64, a *Ack) error {
+	var err error
+	if a == nil {
+		_, err = s.db.ExecContext(ctx, `UPDATE job_state SET ack_run=NULL, ack_at=NULL, ack_by='', ack_note='' WHERE id=?`, id)
+	} else {
+		_, err = s.db.ExecContext(ctx, `UPDATE job_state SET ack_run=?, ack_at=?, ack_by=?, ack_note=? WHERE id=?`,
+			a.Run, a.At.Unix(), a.By, a.Note, id)
+	}
+	return err
 }
 
 // SetNextRun updates only the next run time of a job.

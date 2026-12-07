@@ -2475,6 +2475,31 @@ var createJobResultFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged")},
+		JSONType:    "object",
+		Description: "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "The failed run acknowledged, the latest run of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it was acknowledged",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("by")},
+		JSONType:    "string",
+		Description: "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("note")},
+		JSONType:    "string",
+		Description: "What was done about it, as given",
+	},
 }
 var deleteGroupPayloadFields = []tools.FieldMetadata{
 	{
@@ -3686,6 +3711,31 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("acknowledged")},
+		JSONType:    "object",
+		Description: "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "The failed run acknowledged, the latest run of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it was acknowledged",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("by")},
+		JSONType:    "string",
+		Description: "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("note")},
+		JSONType:    "string",
+		Description: "What was done about it, as given",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs")},
 		JSONType:    "array",
 		Description: "Latest runs, newest first",
@@ -4553,7 +4603,7 @@ var listJobsPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sort")},
 		JSONType:    "string",
-		Description: "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
+		Description: "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, failing but acknowledged, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("order")},
@@ -4569,6 +4619,11 @@ var listJobsPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "List only the jobs in these states, e.g. [\"failing\"]",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged")},
+		JSONType:    "boolean",
+		Description: "false: leave out the failing jobs whose failure was acknowledged, to list the jobs to see to; true: list only those",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("tag")},
@@ -5551,6 +5606,31 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("acknowledged")},
+		JSONType:    "object",
+		Description: "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("acknowledged"), tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "The failed run acknowledged, the latest run of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("acknowledged"), tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it was acknowledged",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("acknowledged"), tools.FixedField("by")},
+		JSONType:    "string",
+		Description: "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("acknowledged"), tools.FixedField("note")},
+		JSONType:    "string",
+		Description: "What was done about it, as given",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("total")},
 		JSONType:    "integer",
 		Description: "Number of jobs that match the filters, on all pages",
@@ -5564,6 +5644,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("failing")},
 		JSONType:    "integer",
 		Description: "Jobs whose last run did not succeed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("acknowledged")},
+		JSONType:    "integer",
+		Description: "Failing jobs whose failure was acknowledged, which are not to see to; failing counts them too",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("blocked")},
@@ -7250,6 +7335,31 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged")},
+		JSONType:    "object",
+		Description: "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "The failed run acknowledged, the latest run of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it was acknowledged",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("by")},
+		JSONType:    "string",
+		Description: "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("note")},
+		JSONType:    "string",
+		Description: "What was done about it, as given",
+	},
 }
 var pauseJobsPayloadFields = []tools.FieldMetadata{
 	{
@@ -8279,6 +8389,31 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("file_error")},
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged")},
+		JSONType:    "object",
+		Description: "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "The failed run acknowledged, the latest run of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it was acknowledged",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("by")},
+		JSONType:    "string",
+		Description: "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("note")},
+		JSONType:    "string",
+		Description: "What was done about it, as given",
 	},
 }
 var rerunJobPayloadFields = []tools.FieldMetadata{
@@ -9430,6 +9565,31 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged")},
+		JSONType:    "object",
+		Description: "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "The failed run acknowledged, the latest run of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it was acknowledged",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("by")},
+		JSONType:    "string",
+		Description: "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("note")},
+		JSONType:    "string",
+		Description: "What was done about it, as given",
+	},
 }
 var resumeJobsPayloadFields = []tools.FieldMetadata{
 	{
@@ -10454,6 +10614,31 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("file_error")},
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged")},
+		JSONType:    "object",
+		Description: "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "The failed run acknowledged, the latest run of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it was acknowledged",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("by")},
+		JSONType:    "string",
+		Description: "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("acknowledged"), tools.FixedField("note")},
+		JSONType:    "string",
+		Description: "What was done about it, as given",
 	},
 }
 var runJobPayloadFields = []tools.FieldMetadata{
@@ -12084,6 +12269,31 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged")},
+		JSONType:    "object",
+		Description: "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "The failed run acknowledged, the latest run of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it was acknowledged",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("by")},
+		JSONType:    "string",
+		Description: "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("acknowledged"), tools.FixedField("note")},
+		JSONType:    "string",
+		Description: "What was done about it, as given",
 	},
 }
 
@@ -14881,6 +15091,9 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
 	}
+	if in.Acknowledged != nil {
+		out.Acknowledged = encodeAcknowledgementToAcknowledgementTransport(in.Acknowledged)
+	}
 	return json.Marshal(out)
 }
 
@@ -15023,6 +15236,9 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
+	}
+	if in.Acknowledged != nil {
+		out.Acknowledged = decodeAcknowledgementTransportToAcknowledgement(in.Acknowledged)
 	}
 	return out, nil
 }
@@ -15960,11 +16176,12 @@ func MarshalListJobsPayload(v *ListJobsPayload) ([]byte, error) {
 	_ = in
 	var out *toolhttp.ListJobsPayloadTransport
 	out = &toolhttp.ListJobsPayloadTransport{
-		Sort:   &in.Sort,
-		Order:  in.Order,
-		Group:  in.Group,
-		Limit:  in.Limit,
-		Offset: &in.Offset,
+		Sort:         &in.Sort,
+		Order:        in.Order,
+		Acknowledged: in.Acknowledged,
+		Group:        in.Group,
+		Limit:        in.Limit,
+		Offset:       &in.Offset,
 	}
 	if in.State != nil {
 		out.State = make([]string, len(in.State))
@@ -16002,9 +16219,10 @@ func UnmarshalListJobsPayload(data []byte) (*ListJobsPayload, error) {
 	_ = in
 	var out *ListJobsPayload
 	out = &ListJobsPayload{
-		Order: in.Order,
-		Group: in.Group,
-		Limit: in.Limit,
+		Order:        in.Order,
+		Acknowledged: in.Acknowledged,
+		Group:        in.Group,
+		Limit:        in.Limit,
 	}
 	if in.Sort != nil {
 		out.Sort = *in.Sort
@@ -16581,6 +16799,9 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
 	}
+	if in.Acknowledged != nil {
+		out.Acknowledged = encodeAcknowledgementToAcknowledgementTransport(in.Acknowledged)
+	}
 	return json.Marshal(out)
 }
 
@@ -16723,6 +16944,9 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
+	}
+	if in.Acknowledged != nil {
+		out.Acknowledged = decodeAcknowledgementTransportToAcknowledgement(in.Acknowledged)
 	}
 	return out, nil
 }
@@ -17288,6 +17512,9 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
 	}
+	if in.Acknowledged != nil {
+		out.Acknowledged = encodeAcknowledgementToAcknowledgementTransport(in.Acknowledged)
+	}
 	return json.Marshal(out)
 }
 
@@ -17430,6 +17657,9 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
+	}
+	if in.Acknowledged != nil {
+		out.Acknowledged = decodeAcknowledgementTransportToAcknowledgement(in.Acknowledged)
 	}
 	return out, nil
 }
@@ -18206,6 +18436,9 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
 	}
+	if in.Acknowledged != nil {
+		out.Acknowledged = encodeAcknowledgementToAcknowledgementTransport(in.Acknowledged)
+	}
 	return json.Marshal(out)
 }
 
@@ -18348,6 +18581,9 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
+	}
+	if in.Acknowledged != nil {
+		out.Acknowledged = decodeAcknowledgementTransportToAcknowledgement(in.Acknowledged)
 	}
 	return out, nil
 }
@@ -18854,6 +19090,13 @@ func validateListJobsPayloadJSONValue(path string, value any, description string
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "acknowledged":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "false: leave out the failing jobs whose failure was acknowledged, to list the jobs to see to; true: list only those",
+			); err != nil {
+				return err
+			}
 		case "group":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -18885,7 +19128,7 @@ func validateListJobsPayloadJSONValue(path string, value any, description string
 		case "sort":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
+				typed[key], "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, failing but acknowledged, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
 			); err != nil {
 				return err
 			}
@@ -18905,6 +19148,7 @@ func validateListJobsPayloadJSONValue(path string, value any, description string
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"acknowledged",
 				"group",
 				"limit",
 				"offset",
@@ -18914,6 +19158,22 @@ func validateListJobsPayloadJSONValue(path string, value any, description string
 				"tag",
 			})
 		}
+	}
+	return nil
+}
+
+// validateBooleanJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBooleanJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "boolean", "null", description)
+	}
+	_, ok := value.(bool)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "boolean", decodedJSONType(value), description)
 	}
 	return nil
 }
@@ -19065,6 +19325,13 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "acknowledged":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Failing jobs whose failure was acknowledged, which are not to see to; failing counts them too",
+			); err != nil {
+				return err
+			}
 		case "blocked":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -19137,6 +19404,7 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"acknowledged",
 				"blocked",
 				"done",
 				"failing",
@@ -19281,6 +19549,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "acknowledged":
+			if err := validateListJobsResultAcknowledgementTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the job is failing and a person acknowledged its failure, its latest run, as seen to (acknowledge): the job is not among those to see to until a run fails again; absent otherwise",
+			); err != nil {
+				return err
+			}
 		case "allowed_tools":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -19647,6 +19922,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"acknowledged",
 				"allowed_tools",
 				"blackout",
 				"catch_up",
@@ -19701,6 +19977,85 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"workdir",
 			})
 		}
+	}
+	return nil
+}
+
+// validateListJobsResultAcknowledgementTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultAcknowledgementTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When it was acknowledged",
+			); err != nil {
+				return err
+			}
+		case "by":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)",
+			); err != nil {
+				return err
+			}
+		case "note":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What was done about it, as given",
+			); err != nil {
+				return err
+			}
+		case "run_id":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The failed run acknowledged, the latest run of the job",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"at",
+				"by",
+				"note",
+				"run_id",
+			})
+		}
+	}
+	return nil
+}
+
+// validateInt64JSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateInt64JSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
+	}
+	typed, ok := value.(json.Number)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
+	}
+	if _, err := strconv.ParseInt(typed.String(), 10, 64); err != nil {
+		return invalidGeneratedFieldTypeError(field, "integer", "number", description)
 	}
 	return nil
 }
@@ -19785,22 +20140,6 @@ func validateListJobsResultCheckTransportJSONValue(path string, value any, descr
 				"timeout",
 			})
 		}
-	}
-	return nil
-}
-
-// validateBooleanJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateBooleanJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "boolean", "null", description)
-	}
-	_, ok := value.(bool)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "boolean", decodedJSONType(value), description)
 	}
 	return nil
 }
@@ -20045,25 +20384,6 @@ func validateNumberJSONValue(path string, value any, description string) error {
 	_, ok := value.(json.Number)
 	if !ok {
 		return invalidGeneratedFieldTypeError(field, "number", decodedJSONType(value), description)
-	}
-	return nil
-}
-
-// validateInt64JSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateInt64JSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
-	}
-	typed, ok := value.(json.Number)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
-	}
-	if _, err := strconv.ParseInt(typed.String(), 10, 64); err != nil {
-		return invalidGeneratedFieldTypeError(field, "integer", "number", description)
 	}
 	return nil
 }
@@ -24335,6 +24655,16 @@ func decodeJobUsageTransportToJobUsage(v *toolhttp.JobUsageTransport) *JobUsage 
 
 	return res
 }
+func decodeAcknowledgementTransportToAcknowledgement(v *toolhttp.AcknowledgementTransport) *Acknowledgement {
+	res := &Acknowledgement{
+		RunID: *v.RunID,
+		At:    *v.At,
+		By:    *v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
 func encodeQueueWaitToQueueWaitTransport(v *QueueWait) *toolhttp.QueueWaitTransport {
 	res := &toolhttp.QueueWaitTransport{
 		Kind:          &v.Kind,
@@ -24398,6 +24728,16 @@ func encodeJobUsageToJobUsageTransport(v *JobUsage) *toolhttp.JobUsageTransport 
 		Runs7d:     &v.Runs7d,
 		CostUsd24h: &v.CostUsd24h,
 		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+func encodeAcknowledgementToAcknowledgementTransport(v *Acknowledgement) *toolhttp.AcknowledgementTransport {
+	res := &toolhttp.AcknowledgementTransport{
+		RunID: &v.RunID,
+		At:    &v.At,
+		By:    &v.By,
+		Note:  v.Note,
 	}
 
 	return res
@@ -24575,6 +24915,9 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 	if v.LastRun != nil {
 		res.LastRun = decodeRunTransportToRun(v.LastRun)
 	}
+	if v.Acknowledged != nil {
+		res.Acknowledged = decodeAcknowledgementTransportToAcknowledgement(v.Acknowledged)
+	}
 
 	return res
 }
@@ -24708,6 +25051,9 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToRunTransport(v.LastRun)
+	}
+	if v.Acknowledged != nil {
+		res.Acknowledged = encodeAcknowledgementToAcknowledgementTransport(v.Acknowledged)
 	}
 
 	return res
@@ -24986,16 +25332,17 @@ func encodeSeenItemToSeenItemTransport(v *SeenItem) *toolhttp.SeenItemTransport 
 }
 func decodeStateCountsTransportToStateCounts(v *toolhttp.StateCountsTransport) *StateCounts {
 	res := &StateCounts{
-		Failing: *v.Failing,
-		Blocked: *v.Blocked,
-		Overdue: *v.Overdue,
-		Stopped: *v.Stopped,
-		Running: *v.Running,
-		Queued:  *v.Queued,
-		OK:      *v.OK,
-		Idle:    *v.Idle,
-		Paused:  *v.Paused,
-		Done:    *v.Done,
+		Failing:      *v.Failing,
+		Acknowledged: *v.Acknowledged,
+		Blocked:      *v.Blocked,
+		Overdue:      *v.Overdue,
+		Stopped:      *v.Stopped,
+		Running:      *v.Running,
+		Queued:       *v.Queued,
+		OK:           *v.OK,
+		Idle:         *v.Idle,
+		Paused:       *v.Paused,
+		Done:         *v.Done,
 	}
 
 	return res
@@ -25020,16 +25367,17 @@ func decodeTagCountTransportToTagCount(v *toolhttp.TagCountTransport) *TagCount 
 }
 func encodeStateCountsToStateCountsTransport(v *StateCounts) *toolhttp.StateCountsTransport {
 	res := &toolhttp.StateCountsTransport{
-		Failing: &v.Failing,
-		Blocked: &v.Blocked,
-		Overdue: &v.Overdue,
-		Stopped: &v.Stopped,
-		Running: &v.Running,
-		Queued:  &v.Queued,
-		OK:      &v.OK,
-		Idle:    &v.Idle,
-		Paused:  &v.Paused,
-		Done:    &v.Done,
+		Failing:      &v.Failing,
+		Acknowledged: &v.Acknowledged,
+		Blocked:      &v.Blocked,
+		Overdue:      &v.Overdue,
+		Stopped:      &v.Stopped,
+		Running:      &v.Running,
+		Queued:       &v.Queued,
+		OK:           &v.OK,
+		Idle:         &v.Idle,
+		Paused:       &v.Paused,
+		Done:         &v.Done,
 	}
 
 	return res

@@ -55,6 +55,7 @@ var commands = map[string]command{
 	"items":     {"the items the check of a job took: items [-status done|failed|dead] <name>; -reset [-keys a,b] forgets them", cmdItems},
 	"rerun":     {"run a past run of a job again, with its input: rerun [-force] <name> <run-id>", cmdRerun},
 	"cancel":    {"stop the running run of a job: cancel <name>", cmdAction("cancel")},
+	"ack":       {"acknowledge the failure of a failing job, its latest run, as seen to, without running it again: ack [-m note] <name>; it is then not among the jobs to see to until a run fails again; -undo takes it back", cmdAck},
 	"rm":        {"delete a job with its runs and logs: rm <name>", cmdAction("rm")},
 	"ui":        {"open the dashboard in the browser; -logout ends its logins in every browser", cmdUI},
 	"audit":     {"list the operations that changed or ran something, the newest first: audit [-job name | -group name] [-n 50]", cmdAudit},

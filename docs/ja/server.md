@@ -213,6 +213,7 @@ server:
 | 操作の記録 | `GET /audit` | `list_audit` | `audit` | ○ | ○ |
 | ジョブを作る・変える・消す | `POST /api/jobs`、`PATCH`・`DELETE /api/jobs/{name}` | `create_job`、`update_job`、`delete_job` | `create`、`rm` | — | ○ |
 | 一時停止・再開（1 つ、まとめて） | `POST /api/jobs/{name}/pause`・`resume`、`POST /api/jobs/pause`・`resume` | `pause_job`、`resume_job`、`pause_jobs`、`resume_jobs` | `pause`、`resume` | — | ○ |
+| 失敗を対応済みにする・取り消す | `POST`・`DELETE /api/jobs/{name}/acknowledge` | —（ツールにしない） | `ack`、`ack -undo` | — | ○ |
 | 今すぐ実行・やり直し・取り消し | `POST /api/jobs/{name}/run`、`…/runs/{run}/rerun`、`…/cancel` | `run_job`、`rerun_job`、`cancel_job` | `run`、`rerun`、`cancel` | — | ○ |
 | 試しに実行（事前チェックのコマンドが動く） | `POST /api/jobs/{name}/dry-run` | `dry_run_job` | `run -dry-run` | — | ○ |
 | 項目を戻す | `POST /api/jobs/{name}/items/reset` | `reset_items` | `items -reset` | — | ○ |

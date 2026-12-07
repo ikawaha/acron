@@ -44,6 +44,16 @@ func ResumeJobsPath(name string) string {
 	return fmt.Sprintf("/api/jobs/%v/resume", name)
 }
 
+// AcknowledgeJobsPath returns the URL path to the jobs service acknowledge HTTP endpoint.
+func AcknowledgeJobsPath(name string) string {
+	return fmt.Sprintf("/api/jobs/%v/acknowledge", name)
+}
+
+// UnacknowledgeJobsPath returns the URL path to the jobs service unacknowledge HTTP endpoint.
+func UnacknowledgeJobsPath(name string) string {
+	return fmt.Sprintf("/api/jobs/%v/acknowledge", name)
+}
+
 // PauseJobsJobsPath returns the URL path to the jobs service pause_jobs HTTP endpoint.
 func PauseJobsJobsPath() string {
 	return "/api/jobs/pause"

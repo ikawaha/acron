@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"reflect"
+	"slices"
 	"sort"
 	"testing"
 
@@ -28,7 +29,8 @@ func (c countAccess) WriteAccess(_ context.Context, info genjobs.WriteAccessInfo
 // Every method of the jobs service checks the role with one access: the
 // ones that change or run something with WriteAccess, which are the MCP
 // tools not marked read only (and dry_run_job, which runs the check of a
-// job), each named for the audit as its tool.
+// job), each named for the audit as its tool, but those that are not tools
+// (notTools).
 func TestAccessOfMethods(t *testing.T) {
 	c := countAccess{read: map[string]int{}, write: map[string]int{}}
 	e := reflect.ValueOf(genjobs.NewEndpoints(fakeJobs{}, c)).Elem()
@@ -60,8 +62,8 @@ func TestAccessOfMethods(t *testing.T) {
 	// The methods that change or run something, named here once more, so
 	// that a method of the REST API only (no tool to compare with) given
 	// ReadAccess by mistake is told.
-	want := []string{"Cancel", "Create", "CreateGroup", "Delete", "DeleteGroup", "DryRun", "Pause", "PauseJobs",
-		"Rerun", "ResetItems", "Resume", "ResumeJobs", "Run", "Update", "UpdateGroup"}
+	want := []string{"Acknowledge", "Cancel", "Create", "CreateGroup", "Delete", "DeleteGroup", "DryRun", "Pause", "PauseJobs",
+		"Rerun", "ResetItems", "Resume", "ResumeJobs", "Run", "Unacknowledge", "Update", "UpdateGroup"}
 	var got []string
 	for m, n := range c.write {
 		if n > 0 {
@@ -85,6 +87,15 @@ func TestAccessOfMethods(t *testing.T) {
 		ro := tool.Annotations != nil && tool.Annotations.ReadOnlyHint != nil && *tool.Annotations.ReadOnlyHint
 		if !ro || tool.Name == "dry_run_job" {
 			tools = append(tools, tool.Name)
+		}
+	}
+	// The methods that change something but are not tools of MCP: a model is
+	// not to acknowledge failures, which puts them out of sight.
+	notTools := []string{"acknowledge_job", "unacknowledge_job"}
+	writes = slices.DeleteFunc(writes, func(w string) bool { return slices.Contains(notTools, w) })
+	for _, w := range notTools {
+		if slices.Contains(tools, w) {
+			t.Errorf("%s is a tool of MCP", w)
 		}
 	}
 	sort.Strings(writes)

@@ -12,6 +12,7 @@ import (
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	mcpjobs "github.com/ikawaha/acron/gen/mcp_jobs"
+	"github.com/ikawaha/acron/internal/service"
 	"github.com/ikawaha/acron/internal/store"
 	goa "goa.design/goa/v3/pkg"
 )
@@ -50,7 +51,8 @@ func (access) WriteAccess(ctx context.Context, info genjobs.WriteAccessInfo, nex
 		}
 		return nil, genjobs.MakeForbidden(err)
 	}
-	res, err := next(ctx, info.RawPayload())
+	// Who it is, for what the method keeps of it (who acknowledged a failure).
+	res, err := next(service.WithCaller(ctx, id.Kind+":"+id.Name), info.RawPayload())
 	if err != nil && call != nil {
 		call.status = errorStatus(err)
 	}
@@ -128,6 +130,7 @@ func toolTarget(tool string, args json.RawMessage) string {
 var actions = map[string]string{
 	"Create": "create_job", "Update": "update_job", "Delete": "delete_job",
 	"Pause": "pause_job", "Resume": "resume_job", "PauseJobs": "pause_jobs", "ResumeJobs": "resume_jobs",
+	"Acknowledge": "acknowledge_job", "Unacknowledge": "unacknowledge_job",
 	"Run": "run_job", "Rerun": "rerun_job", "DryRun": "dry_run_job", "ResetItems": "reset_items", "Cancel": "cancel_job",
 	"CreateGroup": "create_group", "UpdateGroup": "update_group", "DeleteGroup": "delete_group",
 }

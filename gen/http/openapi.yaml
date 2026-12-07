@@ -369,7 +369,7 @@ paths:
             parameters:
                 - name: sort
                   in: query
-                  description: 'Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)'
+                  description: 'Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, failing but acknowledged, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)'
                   required: false
                   type: string
                   default: state
@@ -405,6 +405,11 @@ paths:
                         - paused
                         - done
                   collectionFormat: multi
+                - name: acknowledged
+                  in: query
+                  description: 'false: leave out the failing jobs whose failure was acknowledged, to list the jobs to see to; true: list only those'
+                  required: false
+                  type: boolean
                 - name: tag
                   in: query
                   description: List only the jobs that have all these tags
@@ -716,6 +721,144 @@ paths:
                             id: 123abc
                             message: parameter 'p' must be an integer
                             name: conflict
+                            temporary: false
+                            timeout: false
+            schemes:
+                - http
+    /api/jobs/{name}/acknowledge:
+        post:
+            tags:
+                - jobs
+            summary: acknowledge jobs
+            description: 'Acknowledge the failure of a failing job, its latest run, as seen to, without running it again: the job is then not among the jobs to see to, though it stays failing until a run succeeds; a run that fails after it is to see to again. Not a tool of MCP, so that a model does not put failures out of sight.'
+            operationId: jobs#acknowledge
+            parameters:
+                - name: name
+                  in: path
+                  description: Job name
+                  required: true
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                - name: AcknowledgeRequestBody
+                  in: body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/JobsAcknowledgeRequestBody'
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/Job'
+                        required:
+                            - name
+                            - schedule
+                            - kind
+                            - workdir
+                            - schedule_text
+                            - timeout_minutes
+                            - catch_up
+                            - weight
+                            - enabled
+                            - state
+                            - recent_runs
+                            - consecutive_failures
+                            - created_at
+                            - updated_at
+                            - version
+                "400":
+                    description: 'bad_request: The job is not failing'
+                    schema:
+                        $ref: '#/definitions/JobsAcknowledgeBadRequestResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: bad_request
+                            temporary: false
+                            timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    schema:
+                        $ref: '#/definitions/JobsAcknowledgeForbiddenResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: forbidden
+                            temporary: false
+                            timeout: false
+                "404":
+                    description: 'not_found: No job has the name'
+                    schema:
+                        $ref: '#/definitions/JobsAcknowledgeNotFoundResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: not_found
+                            temporary: false
+                            timeout: false
+            schemes:
+                - http
+        delete:
+            tags:
+                - jobs
+            summary: unacknowledge jobs
+            description: 'Take back the acknowledgement of the failure of a job: a failing job is among the jobs to see to again.'
+            operationId: jobs#unacknowledge
+            parameters:
+                - name: name
+                  in: path
+                  description: Job name
+                  required: true
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/Job'
+                        required:
+                            - name
+                            - schedule
+                            - kind
+                            - workdir
+                            - schedule_text
+                            - timeout_minutes
+                            - catch_up
+                            - weight
+                            - enabled
+                            - state
+                            - recent_runs
+                            - consecutive_failures
+                            - created_at
+                            - updated_at
+                            - version
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    schema:
+                        $ref: '#/definitions/JobsUnacknowledgeForbiddenResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: forbidden
+                            temporary: false
+                            timeout: false
+                "404":
+                    description: 'not_found: No job has the name'
+                    schema:
+                        $ref: '#/definitions/JobsUnacknowledgeNotFoundResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: not_found
                             temporary: false
                             timeout: false
             schemes:
@@ -1590,6 +1733,7 @@ paths:
                             - jobs
                             - running
                             - failing
+                            - acknowledged
                             - paused
                             - queued_runs
                             - blocked
@@ -1728,6 +1872,37 @@ paths:
             schemes:
                 - http
 definitions:
+    Acknowledgement:
+        title: Acknowledgement
+        type: object
+        properties:
+            at:
+                type: string
+                description: When it was acknowledged
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
+            by:
+                type: string
+                description: Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)
+                example: Tempora aut cupiditate.
+            note:
+                type: string
+                description: What was done about it, as given
+                example: Ducimus error voluptas ratione.
+            run_id:
+                type: integer
+                description: The failed run acknowledged, the latest run of the job
+                example: 6324730638488110755
+                format: int64
+        example:
+            at: "2026-11-26T09:00:00+09:00"
+            by: Tempora aut cupiditate.
+            note: Ducimus error voluptas ratione.
+            run_id: 6324730638488110755
+        required:
+            - run_id
+            - at
+            - by
     AuditEntry:
         title: AuditEntry
         type: object
@@ -1911,6 +2086,11 @@ definitions:
         example:
             error: Odit mollitia vel rerum.
             job:
+                acknowledged:
+                    at: "2026-11-26T09:00:00+09:00"
+                    by: Tempora aut cupiditate.
+                    note: Ducimus error voluptas ratione.
+                    run_id: 6324730638488110755
                 allowed_tools:
                     - Read
                     - Bash(git log:*)
@@ -2196,6 +2376,11 @@ definitions:
                 example:
                     - error: Odit mollitia vel rerum.
                       job:
+                        acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
                         allowed_tools:
                             - Read
                             - Bash(git log:*)
@@ -2467,6 +2652,11 @@ definitions:
                       run: running
                     - error: Odit mollitia vel rerum.
                       job:
+                        acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
                         allowed_tools:
                             - Read
                             - Bash(git log:*)
@@ -2738,6 +2928,11 @@ definitions:
                       run: running
                     - error: Odit mollitia vel rerum.
                       job:
+                        acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
                         allowed_tools:
                             - Read
                             - Bash(git log:*)
@@ -3009,6 +3204,11 @@ definitions:
                       run: running
                     - error: Odit mollitia vel rerum.
                       job:
+                        acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
                         allowed_tools:
                             - Read
                             - Bash(git log:*)
@@ -3282,6 +3482,11 @@ definitions:
             jobs:
                 - error: Odit mollitia vel rerum.
                   job:
+                    acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
                     allowed_tools:
                         - Read
                         - Bash(git log:*)
@@ -3553,6 +3758,11 @@ definitions:
                   run: running
                 - error: Odit mollitia vel rerum.
                   job:
+                    acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
                     allowed_tools:
                         - Read
                         - Bash(git log:*)
@@ -3824,6 +4034,11 @@ definitions:
                   run: running
                 - error: Odit mollitia vel rerum.
                   job:
+                    acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
                     allowed_tools:
                         - Read
                         - Bash(git log:*)
@@ -4095,6 +4310,11 @@ definitions:
                   run: running
                 - error: Odit mollitia vel rerum.
                   job:
+                    acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
                     allowed_tools:
                         - Read
                         - Bash(git log:*)
@@ -5165,6 +5385,8 @@ definitions:
         title: Job
         type: object
         properties:
+            acknowledged:
+                $ref: '#/definitions/Acknowledgement'
             allowed_tools:
                 type: array
                 items:
@@ -5532,6 +5754,11 @@ definitions:
                 description: Absolute path of the working directory
                 example: /Users/me/src/project
         example:
+            acknowledged:
+                at: "2026-11-26T09:00:00+09:00"
+                by: Tempora aut cupiditate.
+                note: Ducimus error voluptas ratione.
+                run_id: 6324730638488110755
             allowed_tools:
                 - Read
                 - Bash(git log:*)
@@ -5947,6 +6174,11 @@ definitions:
                 runs: 1497953859444496464
                 tentative: false
             job:
+                acknowledged:
+                    at: "2026-11-26T09:00:00+09:00"
+                    by: Tempora aut cupiditate.
+                    note: Ducimus error voluptas ratione.
+                    run_id: 6324730638488110755
                 allowed_tools:
                     - Read
                     - Bash(git log:*)
@@ -6388,7 +6620,12 @@ definitions:
                     $ref: '#/definitions/Job'
                 description: Jobs on this page, in the order asked for
                 example:
-                    - allowed_tools:
+                    - acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
+                      allowed_tools:
                         - Read
                         - Bash(git log:*)
                       blackout:
@@ -6654,7 +6891,12 @@ definitions:
                         - Similique molestiae unde corrupti.
                       weight: 5914844731386143583
                       workdir: /Users/me/src/project
-                    - allowed_tools:
+                    - acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
+                      allowed_tools:
                         - Read
                         - Bash(git log:*)
                       blackout:
@@ -6937,6 +7179,7 @@ definitions:
                 format: int64
         example:
             counts:
+                acknowledged: 4306732617448162919
                 blocked: 4843275048491077473
                 done: 6812787858477731199
                 failing: 2196071349674700215
@@ -6957,7 +7200,12 @@ definitions:
                   file: Alias ut alias omnis sunt.
                   name: Nostrum voluptatem molestias accusantium ut qui optio.
             jobs:
-                - allowed_tools:
+                - acknowledged:
+                    at: "2026-11-26T09:00:00+09:00"
+                    by: Tempora aut cupiditate.
+                    note: Ducimus error voluptas ratione.
+                    run_id: 6324730638488110755
+                  allowed_tools:
                     - Read
                     - Bash(git log:*)
                   blackout:
@@ -7223,7 +7471,12 @@ definitions:
                     - Similique molestiae unde corrupti.
                   weight: 5914844731386143583
                   workdir: /Users/me/src/project
-                - allowed_tools:
+                - acknowledged:
+                    at: "2026-11-26T09:00:00+09:00"
+                    by: Tempora aut cupiditate.
+                    note: Ducimus error voluptas ratione.
+                    run_id: 6324730638488110755
+                  allowed_tools:
                     - Read
                     - Bash(git log:*)
                   blackout:
@@ -7896,6 +8149,146 @@ definitions:
             - runs_7d
             - cost_usd_24h
             - cost_usd_7d
+    JobsAcknowledgeBadRequestResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: false
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: false
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: false
+        description: Error response result type (default view)
+        example:
+            fault: false
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: false
+            timeout: false
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
+    JobsAcknowledgeForbiddenResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: true
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: true
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: false
+        description: Error response result type (default view)
+        example:
+            fault: true
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: true
+            timeout: false
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
+    JobsAcknowledgeNotFoundResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: false
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: true
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: false
+        description: Error response result type (default view)
+        example:
+            fault: false
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: true
+            timeout: false
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
+    JobsAcknowledgeRequestBody:
+        title: JobsAcknowledgeRequestBody
+        type: object
+        properties:
+            note:
+                type: string
+                description: What was done about it, in a few words
+                example: jc1
+                maxLength: 500
+        example:
+            note: jc1
     JobsAuditForbiddenResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -10439,6 +10832,92 @@ definitions:
             - temporary
             - timeout
             - fault
+    JobsUnacknowledgeForbiddenResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: false
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: true
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: true
+        description: Error response result type (default view)
+        example:
+            fault: false
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: true
+            timeout: true
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
+    JobsUnacknowledgeNotFoundResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: false
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: true
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: true
+        description: Error response result type (default view)
+        example:
+            fault: false
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: true
+            timeout: true
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
     JobsUpdateBadRequestResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -12744,6 +13223,11 @@ definitions:
         title: StateCounts
         type: object
         properties:
+            acknowledged:
+                type: integer
+                description: Failing jobs whose failure was acknowledged, which are not to see to; failing counts them too
+                example: 4306732617448162919
+                format: int64
             blocked:
                 type: integer
                 description: Jobs whose run waits but cannot start until the job or its group is changed
@@ -12795,6 +13279,7 @@ definitions:
                 example: 1098453978006795474
                 format: int64
         example:
+            acknowledged: 4306732617448162919
             blocked: 4843275048491077473
             done: 6812787858477731199
             failing: 2196071349674700215
@@ -12807,6 +13292,7 @@ definitions:
             stopped: 1098453978006795474
         required:
             - failing
+            - acknowledged
             - blocked
             - overdue
             - stopped
@@ -12820,6 +13306,11 @@ definitions:
         title: Status
         type: object
         properties:
+            acknowledged:
+                type: integer
+                description: Number of failing jobs whose failure was acknowledged, which are not to see to; failing counts them too
+                example: 3223899097066785183
+                format: int64
             blocked:
                 type: array
                 items:
@@ -12933,6 +13424,7 @@ definitions:
                     - kind: mcp_over_tcp
                       message: Distinctio nihil.
         example:
+            acknowledged: 3223899097066785183
             blocked:
                 - job: Et voluptatem libero quia.
                   queued_at: "2026-11-26T09:00:00+09:00"
@@ -12995,6 +13487,7 @@ definitions:
             - jobs
             - running
             - failing
+            - acknowledged
             - paused
             - queued_runs
             - blocked
@@ -13032,7 +13525,8 @@ definitions:
                     $ref: '#/definitions/TimelineJob'
                 description: The jobs, by name
                 example:
-                    - bins:
+                    - acknowledged: false
+                      bins:
                         - failed: 256781374922381021
                           from: "2026-11-26T09:00:00+09:00"
                           run_id: 4244011463281256988
@@ -13101,7 +13595,8 @@ definitions:
                           status: Nobis neque provident aut quis fugit dolor.
                           trigger: Consequatur voluptatibus.
                       state: overdue
-                    - bins:
+                    - acknowledged: false
+                      bins:
                         - failed: 256781374922381021
                           from: "2026-11-26T09:00:00+09:00"
                           run_id: 4244011463281256988
@@ -13170,7 +13665,8 @@ definitions:
                           status: Nobis neque provident aut quis fugit dolor.
                           trigger: Consequatur voluptatibus.
                       state: overdue
-                    - bins:
+                    - acknowledged: false
+                      bins:
                         - failed: 256781374922381021
                           from: "2026-11-26T09:00:00+09:00"
                           run_id: 4244011463281256988
@@ -13252,7 +13748,8 @@ definitions:
         example:
             from: "2026-11-26T09:00:00+09:00"
             jobs:
-                - bins:
+                - acknowledged: false
+                  bins:
                     - failed: 256781374922381021
                       from: "2026-11-26T09:00:00+09:00"
                       run_id: 4244011463281256988
@@ -13321,7 +13818,8 @@ definitions:
                       status: Nobis neque provident aut quis fugit dolor.
                       trigger: Consequatur voluptatibus.
                   state: overdue
-                - bins:
+                - acknowledged: false
+                  bins:
                     - failed: 256781374922381021
                       from: "2026-11-26T09:00:00+09:00"
                       run_id: 4244011463281256988
@@ -13390,7 +13888,8 @@ definitions:
                       status: Nobis neque provident aut quis fugit dolor.
                       trigger: Consequatur voluptatibus.
                   state: overdue
-                - bins:
+                - acknowledged: false
+                  bins:
                     - failed: 256781374922381021
                       from: "2026-11-26T09:00:00+09:00"
                       run_id: 4244011463281256988
@@ -13517,6 +14016,10 @@ definitions:
         title: TimelineJob
         type: object
         properties:
+            acknowledged:
+                type: boolean
+                description: Whether the job is failing and its failure was acknowledged, as list_jobs tells it
+                example: false
             bins:
                 type: array
                 items:
@@ -13629,6 +14132,7 @@ definitions:
                     - paused
                     - done
         example:
+            acknowledged: false
             bins:
                 - failed: 256781374922381021
                   from: "2026-11-26T09:00:00+09:00"
@@ -13702,6 +14206,7 @@ definitions:
             - name
             - groups
             - state
+            - acknowledged
             - runs
             - bins
             - planned

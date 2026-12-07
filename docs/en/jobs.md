@@ -193,6 +193,18 @@ A run keeps what it gave to the process when it started (the input): the prompt 
 - **A run before it started** (`pending`): nothing was done yet, so the next time the daemon starts, it puts it back in the queue and runs it.
 - **A run that was running**: acron records it as aborted (`aborted`). If `retry.on` has `aborted`, it is retried.
 
+## Marking a failure as handled (acknowledge)
+
+You can mark a failed job as handled without running it again ("Mark as handled" in the dashboard, `acron ack [-m note] <name>`, `POST /api/jobs/{name}/acknowledge`). It takes a failure you fixed by hand, or decided not to run again, off the jobs to see to. A `once` job stays paused and failing after its time, which is what it is most for.
+
+- **What is marked**: the failure of the latest run of the job. The job stays failing (`failing`), and its records are not changed. It is no longer among the jobs to see to (the "To see to" of the overview and the summary page, the count of jobs in the header, the count in the menu bar of the app, the "to see to" on the heads of groups in the list, the order of the timeline)
+- **When it fails again**: a run that fails after it puts the job among the jobs to see to again; a run that succeeds makes it `ok` as usual. One mark does not hide the failures that follow
+- **Note**: you can add what was done, up to 500 characters. Which run was marked, by whom and when, with the note, show in the detail of the job, in `acron show`, and in `acknowledged` of `list_jobs` and `get_job`. In the list, the state gets a "handled" mark (`failing(ack)` in `acron ls`). The operation is in the audit log too (`acknowledge_job`, `unacknowledge_job`)
+- **Taking it back**: "Undo" in the detail of the job, or `acron ack -undo <name>` (`DELETE /api/jobs/{name}/acknowledge`), puts the job among the jobs to see to again
+- **What can be marked**: failing jobs only. Blocked (`blocked`) and overdue (`overdue`) are states that still go on, and cannot be marked. It needs the role write
+- **API**: `acknowledged: false` of `list_jobs` gives the jobs to see to, without the failures marked as handled, and `true` only those. `counts.acknowledged`, and `acknowledged` of `status`, are the number of them, which `failing` counts too. With `sort: state`, they come after the jobs to see to, before the stopped ones
+- **MCP**: it is not a tool, so that a model does not put failures out of sight: a person does it in the dashboard or the CLI
+
 ## Environment variables for jobs
 
 A job (the check, the command, and `claude` of a prompt job) receives only some of the environment variables of the daemon. This is so that a token in the shell that ran `acron daemon` does not reach every job (including prompt jobs that receive items from outside).

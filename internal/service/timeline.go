@@ -41,9 +41,9 @@ func (s *Service) ListTimeline(ctx context.Context, p *genjobs.ListTimelinePaylo
 	if err != nil {
 		return nil, err
 	}
-	state := make(map[string]string, len(views))
+	byName := make(map[string]*genjobs.Job, len(views))
 	for _, v := range views {
-		state[v.Name] = v.State
+		byName[v.Name] = v
 	}
 	runs, err := s.store.RunsBetween(ctx, from, to)
 	if err != nil {
@@ -59,7 +59,8 @@ func (s *Service) ListTimeline(ctx context.Context, p *genjobs.ListTimelinePaylo
 		if err != nil {
 			return nil, err
 		}
-		tj := &genjobs.TimelineJob{Name: j.Name, Groups: nonNilStrings(j.Groups), State: state[j.Name],
+		v := byName[j.Name]
+		tj := &genjobs.TimelineJob{Name: j.Name, Groups: nonNilStrings(j.Groups), State: v.State, Acknowledged: v.Acknowledged != nil,
 			Runs: make([]*genjobs.TimelineRun, 0, len(byJob[j.ID])), Bins: []*genjobs.TimelineBin{}, Planned: s.planned(ctx, j, now, to)}
 		if ok {
 			m := int(est.Median / time.Second)

@@ -37,14 +37,15 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 	return func(r *http.Request) (*jobs.ListPayload, error) {
 		var payload *jobs.ListPayload
 		var (
-			sort   string
-			order  *string
-			state  []string
-			tag    []string
-			group  *string
-			limit  *int
-			offset int
-			err    error
+			sort         string
+			order        *string
+			state        []string
+			acknowledged *bool
+			tag          []string
+			group        *string
+			limit        *int
+			offset       int
+			err          error
 		)
 		qp := r.URL.Query()
 		sortRaw := qp.Get("sort")
@@ -69,6 +70,16 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 		for _, e := range state {
 			if !(e == "failing" || e == "blocked" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
 				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+			}
+		}
+		{
+			acknowledgedRaw := qp.Get("acknowledged")
+			if acknowledgedRaw != "" {
+				v, err2 := strconv.ParseBool(acknowledgedRaw)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("acknowledged", acknowledgedRaw, "boolean"))
+				}
+				acknowledged = &v
 			}
 		}
 		tag = qp["tag"]
@@ -116,7 +127,7 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 		if err != nil {
 			return payload, err
 		}
-		payload = NewListPayload(sort, order, state, tag, group, limit, offset)
+		payload = NewListPayload(sort, order, state, acknowledged, tag, group, limit, offset)
 
 		return payload, nil
 	}
@@ -703,6 +714,190 @@ func EncodeResumeError(encoder func(context.Context, http.ResponseWriter) goahtt
 				body = formatter(ctx, res)
 			} else {
 				body = NewResumeForbiddenResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusForbidden)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
+// EncodeAcknowledgeResponse returns an encoder for responses returned by the
+// jobs acknowledge endpoint.
+func EncodeAcknowledgeResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.Job)
+		enc := encoder(ctx, w)
+		body := NewAcknowledgeResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeAcknowledgeRequest returns a decoder for requests sent to the jobs
+// acknowledge endpoint.
+func DecodeAcknowledgeRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.AcknowledgePayload, error) {
+	return func(r *http.Request) (*jobs.AcknowledgePayload, error) {
+		var payload *jobs.AcknowledgePayload
+		var (
+			body AcknowledgeRequestBody
+			err  error
+		)
+		err = decoder(r).Decode(&body)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return payload, goa.MissingPayloadError()
+			}
+			var gerr *goa.ServiceError
+			if errors.As(err, &gerr) {
+				return payload, gerr
+			}
+			return payload, goa.DecodePayloadError(err.Error())
+		}
+		err = ValidateAcknowledgeRequestBody(&body)
+		if err != nil {
+			return payload, err
+		}
+
+		var (
+			name string
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return payload, err
+		}
+		payload = NewAcknowledgePayload(&body, name)
+
+		return payload, nil
+	}
+}
+
+// EncodeAcknowledgeError returns an encoder for errors returned by the
+// acknowledge jobs endpoint.
+func EncodeAcknowledgeError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewAcknowledgeNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "bad_request":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewAcknowledgeBadRequestResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusBadRequest)
+			return enc.Encode(body)
+		case "forbidden":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewAcknowledgeForbiddenResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusForbidden)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
+// EncodeUnacknowledgeResponse returns an encoder for responses returned by the
+// jobs unacknowledge endpoint.
+func EncodeUnacknowledgeResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.Job)
+		enc := encoder(ctx, w)
+		body := NewUnacknowledgeResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeUnacknowledgeRequest returns a decoder for requests sent to the jobs
+// unacknowledge endpoint.
+func DecodeUnacknowledgeRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.UnacknowledgePayload, error) {
+	return func(r *http.Request) (*jobs.UnacknowledgePayload, error) {
+		var payload *jobs.UnacknowledgePayload
+		var (
+			name string
+			err  error
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return payload, err
+		}
+		payload = NewUnacknowledgePayload(name)
+
+		return payload, nil
+	}
+}
+
+// EncodeUnacknowledgeError returns an encoder for errors returned by the
+// unacknowledge jobs endpoint.
+func EncodeUnacknowledgeError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUnacknowledgeNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "forbidden":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUnacknowledgeForbiddenResponseBody(res)
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusForbidden)
@@ -2684,6 +2879,9 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 	if v.LastRun != nil {
 		res.LastRun = marshalJobsRunToRunResponseBody(v.LastRun)
 	}
+	if v.Acknowledged != nil {
+		res.Acknowledged = marshalJobsAcknowledgementToAcknowledgementResponseBody(v.Acknowledged)
+	}
 
 	return res
 }
@@ -2855,20 +3053,34 @@ func marshalJobsJobUsageToJobUsageResponseBody(v *jobs.JobUsage) *JobUsageRespon
 	return res
 }
 
+// marshalJobsAcknowledgementToAcknowledgementResponseBody builds a value of
+// type *AcknowledgementResponseBody from a value of type *jobs.Acknowledgement.
+func marshalJobsAcknowledgementToAcknowledgementResponseBody(v *jobs.Acknowledgement) *AcknowledgementResponseBody {
+	res := &AcknowledgementResponseBody{
+		RunID: v.RunID,
+		At:    v.At,
+		By:    v.By,
+		Note:  v.Note,
+	}
+
+	return res
+}
+
 // marshalJobsStateCountsToStateCountsResponseBody builds a value of type
 // *StateCountsResponseBody from a value of type *jobs.StateCounts.
 func marshalJobsStateCountsToStateCountsResponseBody(v *jobs.StateCounts) *StateCountsResponseBody {
 	res := &StateCountsResponseBody{
-		Failing: v.Failing,
-		Blocked: v.Blocked,
-		Overdue: v.Overdue,
-		Stopped: v.Stopped,
-		Running: v.Running,
-		Queued:  v.Queued,
-		OK:      v.OK,
-		Idle:    v.Idle,
-		Paused:  v.Paused,
-		Done:    v.Done,
+		Failing:      v.Failing,
+		Acknowledged: v.Acknowledged,
+		Blocked:      v.Blocked,
+		Overdue:      v.Overdue,
+		Stopped:      v.Stopped,
+		Running:      v.Running,
+		Queued:       v.Queued,
+		OK:           v.OK,
+		Idle:         v.Idle,
+		Paused:       v.Paused,
+		Done:         v.Done,
 	}
 
 	return res
@@ -3217,6 +3429,7 @@ func marshalJobsTimelineJobToTimelineJobResponseBody(v *jobs.TimelineJob) *Timel
 	res := &TimelineJobResponseBody{
 		Name:          v.Name,
 		State:         v.State,
+		Acknowledged:  v.Acknowledged,
 		MedianSeconds: v.MedianSeconds,
 	}
 	if v.Groups != nil {

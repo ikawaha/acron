@@ -17,6 +17,7 @@ acron ui [-logout] [-compact]  open the dashboard (-logout ends the logins of al
 acron run -dry-run <name>     without running the main process, check whether it waits, what the check finds and the input it passes
 acron items <name>      the items of the check (-status done|failed|dead, -reset to forget, -keys a,b)
 acron rerun <name> <run-id>   run a past run again with the input of that run (-force does not wait for a slot)
+acron ack [-m note] <name>    mark a failure as handled: off the jobs to see to without running it again, until it fails again (-undo takes it back)
 acron pause|resume -tag a,b | -group g | -state s | -all   many jobs at once, those that match the filter (after a confirmation. -y skips it. -stop of pause stops the running runs too)
 acron daemon            run the daemon in the foreground
 acron login [-read] <server URL>   log in to the acron of a server in a browser (a server with server.oidc; then the commands of jobs with ACRON_SERVER=<URL> go to it)

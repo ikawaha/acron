@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"unicode/utf8"
 
 	jobs "github.com/ikawaha/acron/gen/jobs"
 	goa "goa.design/goa/v3/pkg"
@@ -18,7 +19,7 @@ import (
 
 // BuildListPayload builds the payload for the jobs list endpoint from CLI
 // flags.
-func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState *string, jobsListTag *string, jobsListGroup *string, jobsListLimit *string, jobsListOffset string) (*jobs.ListPayload, error) {
+func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState *string, jobsListAcknowledged *string, jobsListTag *string, jobsListGroup *string, jobsListLimit *string, jobsListOffset string) (*jobs.ListPayload, error) {
 	var err error
 	var sort string
 	{
@@ -56,6 +57,17 @@ func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState 
 			}
 			if err != nil {
 				return nil, err
+			}
+		}
+	}
+	var acknowledged *bool
+	{
+		if jobsListAcknowledged != nil {
+			var val bool
+			val, err = strconv.ParseBool(*jobsListAcknowledged)
+			acknowledged = &val
+			if err != nil {
+				return nil, fmt.Errorf("invalid value for acknowledged, must be BOOL")
 			}
 		}
 	}
@@ -118,6 +130,7 @@ func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState 
 	v.Sort = sort
 	v.Order = order
 	v.State = state
+	v.Acknowledged = acknowledged
 	v.Tag = tag
 	v.Group = group
 	v.Limit = limit
@@ -590,6 +603,68 @@ func BuildResumePayload(jobsResumeName *string) (*jobs.ResumePayload, error) {
 		}
 	}
 	v := &jobs.ResumePayload{}
+	v.Name = name
+
+	return v, nil
+}
+
+// BuildAcknowledgePayload builds the payload for the jobs acknowledge endpoint
+// from CLI flags.
+func BuildAcknowledgePayload(jobsAcknowledgeBody *string, jobsAcknowledgeName *string) (*jobs.AcknowledgePayload, error) {
+	var err error
+	var body AcknowledgeRequestBody
+	{
+		if jobsAcknowledgeBody == nil {
+			return nil, fmt.Errorf("missing required flag --body")
+		}
+		err = json.Unmarshal([]byte(*jobsAcknowledgeBody), &body)
+		if err != nil {
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"note\": \"jc1\"\n   }'")
+		}
+		if body.Note != nil {
+			if utf8.RuneCountInString(*body.Note) > 500 {
+				err = goa.MergeErrors(err, goa.InvalidLengthError("body.note", *body.Note, utf8.RuneCountInString(*body.Note), 500, false))
+			}
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	var name string
+	{
+		if jobsAcknowledgeName == nil {
+			return nil, fmt.Errorf("missing required flag --name")
+		}
+		name = *jobsAcknowledgeName
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return nil, err
+		}
+	}
+	v := &jobs.AcknowledgePayload{
+		Note: body.Note,
+	}
+	v.Name = name
+
+	return v, nil
+}
+
+// BuildUnacknowledgePayload builds the payload for the jobs unacknowledge
+// endpoint from CLI flags.
+func BuildUnacknowledgePayload(jobsUnacknowledgeName *string) (*jobs.UnacknowledgePayload, error) {
+	var err error
+	var name string
+	{
+		if jobsUnacknowledgeName == nil {
+			return nil, fmt.Errorf("missing required flag --name")
+		}
+		name = *jobsUnacknowledgeName
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return nil, err
+		}
+	}
+	v := &jobs.UnacknowledgePayload{}
 	v.Name = name
 
 	return v, nil
