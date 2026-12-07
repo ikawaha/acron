@@ -298,11 +298,20 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	cat.OnChange(sched.Wake)
 	var srv *server.Server
 	var tcpUp atomic.Bool
+	// An older unit stops the supervisors with the daemon.
+	unitStops := supervisor != "" && unitStopsRuns(cfg)
+	if unitStops {
+		logger.Warn("the systemd unit stops the runs going on with the daemon; run acron install && acron restart to write it again with KillMode=process")
+	}
 	warnings := func() []*genjobs.DaemonWarning {
 		var w []*genjobs.DaemonWarning
 		if !tcpUp.Load() {
 			w = append(w, &genjobs.DaemonWarning{Kind: "dashboard_unavailable",
 				Message: fmt.Sprintf("another process uses %s, so the dashboard cannot be opened; acron tries again every 30 seconds (the CLI and MCP work)", cfg.Addr)})
+		}
+		if unitStops {
+			w = append(w, &genjobs.DaemonWarning{Kind: "unit_stops_runs",
+				Message: "the systemd unit of acron is one of an older acron: a stop or a restart of it stops the runs going on with the daemon; run `acron install && acron restart` to write it again (with KillMode=process), so that a restart keeps them going"})
 		}
 		if t := srv.LastTCPMCP(); !t.IsZero() {
 			w = append(w, &genjobs.DaemonWarning{Kind: "mcp_over_tcp",
@@ -351,6 +360,16 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	srv.SetHealth(svc.Health)
 	srv.SetName(name)
 	srv.SetShutdown(stop) // over the socket only: acron stop on Windows
+	// acron stop, restart and uninstall say what the stop that follows does
+	// with the runs under supervisors.
+	srv.SetPrepareStop(func(keepRuns bool) {
+		sched.KeepRuns(keepRuns, time.Now().Add(2*time.Minute))
+		if keepRuns {
+			logger.Info("the next stop keeps the runs going on under their supervisors")
+		} else {
+			logger.Info("the next stop stops the runs going on")
+		}
+	})
 	httpSrv := newHTTPServer(srv.Handler())
 	servers := []*http.Server{httpSrv}
 	srvDone := make(chan error, 2)

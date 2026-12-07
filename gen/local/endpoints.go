@@ -22,6 +22,7 @@ type Endpoints struct {
 	DeleteKey   goa.Endpoint
 	ListOauth   goa.Endpoint
 	RevokeOauth goa.Endpoint
+	PrepareStop goa.Endpoint
 	Shutdown    goa.Endpoint
 }
 
@@ -35,6 +36,7 @@ func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
 		DeleteKey:   NewDeleteKeyEndpoint(s),
 		ListOauth:   NewListOauthEndpoint(s),
 		RevokeOauth: NewRevokeOauthEndpoint(s),
+		PrepareStop: NewPrepareStopEndpoint(s),
 		Shutdown:    NewShutdownEndpoint(s),
 	}
 	endpoints.LoginCode = WrapLoginCodeEndpoint(endpoints.LoginCode, si)
@@ -44,6 +46,7 @@ func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
 	endpoints.DeleteKey = WrapDeleteKeyEndpoint(endpoints.DeleteKey, si)
 	endpoints.ListOauth = WrapListOauthEndpoint(endpoints.ListOauth, si)
 	endpoints.RevokeOauth = WrapRevokeOauthEndpoint(endpoints.RevokeOauth, si)
+	endpoints.PrepareStop = WrapPrepareStopEndpoint(endpoints.PrepareStop, si)
 	endpoints.Shutdown = WrapShutdownEndpoint(endpoints.Shutdown, si)
 	return endpoints
 }
@@ -57,6 +60,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.DeleteKey = m(e.DeleteKey)
 	e.ListOauth = m(e.ListOauth)
 	e.RevokeOauth = m(e.RevokeOauth)
+	e.PrepareStop = m(e.PrepareStop)
 	e.Shutdown = m(e.Shutdown)
 }
 
@@ -116,6 +120,15 @@ func NewRevokeOauthEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*RevokeOauthPayload)
 		return s.RevokeOauth(ctx, p)
+	}
+}
+
+// NewPrepareStopEndpoint returns an endpoint function that calls the method
+// "prepare_stop" of service "local".
+func NewPrepareStopEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*PrepareStopPayload)
+		return nil, s.PrepareStop(ctx, p)
 	}
 }
 

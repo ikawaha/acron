@@ -90,6 +90,17 @@ func wrapRevokeOauthLocalAccess(endpoint goa.Endpoint, i ServerInterceptors) goa
 	}
 }
 
+// wrapPrepareStopLocalAccess applies the LocalAccess server interceptor to
+// endpoints.
+func wrapPrepareStopLocalAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		info := &localAccessPrepareStopServerUnaryInfo{
+			localAccessPrepareStopInfo: localAccessPrepareStopInfo{rawPayload: req},
+		}
+		return i.LocalAccess(ctx, info, endpoint)
+	}
+}
+
 // wrapShutdownLocalAccess applies the LocalAccess server interceptor to
 // endpoints.
 func wrapShutdownLocalAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {

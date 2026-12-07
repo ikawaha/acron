@@ -775,6 +775,105 @@ func DecodeRevokeOauthResponse(decoder func(*http.Response) goahttp.Decoder, res
 	}
 }
 
+// BuildPrepareStopRequest instantiates a HTTP request object with method and
+// path set to call the "local" service "prepare_stop" endpoint
+func (c *Client) BuildPrepareStopRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: PrepareStopLocalPath()}
+	req, err := http.NewRequest("POST", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("local", "prepare_stop", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodePrepareStopRequest returns an encoder for requests sent to the local
+// prepare_stop server.
+func EncodePrepareStopRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*local.PrepareStopPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("local", "prepare_stop", "*local.PrepareStopPayload", v)
+		}
+		body := NewPrepareStopRequestBody(p)
+		if err := encoder(req).Encode(&body); err != nil {
+			return goahttp.ErrEncodingError("local", "prepare_stop", err)
+		}
+		return nil
+	}
+}
+
+// DecodePrepareStopResponse returns a decoder for responses returned by the
+// local prepare_stop endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+// DecodePrepareStopResponse may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - error: internal error
+func DecodePrepareStopResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("local", "prepare_stop", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("local", "prepare_stop", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusNoContent:
+			return nil, nil
+		case http.StatusForbidden:
+			var (
+				body PrepareStopForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("local", "prepare_stop", err)
+			}
+			err = ValidatePrepareStopForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("local", "prepare_stop", err)
+			}
+			return nil, NewPrepareStopForbidden(&body)
+		case http.StatusNotFound:
+			var (
+				body PrepareStopNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("local", "prepare_stop", err)
+			}
+			err = ValidatePrepareStopNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("local", "prepare_stop", err)
+			}
+			return nil, NewPrepareStopNotFound(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("local", "prepare_stop", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("local", "prepare_stop", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildShutdownRequest instantiates a HTTP request object with method and path
 // set to call the "local" service "shutdown" endpoint
 func (c *Client) BuildShutdownRequest(ctx context.Context, v any) (*http.Request, error) {

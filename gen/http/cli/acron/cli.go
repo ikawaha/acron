@@ -27,7 +27,7 @@ func UsageCommands() []string {
 	return []string{
 		"jobs (list|get|create|update|delete|pause|resume|acknowledge|unacknowledge|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|audit|preview-schedule|status)",
 		"daemon whoami",
-		"local (login-code|end-sessions|list-keys|create-key|delete-key|list-oauth|revoke-oauth|shutdown)",
+		"local (login-code|end-sessions|list-keys|create-key|delete-key|list-oauth|revoke-oauth|prepare-stop|shutdown)",
 	}
 }
 
@@ -210,6 +210,9 @@ func ParseEndpoint(
 		localRevokeOauthClientFlag = new(cliStringFlag)
 		localRevokeOauthFamilyFlag = new(cliStringFlag)
 
+		localPrepareStopFlags    = flag.NewFlagSet("prepare-stop", flag.ExitOnError)
+		localPrepareStopBodyFlag = new(cliStringFlag)
+
 		localShutdownFlags = flag.NewFlagSet("shutdown", flag.ExitOnError)
 	)
 	jobsListFlags.Var(jobsListOrderFlag, "order", "")
@@ -262,6 +265,7 @@ func ParseEndpoint(
 	localRevokeOauthFlags.Var(localRevokeOauthEmailFlag, "email", "")
 	localRevokeOauthFlags.Var(localRevokeOauthClientFlag, "client", "")
 	localRevokeOauthFlags.Var(localRevokeOauthFamilyFlag, "family", "")
+	localPrepareStopFlags.Var(localPrepareStopBodyFlag, "body", "")
 
 	jobsFlags.Usage = jobsUsage
 	jobsListFlags.Usage = jobsListUsage
@@ -306,6 +310,7 @@ func ParseEndpoint(
 	localDeleteKeyFlags.Usage = localDeleteKeyUsage
 	localListOauthFlags.Usage = localListOauthUsage
 	localRevokeOauthFlags.Usage = localRevokeOauthUsage
+	localPrepareStopFlags.Usage = localPrepareStopUsage
 	localShutdownFlags.Usage = localShutdownUsage
 
 	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
@@ -468,6 +473,9 @@ func ParseEndpoint(
 			case "revoke-oauth":
 				epf = localRevokeOauthFlags
 
+			case "prepare-stop":
+				epf = localPrepareStopFlags
+
 			case "shutdown":
 				epf = localShutdownFlags
 
@@ -611,6 +619,9 @@ func ParseEndpoint(
 			case "revoke-oauth":
 				endpoint = c.RevokeOauth()
 				data, err = localc.BuildRevokeOauthPayload(localRevokeOauthEmailFlag.value, localRevokeOauthClientFlag.value, localRevokeOauthFamilyFlag.value)
+			case "prepare-stop":
+				endpoint = c.PrepareStop()
+				data, err = localc.BuildPrepareStopPayload(localPrepareStopBodyFlag.value)
 			case "shutdown":
 				endpoint = c.Shutdown()
 			}
@@ -1290,6 +1301,7 @@ func localUsage() {
 	fmt.Fprintln(os.Stderr, `    delete-key: Remove an API key: it is refused from the next request.`)
 	fmt.Fprintln(os.Stderr, `    list-oauth: List the authorizations of the clients of OAuth (families of tokens) not expired.`)
 	fmt.Fprintln(os.Stderr, `    revoke-oauth: Take back the authorizations matching all of the person, the client and the family given (one at least); by a person or a client, their consents and the codes not exchanged too.`)
+	fmt.Fprintln(os.Stderr, `    prepare-stop: Tell the daemon what to do, when it stops within the next two minutes, with the runs going on under their supervisors: keep them, for the next daemon to take back (acron restart, acron stop -keep), or stop them (acron stop, acron uninstall). Without it, a stop keeps them.`)
 	fmt.Fprintln(os.Stderr, `    shutdown: Stop the daemon, as a signal does (acron stop on Windows, whose service manager kills the process).`)
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Additional help:")
@@ -1415,6 +1427,24 @@ func localRevokeOauthUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local revoke-oauth --email \"Quidem labore corporis corporis ipsum repudiandae.\" --client \"Debitis quia.\" --family \"Quia facilis nihil iste tempora quam.\"")
+}
+
+func localPrepareStopUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] local prepare-stop", os.Args[0])
+	fmt.Fprint(os.Stderr, " -body JSON")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Tell the daemon what to do, when it stops within the next two minutes, with the runs going on under their supervisors: keep them, for the next daemon to take back (acron restart, acron stop -keep), or stop them (acron stop, acron uninstall). Without it, a stop keeps them.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -body JSON: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "local prepare-stop --body '{\n      \"keep_runs\": true\n   }'")
 }
 
 func localShutdownUsage() {

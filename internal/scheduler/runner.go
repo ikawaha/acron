@@ -326,12 +326,13 @@ func (r *Runner) supervised(ctx context.Context, j *store.Job, run, out *store.R
 		}
 		stdin = append([]byte{}, b...) // not nil: a file, empty or not
 	}
+	// The files of the supervisor stay until the run is recorded (see
+	// Scheduler.complete): a daemon that stops first leaves them for the next.
 	specPath, err := supervise.Prepare(spec, stdin)
 	if err != nil {
 		finish(store.StatusFailed, nil, "write what the supervisor runs: "+err.Error())
 		return
 	}
-	defer supervise.Cleanup(run.LogPath)
 	// What the supervisor cannot write elsewhere goes to the log.
 	stderr, err := os.OpenFile(run.LogPath, os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
@@ -387,16 +388,23 @@ wait:
 			sup.Process.Kill()
 		}
 	}
+	ended(ctx, j, run, out, f, result, timeout, late, fmt.Sprint(supErr), finish)
+}
+
+// ended settles out from how the supervisor of its run told its process
+// ended, or from the supervisor being gone without telling (gone says how,
+// for the error): killed, or it could not write its file (its error is then
+// in the log). ctx is the context of the run, which tells whether it was
+// stopped and why; late, that it was stopped at the timeout by the daemon.
+func ended(ctx context.Context, j *store.Job, run, out *store.Run, f io.Writer, result *os.File, timeout time.Duration, late bool, gone string, finish func(string, *int, string)) {
 	var stoppedBy error
 	if ctx.Err() != nil {
 		stoppedBy = context.Cause(ctx)
 	}
 	e, err := supervise.ReadExit(run.LogPath)
 	if err != nil {
-		// Killed, or it could not write how the run ended (its error is in
-		// the log).
 		if stoppedBy == nil {
-			stoppedBy = fmt.Errorf("the supervisor of the run ended without telling how the run ended (%v)", supErr)
+			stoppedBy = fmt.Errorf("the supervisor of the run ended without telling how the run ended (%s)", gone)
 		}
 		settle(j, out, f, result, timeout, nil, nil, late, stoppedBy, finish)
 		return
@@ -421,6 +429,152 @@ wait:
 	default: // it ended by itself, even if a stop came as it did
 		settle(j, out, f, result, timeout, e.ExitCode, waitErr, false, nil, finish)
 	}
+	// When it ended, which may be long before a daemon read it.
+	if !e.FinishedAt.IsZero() {
+		at := e.FinishedAt
+		out.FinishedAt = &at
+	}
+}
+
+// Keeps tells whether the process of run, once it started, goes on when the
+// daemon stops, for the next daemon to take back (see Left): it runs under
+// a supervisor, and is one process. A run of a process for each item is
+// not: the daemon runs its items one after another.
+func (r *Runner) Keeps(run *store.Run) bool {
+	return r.Supervisor != "" && !perItem(run)
+}
+
+func perItem(run *store.Run) bool {
+	return run.Input != nil && run.Input.PerItem && len(run.Input.ItemList()) > 0
+}
+
+// Leftover is what became of a run that a daemon before left running.
+type Leftover int
+
+const (
+	// LeftGone: nothing tells how it went, as with a daemon that ran its
+	// processes itself; it is aborted.
+	LeftGone Leftover = iota
+	// LeftEnded: its process ended while no daemon ran; the run is filled
+	// in, as Run fills it.
+	LeftEnded
+	// LeftRunning: its process goes on under its supervisor, for Await.
+	LeftRunning
+)
+
+// Left tells what became of a run that a daemon before left running, from
+// the files of its supervisor, and sets its log. A run of a process for
+// each item is gone: the daemon before ran its items, and the one under a
+// supervisor now, if any, is stopped.
+func (r *Runner) Left(j *store.Job, run *store.Run) Leftover {
+	run.LogPath = r.logPath(j, run)
+	if !supervise.Supported {
+		return LeftGone
+	}
+	if _, err := os.Stat(supervise.SpecPath(run.LogPath)); err != nil {
+		return LeftGone // no supervisor ran it
+	}
+	if perItem(run) {
+		if l, err := supervise.ReadLock(run.LogPath); err == nil && supervise.Alive(run.LogPath) {
+			stopProcess(l.Supervisor)
+		}
+		return LeftGone
+	}
+	if _, err := supervise.ReadExit(run.LogPath); err == nil {
+		r.await(context.Background(), j, run, false)
+		return LeftEnded
+	}
+	if supervise.Alive(run.LogPath) {
+		return LeftRunning
+	}
+	return LeftGone
+}
+
+// Await waits for the process of a run taken back (LeftRunning) to end, and
+// fills in run as Run does. ctx ending stops it, as it stops a run that the
+// daemon started: by SIGTERM to its supervisor.
+func (r *Runner) Await(ctx context.Context, j *store.Job, run *store.Run) {
+	r.await(ctx, j, run, true)
+}
+
+// await waits for the supervisor of run to end, when wait (it was not a
+// child of this daemon: its lock tells when it ends), and fills in run from
+// how it ended.
+func (r *Runner) await(ctx context.Context, j *store.Job, run *store.Run, wait bool) {
+	timeout := time.Duration(j.TimeoutSec) * time.Second
+	finish := func(status string, code *int, errMsg string) {
+		now := time.Now()
+		run.Status, run.FinishedAt, run.ExitCode, run.Error = status, &now, code, errMsg
+	}
+	// The daemon writes the answer of claude to the log, as for a run it
+	// started, within the limit of the log.
+	lf, err := os.OpenFile(run.LogPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		finish(store.StatusFailed, nil, "open the log: "+err.Error())
+		return
+	}
+	defer lf.Close()
+	f, flush := r.limitLog(lf, run)
+	defer flush()
+	var result *os.File
+	if j.Kind == store.KindPrompt {
+		if result, err = os.Open(ResultPath(run.LogPath)); err == nil {
+			defer result.Close()
+		} else {
+			result = nil
+		}
+	}
+	late := false
+	if wait {
+		late = r.watch(ctx, j, run, timeout)
+	}
+	ended(ctx, j, run, run, f, result, timeout, late, "it was gone", finish)
+}
+
+// watch waits for the supervisor of run, not a child of the daemon, to end:
+// until it lets go of its lock. ctx ending stops it with SIGTERM, and so
+// does the timeout and the grace of the run, past a minute (it tells that
+// it did: late); one that does not end after it is killed, with its process
+// group.
+func (r *Runner) watch(ctx context.Context, j *store.Job, run *store.Run, timeout time.Duration) (late bool) {
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	backstop := time.NewTimer(time.Until(run.StartedAt.Add(timeout + j.Grace() + time.Minute)))
+	defer backstop.Stop()
+	var (
+		stop   = ctx.Done()
+		killAt <-chan time.Time
+	)
+	lock := func() *supervise.Lock {
+		if l, err := supervise.ReadLock(run.LogPath); err == nil && supervise.Alive(run.LogPath) {
+			return l
+		}
+		return nil
+	}
+	stopSup := func() {
+		if l := lock(); l != nil {
+			stopProcess(l.Supervisor)
+		}
+		killAt = time.After(j.Grace() + 10*time.Second)
+	}
+	for supervise.Alive(run.LogPath) {
+		select {
+		case <-tick.C:
+		case <-stop:
+			stop = nil
+			stopSup()
+		case <-backstop.C:
+			late = true
+			stopSup()
+		case <-killAt:
+			killAt = nil
+			if l := lock(); l != nil {
+				killGroup(l.Group)
+				killProcess(l.Supervisor)
+			}
+		}
+	}
+	return late
 }
 
 // command builds the process for a job.

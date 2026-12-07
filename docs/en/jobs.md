@@ -194,7 +194,11 @@ On macOS and Linux, the process of a run runs under a supervisor, `acron supervi
 
 - The supervisor runs in a session apart from the daemon. It writes the output of the process to the log (up to `log.max_size`), and at the timeout, or when the run is stopped (a cancel, a pause that stops it, the stop of the daemon), sends SIGTERM to the process group, and SIGKILL after `stop_grace`. It writes how the process ended (its exit code, a timeout, a stop) to a file, and ends; the daemon reads the file and records the run
 - Next to the log of the run, while it runs, are `<run id>.spec.json` (what to run), `.stdin` (the standard input, removed once the supervisor opened it), `.lock` (held by the supervisor), `.lock.json` (the numbers of the supervisor and of the process group) and `.exit.json` (how it ended); they are removed once the run is recorded
-- When the daemon stops, it stops the runs with their supervisors, as before (aborted)
+- **Runs go on across a restart of the daemon**: with `acron restart`, the daemon stops leaving the supervisors and their runs going, and the daemon started again takes them back. A stop that does not say why (a `launchctl bootout` or `systemctl --user restart` by hand, a logout, a shutdown) leaves them too (at a logout or a shutdown, the processes stop anyway). When you install a new version, the new daemon takes back the supervisors of the old one
+- **The daemon that takes them back** watches the runs going on, holding their slots of their groups, and records them as usual when they end (notifications, retries, items, usage). You can cancel or pause them too. A run that ended while the daemon was stopped is recorded when the daemon starts, at the time it ended (its notification comes then). While the daemon is stopped, the supervisor still keeps the timeout
+- **`acron stop`** stops the runs too, as before (aborted). `acron stop -keep` leaves them, for the daemon of the next `acron start` to take back. `acron uninstall` stops them
+- **What cannot be taken back**: a run that starts a process for each item (`mode: per_item`) is stopped (aborted), since the daemon runs its items one after another. A run whose supervisor is gone too (a reboot, a supervisor killed) is aborted. On Windows and with `supervise: false`, the runs stop with the daemon, as before
+- **Going back to an older version**: stop with `acron stop` (which stops the runs) first. An older version knows nothing of supervisors: it records the runs left as aborted, while their supervisors go on
 - A supervisor that ends without telling how the run ended (killed, say) leaves the run aborted (`aborted`), with the error "the supervisor of the run ended without telling how the run ended". On Linux, the process ends with its supervisor
 - `supervise: false` in `config.yaml` has the daemon run the processes itself, as before. On Windows, the daemon always does
 - The check before the main process ([Checks](check.md)) runs from the daemon
@@ -202,7 +206,8 @@ On macOS and Linux, the process of a run runs under a supervisor, `acron supervi
 ### Runs when the daemon stops
 
 - **A run before it started** (`pending`): nothing was done yet, so the next time the daemon starts, it puts it back in the queue and runs it.
-- **A run that was running**: acron records it as aborted (`aborted`). If `retry.on` has `aborted`, it is retried.
+- **A run under a supervisor**: taken back as "The supervisor" above tells, or, when it ended while the daemon was stopped, recorded as it ended.
+- **Another run that was running** (a run for each item, one whose supervisor is gone too, on Windows, with `supervise: false`): acron records it as aborted (`aborted`). If `retry.on` has `aborted`, it is retried.
 - **Aborted runs and the state of the job**: a run is aborted because the daemon stopped, not because of its job. A job that runs again (on a schedule, or `once` before its time) takes its state from the run before the aborted one (OK if it succeeded, failing if it failed, idle if no other run). An aborted run is not told of as a failure, nor counted among the failures in a row. A `once` job past its time does not run again, and its work was cut off: it stays failing (to see to). Run it again with "Run now", or [mark it as handled](#marking-a-failure-as-handled-acknowledge). The latest runs and the run history show the aborted run as it is.
 
 ## Marking a failure as handled (acknowledge)

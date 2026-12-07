@@ -32,3 +32,17 @@ func killGroup(pgid int) {
 		syscall.Kill(-pgid, syscall.SIGKILL)
 	}
 }
+
+// stopProcess sends SIGTERM to the process pid (a supervisor of a run).
+func stopProcess(pid int) {
+	if pid > 1 {
+		syscall.Kill(pid, syscall.SIGTERM)
+	}
+}
+
+// killProcess kills the process pid (a supervisor of a run).
+func killProcess(pid int) {
+	if pid > 1 {
+		syscall.Kill(pid, syscall.SIGKILL)
+	}
+}

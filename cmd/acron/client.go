@@ -1142,7 +1142,7 @@ func newLocalClient(cfg *config.Config, timeout time.Duration) (*genlocal.Client
 		return nil, err
 	}
 	c := genlocalclient.NewClient("http", host, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
-	return genlocal.NewClient(c.LoginCode(), c.EndSessions(), c.ListKeys(), c.CreateKey(), c.DeleteKey(), c.ListOauth(), c.RevokeOauth(), c.Shutdown()), nil
+	return genlocal.NewClient(c.LoginCode(), c.EndSessions(), c.ListKeys(), c.CreateKey(), c.DeleteKey(), c.ListOauth(), c.RevokeOauth(), c.PrepareStop(), c.Shutdown()), nil
 }
 
 func oneName(args []string) (string, error) {

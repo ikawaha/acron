@@ -17,6 +17,18 @@ type systemd struct {
 	name string // the name of the unit
 }
 
+// unitStopsRuns tells whether the systemd unit of the daemon is one of an
+// older acron, without KillMode=process: a stop or a restart of it stops the
+// supervisors of the runs going on with the daemon.
+func unitStopsRuns(cfg *config.Config) bool {
+	m, err := newServiceManager(cfg)
+	if err != nil {
+		return false
+	}
+	b, err := os.ReadFile(m.(*systemd).unit)
+	return err == nil && !strings.Contains(string(b), "\nKillMode=process\n")
+}
+
 func newServiceManager(*config.Config) (serviceManager, error) {
 	dir := os.Getenv("XDG_CONFIG_HOME")
 	if dir == "" {

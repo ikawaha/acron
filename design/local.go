@@ -161,6 +161,17 @@ var _ = Service("local", func() {
 		})
 	})
 
+	Method("prepare_stop", func() {
+		Description("Tell the daemon what to do, when it stops within the next two minutes, with the runs going on under their supervisors: keep them, for the next daemon to take back (acron restart, acron stop -keep), or stop them (acron stop, acron uninstall). Without it, a stop keeps them.")
+		Payload(func() {
+			Attribute("keep_runs", Boolean, "Keep the runs going on under their supervisors", func() { Default(false) })
+		})
+		HTTP(func() {
+			POST("/local/prepare-stop")
+			Response(StatusNoContent)
+		})
+	})
+
 	Method("shutdown", func() {
 		Description("Stop the daemon, as a signal does (acron stop on Windows, whose service manager kills the process).")
 		HTTP(func() {

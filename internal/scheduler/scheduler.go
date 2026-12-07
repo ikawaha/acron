@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/ikawaha/acron/internal/store"
+	"github.com/ikawaha/acron/internal/supervise"
 )
 
 const (
@@ -84,6 +85,10 @@ type Scheduler struct {
 	act     map[string]*store.GroupActivity // group -> its last start and end
 	wakeAt  time.Time                       // when a wait ends (a gap, a deadline); zero for none
 	wg      sync.WaitGroup
+	// stopRuns, until stopRunsUntil, has the daemon stop the runs under
+	// supervisors when it stops (see KeepRuns); guarded by mu.
+	stopRuns      bool
+	stopRunsUntil time.Time
 	// checkedAt is when the scheduler last finished looking at the jobs and
 	// the queue, nil for not yet; see CheckedAt.
 	checkedAt atomic.Pointer[time.Time]
@@ -114,6 +119,9 @@ type slot struct {
 	// est is how long the run takes at most, mostly: the p90 of a firm
 	// estimate of its job; zero while there is none (see firmP90).
 	est time.Duration
+	// keeps is set once the process of the run started under a supervisor
+	// that goes on without the daemon (Keeper.Keeps).
+	keeps bool
 }
 
 // end is when the run of the slot is expected to end, not before now;
@@ -136,6 +144,21 @@ var (
 )
 
 // Executor runs the runs of jobs: Runner, or a fake one in tests.
+// Keeper is an Executor whose runs may go on without the daemon, under
+// supervisors, for the next daemon to take back (see Runner).
+type Keeper interface {
+	Executor
+	// Keeps tells whether the process of run, once started, goes on when
+	// the daemon stops.
+	Keeps(run *store.Run) bool
+	// Left tells what became of a run that a daemon before left running,
+	// filling it in when its process ended (LeftEnded).
+	Left(j *store.Job, run *store.Run) Leftover
+	// Await waits for the process of a run left running (LeftRunning) to
+	// end, and fills in run; ctx ending stops it.
+	Await(ctx context.Context, j *store.Job, run *store.Run)
+}
+
 type Executor interface {
 	// Run runs a job and records the result in run. It calls started just
 	// before the job starts, and returns when the job ended.
@@ -345,21 +368,18 @@ func (s *Scheduler) usage() map[string]int {
 // Run runs the scheduler until ctx is canceled, then cancels the running jobs and waits for them.
 func (s *Scheduler) Run(ctx context.Context) error {
 	// Runs left queued by a previous daemon did nothing yet: they stay in
-	// the queue. Those that left it did, or may have.
-	requeued, aborted, err := s.store.AbortRunning(ctx)
+	// the queue. Those that left it did, or may have: they are taken back
+	// when they go on under their supervisors, recorded when they ended
+	// meanwhile, and aborted otherwise (see takeBack).
+	requeued, err := s.store.RequeuePending(ctx)
 	if err != nil {
-		return fmt.Errorf("abort stale runs: %w", err)
+		return fmt.Errorf("queue again the runs not started: %w", err)
 	}
 	if requeued > 0 {
 		s.log.Info("queued again the runs a previous daemon did not start", "count", requeued)
 	}
-	if len(aborted) > 0 {
-		s.log.Warn("marked runs left over from a previous daemon as aborted", "count", len(aborted))
-	}
-	for _, r := range aborted {
-		if j, err := s.store.GetJob(ctx, r.JobID); err == nil {
-			s.retry(ctx, j, r)
-		}
+	if err := s.takeBack(ctx); err != nil {
+		return fmt.Errorf("take back the runs left running: %w", err)
 	}
 	if err := s.initNextRuns(ctx); err != nil {
 		return err
@@ -1232,41 +1252,137 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 				if err := s.store.SetRunStatus(context.Background(), run.ID, store.StatusRunning); err != nil {
 					return err
 				}
+				// From now on, a run under a supervisor may go on without
+				// the daemon (see shutdown).
+				if k, ok := s.runner.(Keeper); ok && k.Keeps(run) {
+					s.mu.Lock()
+					if sl, ok := s.running[j.ID]; ok {
+						sl.keeps = true
+					}
+					s.mu.Unlock()
+				}
 				if s.started != nil {
 					s.started(j, run)
 				}
 				return nil
 			})
 		}
-		before, err := s.store.JobFailureState(context.Background(), j.ID)
+		s.complete(logCtx, j, run, ran)
+	}()
+}
+
+// complete records a run whose process ended (ran: it had one, which a run
+// whose check found nothing did not), and does what follows from it: the
+// hooks, a retry, the items, the usage, the next run of a within job, the
+// pruning of old runs. The files of its supervisor go once it is recorded.
+func (s *Scheduler) complete(logCtx context.Context, j *store.Job, run *store.Run, ran bool) {
+	before, err := s.store.JobFailureState(context.Background(), j.ID)
+	if err != nil {
+		s.log.ErrorContext(logCtx, "read failures", "job", j.Name, "err", err)
+	}
+	retried := false
+	if err := s.store.FinishRun(context.Background(), run); err != nil {
+		s.log.ErrorContext(logCtx, "record run", "job", j.Name, "run", run.ID, "err", err)
+	} else {
+		if run.LogPath != "" {
+			supervise.Cleanup(run.LogPath)
+		}
+		if s.ended != nil {
+			s.ended(j, run)
+		}
+		if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && s.retry(logCtx, now, run) {
+			retried = true // only the last attempt is told of
+		} else if s.finished != nil {
+			s.finished(j, run, before)
+		}
+	}
+	s.markItems(j, run, retried)
+	if ran {
+		s.countUsage(j, run)
+	}
+	// The next run of a within job follows from this one. It is planned
+	// while the job still counts as running, so that no check queues it
+	// from the time set when this run was queued.
+	if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && now.Enabled && now.Schedule.IsWithin() {
+		s.planNext(context.Background(), now)
+	}
+	s.log.InfoContext(logCtx, "job finished", "job", j.Name, "run", run.ID, "status", run.Status)
+	s.prune(j)
+}
+
+// takeBack deals with the runs a daemon before left running: a run whose
+// process goes on under its supervisor is taken back, holding its slots
+// before the queue is looked at, and recorded when it ends; one whose
+// process ended meanwhile is recorded now; the others are aborted, and run
+// again if their jobs say so.
+func (s *Scheduler) takeBack(ctx context.Context) error {
+	left, err := s.store.RunningRuns(ctx)
+	if err != nil {
+		return err
+	}
+	k, _ := s.runner.(Keeper)
+	var aborted int
+	for _, r := range left {
+		j, err := s.store.GetJob(ctx, r.JobID)
 		if err != nil {
-			s.log.ErrorContext(logCtx, "read failures", "job", j.Name, "err", err)
+			j = nil // a job gone: its run is aborted
 		}
-		retried := false
-		if err := s.store.FinishRun(context.Background(), run); err != nil {
-			s.log.ErrorContext(logCtx, "record run", "job", j.Name, "run", run.ID, "err", err)
-		} else {
-			if s.ended != nil {
-				s.ended(j, run)
+		what := LeftGone
+		runJob := j
+		if j != nil && k != nil {
+			if r.Input != nil {
+				runJob = r.Input.With(j)
 			}
-			if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && s.retry(logCtx, now, run) {
-				retried = true // only the last attempt is told of
-			} else if s.finished != nil {
-				s.finished(j, run, before)
+			what = k.Left(runJob, r)
+		}
+		logCtx := ctx
+		if s.runContext != nil {
+			logCtx = s.runContext(ctx, r.ID)
+		}
+		switch what {
+		case LeftEnded:
+			s.log.InfoContext(logCtx, "recorded a run that ended while the daemon was stopped", "job", j.Name, "run", r.ID, "status", r.Status)
+			s.complete(logCtx, j, r, true)
+		case LeftRunning:
+			s.adopt(ctx, logCtx, j, runJob, r)
+		default:
+			ar, err := s.store.AbortRun(ctx, r.ID, store.ErrorAbortedWhileRunning)
+			if err != nil {
+				return err
+			}
+			if r.LogPath != "" {
+				supervise.Cleanup(r.LogPath)
+			}
+			aborted++
+			if j != nil {
+				s.retry(ctx, j, ar)
 			}
 		}
-		s.markItems(j, run, retried)
-		if ran {
-			s.countUsage(j, run)
-		}
-		// The next run of a within job follows from this one. It is planned
-		// while the job still counts as running, so that no check queues it
-		// from the time set when this run was queued.
-		if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && now.Enabled && now.Schedule.IsWithin() {
-			s.planNext(context.Background(), now)
-		}
-		s.log.InfoContext(logCtx, "job finished", "job", j.Name, "run", run.ID, "status", run.Status)
-		s.prune(j)
+	}
+	if aborted > 0 {
+		s.log.Warn("marked runs left over from a previous daemon as aborted", "count", aborted)
+	}
+	return nil
+}
+
+// adopt takes back a run whose process goes on under its supervisor: it
+// holds its slots as a run of this daemon, and is recorded once it ends,
+// or stopped as one when asked.
+func (s *Scheduler) adopt(ctx, logCtx context.Context, j, runJob *store.Job, r *store.Run) {
+	runCtx, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
+	took := s.now().Sub(r.StartedAt)
+	s.mu.Lock()
+	s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace(), since: r.StartedAt,
+		mono: time.Now().Add(-took), est: s.firmP90(ctx, j.ID), keeps: true}
+	s.mu.Unlock()
+	s.log.InfoContext(logCtx, "took back a run going on under its supervisor", "job", j.Name, "run", r.ID, "started", r.StartedAt.Format(time.RFC3339))
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		defer s.Wake() // its slots are free for the queue
+		defer s.release(j.ID)
+		s.runner.(Keeper).Await(runCtx, runJob, r)
+		s.complete(logCtx, j, r, true)
 	}()
 }
 
@@ -1382,19 +1498,61 @@ func (s *Scheduler) dropQueued(ctx context.Context, jobID int64, status, reason 
 	return found
 }
 
+// shutdown stops the runs as the daemon stops, and waits for them, up to
+// their grace: all of them, or, unless a stop asked for it (KeepRuns), all
+// but those that go on under their supervisors, which it leaves for the
+// next daemon to take back.
 func (s *Scheduler) shutdown() {
+	keep := s.keepsRuns()
 	s.mu.Lock()
-	var grace time.Duration
-	for _, r := range s.running {
+	var (
+		grace    time.Duration
+		stopping []int64
+	)
+	for id, r := range s.running {
+		if keep && r.keeps {
+			s.log.Info("left a run going on under its supervisor, for the next daemon", "job_id", id)
+			continue
+		}
 		r.cancel(errDaemonStopping)
 		grace = max(grace, r.grace)
+		stopping = append(stopping, id)
 	}
 	s.mu.Unlock()
-	done := make(chan struct{})
-	go func() { s.wg.Wait(); close(done) }()
-	select {
-	case <-done:
-	case <-time.After(grace + 5*time.Second):
-		s.log.Warn("some runs did not stop in time")
+	// The runs left keep their goroutines, which end with the daemon.
+	for deadline := time.Now().Add(grace + 5*time.Second); ; time.Sleep(20 * time.Millisecond) {
+		s.mu.Lock()
+		left := 0
+		for _, id := range stopping {
+			if _, ok := s.running[id]; ok {
+				left++
+			}
+		}
+		s.mu.Unlock()
+		if left == 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			s.log.Warn("some runs did not stop in time", "count", left)
+			return
+		}
 	}
+}
+
+// KeepRuns tells what the daemon does, when it stops before until, with
+// the runs that go on under their supervisors: keep them, for the next
+// daemon to take back (acron restart), or stop them (acron stop). Past
+// until, or without it, it keeps them: a stop that does not say why comes
+// from the service manager, or with the end of the session, where the
+// processes stop anyway.
+func (s *Scheduler) KeepRuns(keep bool, until time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopRuns, s.stopRunsUntil = !keep, until
+}
+
+func (s *Scheduler) keepsRuns() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.stopRuns || time.Now().After(s.stopRunsUntil)
 }

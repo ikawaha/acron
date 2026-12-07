@@ -154,6 +154,14 @@ func revokeArgs(p *genlocal.RevokeOauthPayload) (email, client, family string) {
 
 // Shutdown stops the daemon as a signal does: the stop only cancels the
 // context of the daemon, whose servers answer this request before they close.
+func (l localService) PrepareStop(ctx context.Context, p *genlocal.PrepareStopPayload) error {
+	if l.s.prepareStop == nil {
+		return genlocal.MakeNotFound(errors.New("not available"))
+	}
+	l.s.prepareStop(p.KeepRuns)
+	return nil
+}
+
 func (l localService) Shutdown(ctx context.Context) error {
 	if l.s.shutdown == nil {
 		return genlocal.MakeNotFound(errors.New("not available"))
@@ -201,6 +209,11 @@ func localOperation(method string, p any) (action, target string) {
 		return "revoke_mcp", revokeTarget(p.(*genlocal.RevokeOauthPayload))
 	case "EndSessions":
 		return "end_sessions", "sessions"
+	case "PrepareStop":
+		if p.(*genlocal.PrepareStopPayload).KeepRuns {
+			return "prepare_stop_keep_runs", "daemon"
+		}
+		return "prepare_stop", "daemon"
 	case "Shutdown":
 		return "shutdown", "daemon"
 	}

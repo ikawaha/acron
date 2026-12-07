@@ -88,3 +88,30 @@ func BuildRevokeOauthPayload(localRevokeOauthEmail *string, localRevokeOauthClie
 
 	return v, nil
 }
+
+// BuildPrepareStopPayload builds the payload for the local prepare_stop
+// endpoint from CLI flags.
+func BuildPrepareStopPayload(localPrepareStopBody *string) (*local.PrepareStopPayload, error) {
+	var err error
+	var body PrepareStopRequestBody
+	{
+		if localPrepareStopBody == nil {
+			return nil, fmt.Errorf("missing required flag --body")
+		}
+		err = json.Unmarshal([]byte(*localPrepareStopBody), &body)
+		if err != nil {
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"keep_runs\": true\n   }'")
+		}
+	}
+	v := &local.PrepareStopPayload{
+		KeepRuns: body.KeepRuns,
+	}
+	{
+		var zero bool
+		if v.KeepRuns == zero {
+			v.KeepRuns = false
+		}
+	}
+
+	return v, nil
+}

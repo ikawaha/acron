@@ -45,6 +45,10 @@ type Client struct {
 	// revoke_oauth endpoint.
 	RevokeOauthDoer goahttp.Doer
 
+	// PrepareStop Doer is the HTTP client used to make requests to the
+	// prepare_stop endpoint.
+	PrepareStopDoer goahttp.Doer
+
 	// Shutdown Doer is the HTTP client used to make requests to the shutdown
 	// endpoint.
 	ShutdownDoer goahttp.Doer
@@ -76,6 +80,7 @@ func NewClient(
 		DeleteKeyDoer:       doer,
 		ListOauthDoer:       doer,
 		RevokeOauthDoer:     doer,
+		PrepareStopDoer:     doer,
 		ShutdownDoer:        doer,
 		RestoreResponseBody: restoreBody,
 		scheme:              scheme,
@@ -223,6 +228,30 @@ func (c *Client) RevokeOauth() goa.Endpoint {
 		resp, err := c.RevokeOauthDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("local", "revoke_oauth", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// PrepareStop returns an endpoint that makes HTTP requests to the local
+// service prepare_stop server.
+func (c *Client) PrepareStop() goa.Endpoint {
+	var (
+		encodeRequest  = EncodePrepareStopRequest(c.encoder)
+		decodeResponse = DecodePrepareStopResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildPrepareStopRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.PrepareStopDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("local", "prepare_stop", err)
 		}
 		return decodeResponse(resp)
 	}

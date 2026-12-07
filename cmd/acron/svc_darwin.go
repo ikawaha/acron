@@ -215,3 +215,6 @@ func plistEscape(s string) string {
 	}
 	return b.String()
 }
+
+// unitStopsRuns is false: the service manager here stops the daemon only.
+func unitStopsRuns(*config.Config) bool { return false }

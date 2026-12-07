@@ -13,3 +13,8 @@ func setProcessGroup(cmd *exec.Cmd, grace time.Duration) {}
 
 // killGroup does nothing on Windows, which has no supervisors of runs.
 func killGroup(pgid int) {}
+
+// stopProcess and killProcess do nothing on Windows, which has no
+// supervisors of runs.
+func stopProcess(pid int) {}
+func killProcess(pid int) {}

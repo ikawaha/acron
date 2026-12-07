@@ -1,11 +1,15 @@
 package main
 
 import (
+	"context"
+	"flag"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"time"
 
+	genlocal "github.com/ikawaha/acron/gen/local"
 	"github.com/ikawaha/acron/internal/config"
 )
 
@@ -59,4 +63,33 @@ func serviceEnv(cfg *config.Config) map[string]string {
 		}
 	}
 	return env
+}
+
+// stopFlags reads the flags of a service action: -keep for stop, none for
+// the others (see noArgs).
+func stopFlags(action string, args []string) (keep bool, err error) {
+	if action != "stop" {
+		return false, nil
+	}
+	fs := flag.NewFlagSet("stop", flag.ContinueOnError)
+	k := fs.Bool("keep", false, "leave the runs going on under their supervisors, for the daemon to take back when it starts")
+	if err := fs.Parse(args); err != nil {
+		return false, err
+	}
+	if fs.NArg() > 0 {
+		return false, fmt.Errorf("stop takes no arguments but -keep: %q", fs.Args())
+	}
+	return *k, nil
+}
+
+// prepareStop tells the daemon, when one answers on the socket, whether its
+// stop keeps the runs going on under their supervisors (see the method
+// prepare_stop of the local service). A daemon that does not run, or of an
+// older acron, does not need it.
+func prepareStop(cfg *config.Config, keepRuns bool) {
+	c, err := newLocalClient(cfg, 5*time.Second)
+	if err != nil {
+		return
+	}
+	_ = c.PrepareStop(context.Background(), &genlocal.PrepareStopPayload{KeepRuns: keepRuns})
 }

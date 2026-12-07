@@ -127,6 +127,9 @@ type Server struct {
 	health func(context.Context) error
 	// shutdown stops the daemon, for POST /local/shutdown; see SetShutdown.
 	shutdown func()
+	// prepareStop tells the scheduler what a stop does with the runs under
+	// supervisors, for POST /local/prepare-stop; see SetPrepareStop.
+	prepareStop func(keepRuns bool)
 	// keys are the API keys of the clients of a server; see SetAPIKeys.
 	keys APIKeys
 	// The server mode (see SetPublic): the host and the origin the people
@@ -184,6 +187,10 @@ const (
 // signal does. Only the socket serves it, as the service manager of Windows
 // (a task at logon) stops a process by killing it.
 func (s *Server) SetShutdown(f func()) { s.shutdown = f }
+
+// SetPrepareStop sets what POST /local/prepare-stop does: tell the scheduler
+// whether the next stop keeps the runs under supervisors going.
+func (s *Server) SetPrepareStop(f func(keepRuns bool)) { s.prepareStop = f }
 
 // SetHealth sets what GET /healthz asks: f returns nil when the daemon
 // works, or an error of one word that tells why not.
