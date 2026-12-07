@@ -145,6 +145,12 @@
   .tl-group { border-top: 1px solid var(--line); padding: 6px 12px 2px; }
   .tl-group button.fold { all: unset; cursor: pointer; font-size: 13px; font-weight: 600; }
   .tl-group button.fold:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+  /* A folded group: the bars of its jobs on one row, the finished ones faint
+     alone and darker where they overlap; failures and runs going on as they are. */
+  .timeline .tl-summary { border-top: 0; }
+  .tl-summary .tl-run, .tl-summary .tl-dot { fill-opacity: .5; }
+  .tl-summary .tl-failed, .tl-summary .tl-timeout, .tl-summary .tl-aborted, .tl-summary .tl-denied,
+  .tl-summary .tl-running, .tl-summary .tl-pending { fill-opacity: 1; }
   .tl-legend { margin-left: auto; font-size: 12px; color: var(--muted); display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
   .tl-key { display: inline-block; width: 14px; height: 9px; border-radius: 2px; vertical-align: middle; margin-right: 3px; }
   .tl-key.tl-success { background: var(--ok); } .tl-key.tl-failed { background: var(--fail); } .tl-key.tl-running { background: var(--run); }
