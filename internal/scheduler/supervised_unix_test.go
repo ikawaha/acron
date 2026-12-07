@@ -35,7 +35,8 @@ func startSupervised(t *testing.T, line string) (*Scheduler, *store.Store, *stor
 	wait(t, "the run started", func() bool {
 		r := lastRun(t, st, j.ID)
 		log = s.runner.(*Runner).logPath(j, r)
-		return r.Status == store.StatusRunning && supervise.Alive(log)
+		l, err := supervise.ReadLock(log)
+		return r.Status == store.StatusRunning && supervise.Alive(log) && err == nil && l.Group != 0
 	})
 	return s, st, j, log
 }

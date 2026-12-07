@@ -9,7 +9,8 @@
 //
 //	<run id>.spec.json  what to run (Spec), written by the daemon
 //	<run id>.stdin      what to give the process on stdin, removed once opened
-//	<run id>.lock       held (flock) by the supervisor while it runs (Lock)
+//	<run id>.lock       held (flock) by the supervisor while it runs
+//	<run id>.lock.json  the supervisor and its process (Lock), written by it
 //	<run id>.exit.json  how the process ended (Exit), written by the supervisor
 //
 // Their formats carry a version, V: a supervisor and a daemon of other
@@ -75,26 +76,29 @@ type Exit struct {
 	OutputTruncated bool      `json:"output_truncated,omitempty"` // the log left out some of the output
 }
 
-// Lock is what the lock file of a running supervisor tells.
+// Lock is what a running supervisor tells of itself, beside its lock: the
+// lock file cannot be replaced while it is held, and a reader must not see
+// it half written.
 type Lock struct {
 	V          int       `json:"v"`
 	Supervisor int       `json:"supervisor"` // its pid
-	Group      int       `json:"group"`      // the process group of the process it runs
+	Group      int       `json:"group"`      // the process group of the process it runs; 0 before it started
 	StartedAt  time.Time `json:"started_at"`
 }
 
 func base(log string) string { return strings.TrimSuffix(log, ".log") }
 
-// SpecPath, StdinPath, LockPath and ExitPath are the files of the run whose
-// log is log.
-func SpecPath(log string) string  { return base(log) + ".spec.json" }
-func StdinPath(log string) string { return base(log) + ".stdin" }
-func LockPath(log string) string  { return base(log) + ".lock" }
-func ExitPath(log string) string  { return base(log) + ".exit.json" }
+// SpecPath, StdinPath, LockPath, LockInfoPath and ExitPath are the files of
+// the run whose log is log.
+func SpecPath(log string) string     { return base(log) + ".spec.json" }
+func StdinPath(log string) string    { return base(log) + ".stdin" }
+func LockPath(log string) string     { return base(log) + ".lock" }
+func LockInfoPath(log string) string { return base(log) + ".lock.json" }
+func ExitPath(log string) string     { return base(log) + ".exit.json" }
 
 // Files are the files of the run whose log is log, for removing them with it.
 func Files(log string) []string {
-	return []string{SpecPath(log), StdinPath(log), LockPath(log), ExitPath(log)}
+	return []string{SpecPath(log), StdinPath(log), LockPath(log), LockInfoPath(log), ExitPath(log)}
 }
 
 // Prepare writes the files a supervisor reads for spec: the stdin, when not
@@ -144,17 +148,28 @@ func ReadExit(log string) (*Exit, error) {
 	return &e, nil
 }
 
-// ReadLock reads what the lock file of the run whose log is log tells.
+// ReadLock reads what the supervisor of the run whose log is log tells of
+// itself; an error before it did. Its process runs when Group is not 0.
 func ReadLock(log string) (*Lock, error) {
-	b, err := os.ReadFile(LockPath(log))
+	b, err := os.ReadFile(LockInfoPath(log))
 	if err != nil {
 		return nil, err
 	}
 	var l Lock
 	if err := json.Unmarshal(b, &l); err != nil {
-		return nil, fmt.Errorf("%s: %w", LockPath(log), err)
+		return nil, fmt.Errorf("%s: %w", LockInfoPath(log), err)
 	}
 	return &l, nil
+}
+
+// writeLock writes what the supervisor tells of itself.
+func writeLock(log string, l Lock) error {
+	l.V = Version
+	b, err := json.Marshal(l)
+	if err != nil {
+		return err
+	}
+	return writeFile(LockInfoPath(log), b)
 }
 
 // Cleanup removes the files of the run whose log is log, once its process

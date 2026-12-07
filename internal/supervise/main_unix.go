@@ -49,7 +49,11 @@ func Main(args []string) int {
 		fmt.Fprintf(os.Stderr, "acron supervise: %s is held: another supervisor runs this run\n", lock.Name())
 		return 1
 	}
-	e := run(&spec, lock)
+	if err := writeLock(spec.Log, Lock{Supervisor: os.Getpid(), StartedAt: time.Now()}); err != nil {
+		fmt.Fprintln(os.Stderr, "acron supervise:", err)
+		return 1
+	}
+	e := run(&spec)
 	b, err = json.Marshal(e)
 	if err == nil {
 		err = writeFile(ExitPath(spec.Log), b)
@@ -61,8 +65,8 @@ func Main(args []string) int {
 	return 0
 }
 
-// run runs the process of spec, holding lock, and tells how it ended.
-func run(spec *Spec, lock *os.File) *Exit {
+// run runs the process of spec, and tells how it ended.
+func run(spec *Spec) *Exit {
 	e := &Exit{V: Version, StartedAt: time.Now()}
 	fail := func(err error) *Exit {
 		e.Reason, e.Error, e.FinishedAt = ReasonFailed, err.Error(), time.Now()
@@ -105,9 +109,8 @@ func run(spec *Spec, lock *os.File) *Exit {
 	}
 	e.StartedAt = time.Now()
 	group := cmd.Process.Pid
-	if b, err := json.Marshal(Lock{V: Version, Supervisor: os.Getpid(), Group: group, StartedAt: e.StartedAt}); err == nil {
-		lock.Truncate(0)
-		lock.WriteAt(b, 0)
+	if err := writeLock(spec.Log, Lock{Supervisor: os.Getpid(), Group: group, StartedAt: e.StartedAt}); err != nil {
+		fmt.Fprintln(os.Stderr, "acron supervise: tell of the process:", err)
 	}
 	var (
 		mu      sync.Mutex

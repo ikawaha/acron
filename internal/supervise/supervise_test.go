@@ -56,6 +56,13 @@ func end(t *testing.T, spec *Spec, cmd *exec.Cmd) (*Exit, string) {
 	return e, string(log)
 }
 
+// started is whether the supervisor of the run whose log is log told of the
+// process it started.
+func started(log string) bool {
+	l, err := ReadLock(log)
+	return err == nil && l.Group != 0
+}
+
 func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Helper()
 	for deadline := time.Now().Add(10 * time.Second); !cond(); time.Sleep(20 * time.Millisecond) {
@@ -69,7 +76,7 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 // stdin and environment; the lock is held while it runs.
 func TestExited(t *testing.T) {
 	spec, cmd := start(t, `read x; echo "out:$x"; echo "err:$TEST_VAR" >&2; [ -e marker ] || touch marker; sleep 0.3; exit 3`, []byte("hello\n"), nil)
-	waitFor(t, "the lock", func() bool { return Alive(spec.Log) })
+	waitFor(t, "the lock", func() bool { return Alive(spec.Log) && started(spec.Log) })
 	if l, err := ReadLock(spec.Log); err != nil || l.Supervisor != cmd.Process.Pid || l.Group == 0 {
 		t.Errorf("lock: %+v, %v", l, err)
 	}
@@ -189,7 +196,7 @@ func TestSupervisorKilled(t *testing.T) {
 		t.Skip("Pdeathsig is Linux only")
 	}
 	spec, cmd := start(t, `sleep 30`, nil, nil)
-	waitFor(t, "the lock", func() bool { return Alive(spec.Log) })
+	waitFor(t, "the process", func() bool { return started(spec.Log) })
 	l, err := ReadLock(spec.Log)
 	if err != nil {
 		t.Fatal(err)
