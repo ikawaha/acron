@@ -17,9 +17,9 @@ import (
 //   - its leader, the process the supervisor started, is gone: the ID of a
 //     process group is not used again while the group has members, so
 //     those left are of the run;
-//   - its leader is there, and started when the supervisor said it did
-//     (where the start of a process is known: macOS); a process of the same
-//     ID that started later is another one.
+//   - its leader is there (or ended, not yet reaped), and started when the
+//     supervisor said it did (macOS and Linux tell when a process started);
+//     a process of the same ID that started later is another one.
 //
 // It tells whether it killed the group.
 func KillLeft(l *Lock) bool {
