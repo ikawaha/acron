@@ -39,13 +39,14 @@ func TestKillLeft(t *testing.T) {
 		groupGone(t, l.Group)
 	})
 	t.Run("the leader there, started when told", func(t *testing.T) {
-		if runtime.GOOS != "darwin" {
-			t.Skip("the start of a process is known on macOS only")
+		if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
+			t.Skip("the start of a process is known on macOS and Linux only")
 		}
-		_, l := group(t, `sleep 30`)
+		cmd, l := group(t, `sleep 30`)
 		if !KillLeft(l) {
 			t.Fatal("not killed")
 		}
+		cmd.Wait() // a child of the test: gone once reaped
 		groupGone(t, l.Group)
 	})
 	t.Run("the leader there, started at another time", func(t *testing.T) {
@@ -68,4 +69,20 @@ func TestKillLeft(t *testing.T) {
 			t.Error("killed nil")
 		}
 	})
+}
+
+// The start of a process, where it is known, is when it started.
+func TestProcessStart(t *testing.T) {
+	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
+		t.Skip("the start of a process is known on macOS and Linux only")
+	}
+	before := time.Now()
+	cmd, _ := group(t, `sleep 30`)
+	got, ok := processStart(cmd.Process.Pid)
+	if !ok || got.Sub(before).Abs() > 2*time.Second {
+		t.Errorf("started %s (%v), want about %s", got, ok, before)
+	}
+	if _, ok := processStart(1 << 30); ok {
+		t.Error("the start of no process")
+	}
 }
