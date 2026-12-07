@@ -86,6 +86,12 @@ func TestRunPrompt(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("uses /bin/sh")
 	}
+	for name, supervisor := range supervisors() {
+		t.Run(name, func(t *testing.T) { testRunPrompt(t, supervisor) })
+	}
+}
+
+func testRunPrompt(t *testing.T, supervisor string) {
 	job := func(t *testing.T) *store.Job {
 		return &store.Job{ID: 1, Name: "p", Schedule: schedule.MustParse("daily 09:00"), Kind: store.KindPrompt, Prompt: "hi",
 			Workdir: t.TempDir(), TimeoutSec: 60}
@@ -93,7 +99,7 @@ func TestRunPrompt(t *testing.T) {
 	run := func(t *testing.T, j *store.Job, result, code string) (*store.Run, string, string) {
 		t.Helper()
 		bin, argsFile := fakeClaude(t, result, code)
-		r := &Runner{LogDir: t.TempDir(), ClaudeBin: bin, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+		r := &Runner{LogDir: t.TempDir(), ClaudeBin: bin, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Supervisor: supervisor}
 		rn := &store.Run{ID: 7, JobID: j.ID}
 		r.Run(context.Background(), j, rn, nil)
 		log, _ := os.ReadFile(rn.LogPath)

@@ -12,9 +12,12 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
+	"github.com/ikawaha/acron/internal/outcap"
 	"github.com/ikawaha/acron/internal/store"
+	"github.com/ikawaha/acron/internal/supervise"
 )
 
 // Runner executes a job and records its output.
@@ -29,16 +32,20 @@ type Runner struct {
 	// MaxOutput is the most bytes the log of a run holds: past it, the log
 	// keeps the beginning and the end of the output. 0 for no limit.
 	MaxOutput int64
+	// Supervisor is the acron executable, to run each process of a run under
+	// a supervisor (acron supervise), apart from the daemon; empty to run
+	// them from the daemon. The check of a run runs from the daemon.
+	Supervisor string
 }
 
 // limitLog is where the output of a run goes in its log f: f itself when
-// there is no limit, or a capWriter, which close must flush, and which
+// there is no limit, or an outcap.Writer, which close must flush, and which
 // tells run whether output was left out.
 func (r *Runner) limitLog(f *os.File, run *store.Run) (io.Writer, func()) {
 	if r.MaxOutput <= 0 {
 		return f, func() {}
 	}
-	w := newCapWriter(f, r.MaxOutput)
+	w := outcap.New(f, r.MaxOutput)
 	return w, func() {
 		if err := w.Close(); err != nil && r.Log != nil {
 			r.Log.Error("write the end of the output", "run", run.ID, "err", err)
@@ -175,14 +182,20 @@ func uniq(s []string) []string {
 // the run, for the environment.
 func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run, f io.Writer, items []store.Item, item string, started func() error) {
 	timeout := time.Duration(j.TimeoutSec) * time.Second
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
 	finish := func(status string, code *int, errMsg string) {
 		now := time.Now()
 		out.Status, out.FinishedAt, out.ExitCode, out.Error = status, &now, code, errMsg
 	}
+	// A process the daemon runs itself stops at its timeout by its context;
+	// a supervisor keeps the timeout of its process.
+	procCtx := ctx
+	if r.Supervisor == "" {
+		var cancel context.CancelFunc
+		procCtx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
 
-	cmd, err := r.command(ctx, j)
+	cmd, err := r.command(procCtx, j)
 	if err != nil {
 		finish(store.StatusFailed, nil, err.Error())
 		return
@@ -222,6 +235,10 @@ func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run,
 		// A run again may check what the first one left done.
 		cmd.Env = append(cmd.Env, "ACRON_RETRY_OF="+strconv.FormatInt(run.RetryOf, 10))
 	}
+	if r.Supervisor != "" {
+		r.supervised(ctx, j, run, out, f, cmd, result, timeout, started, finish)
+		return
+	}
 	setProcessGroup(cmd, j.Grace())
 	cmd.WaitDelay = j.Grace() + 5*time.Second // in case the group outlives its SIGKILL
 
@@ -245,29 +262,164 @@ func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run,
 	if cmd.ProcessState == nil {
 		codePtr = nil
 	}
+	timedOut := errors.Is(procCtx.Err(), context.DeadlineExceeded)
+	var stoppedBy error
+	if procCtx.Err() != nil && !timedOut {
+		stoppedBy = context.Cause(procCtx)
+	}
+	settle(j, out, f, result, timeout, codePtr, err, timedOut, stoppedBy, finish)
+}
+
+// settle tells the status of out from how its process ended, with finish:
+// at its timeout; stopped, with why (canceled or stopped by a pause, on
+// purpose, or the daemon stopped); or by itself, as waitErr tells (nil for
+// exit code 0) and its result, for claude -p. code is its exit code (-1 for a
+// signal), nil when it did not start.
+func settle(j *store.Job, out *store.Run, f io.Writer, result *os.File, timeout time.Duration, code *int, waitErr error, timedOut bool, stoppedBy error, finish func(string, *int, string)) {
 	switch {
-	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		finish(store.StatusTimeout, codePtr, fmt.Sprintf("timed out after %s", timeout))
-	case ctx.Err() != nil:
-		// Why it was stopped: canceled or stopped by a pause, on purpose, or
-		// the daemon stopped.
-		why := context.Cause(ctx)
+	case timedOut:
+		finish(store.StatusTimeout, code, fmt.Sprintf("timed out after %s", timeout))
+	case stoppedBy != nil:
 		status := store.StatusAborted
-		if errors.Is(why, ErrCanceled) || errors.Is(why, ErrStoppedByPause) {
+		if errors.Is(stoppedBy, ErrCanceled) || errors.Is(stoppedBy, ErrStoppedByPause) {
 			status = store.StatusStopped
 		}
-		finish(status, codePtr, why.Error())
+		finish(status, code, stoppedBy.Error())
 	case result != nil:
 		// The result of claude -p says more than its exit code.
-		readResult(result, f, out, err, j.OnDenied)
-		finish(out.Status, codePtr, out.Error)
-	case err != nil:
-		finish(store.StatusFailed, codePtr, err.Error())
+		readResult(result, f, out, waitErr, j.OnDenied)
+		finish(out.Status, code, out.Error)
+	case waitErr != nil:
+		finish(store.StatusFailed, code, waitErr.Error())
 	default:
-		finish(store.StatusSuccess, codePtr, "")
+		finish(store.StatusSuccess, code, "")
 	}
 	if result != nil && out.Status != store.StatusSuccess && out.Status != store.StatusDenied && out.Status != store.StatusFailed {
 		copyRaw(result, f) // stopped or timed out: whatever it wrote
+	}
+}
+
+// errSignaled is why a run ends that its supervisor stopped on a signal
+// from someone else than the daemon.
+var errSignaled = errors.New("stopped by a signal to its supervisor")
+
+// supervised runs the process of cmd under a supervisor (acron supervise,
+// see internal/supervise), apart from the daemon, and settles out from how
+// it ended. The supervisor writes the output to the log within MaxOutput,
+// and keeps the timeout; ctx ending (a cancel, a pause, the daemon stopping)
+// has it stop the process, with SIGTERM.
+func (r *Runner) supervised(ctx context.Context, j *store.Job, run, out *store.Run, f io.Writer, cmd *exec.Cmd, result *os.File, timeout time.Duration, started func() error, finish func(string, *int, string)) {
+	if cmd.Err != nil { // the program was not found
+		finish(store.StatusFailed, nil, cmd.Err.Error())
+		return
+	}
+	spec := &supervise.Spec{Path: cmd.Path, Args: cmd.Args, Dir: cmd.Dir, Log: run.LogPath, MaxOutput: r.MaxOutput, Timeout: timeout, Grace: j.Grace()}
+	if result != nil {
+		spec.Result = result.Name()
+	}
+	var stdin []byte
+	if cmd.Stdin != nil {
+		b, err := io.ReadAll(cmd.Stdin)
+		if err != nil {
+			finish(store.StatusFailed, nil, "read the input: "+err.Error())
+			return
+		}
+		stdin = append([]byte{}, b...) // not nil: a file, empty or not
+	}
+	specPath, err := supervise.Prepare(spec, stdin)
+	if err != nil {
+		finish(store.StatusFailed, nil, "write what the supervisor runs: "+err.Error())
+		return
+	}
+	defer supervise.Cleanup(run.LogPath)
+	// What the supervisor cannot write elsewhere goes to the log.
+	stderr, err := os.OpenFile(run.LogPath, os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		finish(store.StatusFailed, nil, "open the log for the supervisor: "+err.Error())
+		return
+	}
+	defer stderr.Close()
+	sup := supervise.Command(r.Supervisor, specPath, cmd.Env)
+	sup.Stderr = stderr
+	if started != nil {
+		if err := started(); err != nil {
+			finish(store.StatusFailed, nil, "record start: "+err.Error())
+			return
+		}
+	}
+	if err := sup.Start(); err != nil {
+		finish(store.StatusFailed, nil, "start the supervisor: "+err.Error())
+		return
+	}
+	done := make(chan error, 1)
+	go func() { done <- sup.Wait() }()
+	// A supervisor that does not end at the timeout and its grace is stopped
+	// as at the timeout; one that does not end after it was stopped is
+	// killed, with its process group.
+	backstop := time.NewTimer(timeout + j.Grace() + time.Minute)
+	defer backstop.Stop()
+	var (
+		supErr  error
+		late    bool // stopped by the backstop
+		stop    = ctx.Done()
+		killAt  <-chan time.Time
+		stopSup = func() {
+			sup.Process.Signal(syscall.SIGTERM)
+			killAt = time.After(j.Grace() + 10*time.Second)
+		}
+	)
+wait:
+	for {
+		select {
+		case supErr = <-done:
+			break wait
+		case <-stop:
+			stop = nil
+			stopSup()
+		case <-backstop.C:
+			late = true
+			stopSup()
+		case <-killAt:
+			killAt = nil
+			if l, err := supervise.ReadLock(run.LogPath); err == nil && l.Group > 0 {
+				killGroup(l.Group)
+			}
+			sup.Process.Kill()
+		}
+	}
+	var stoppedBy error
+	if ctx.Err() != nil {
+		stoppedBy = context.Cause(ctx)
+	}
+	e, err := supervise.ReadExit(run.LogPath)
+	if err != nil {
+		// Killed, or it could not write how the run ended (its error is in
+		// the log).
+		if stoppedBy == nil {
+			stoppedBy = fmt.Errorf("the supervisor of the run ended without telling how the run ended (%v)", supErr)
+		}
+		settle(j, out, f, result, timeout, nil, nil, late, stoppedBy, finish)
+		return
+	}
+	if e.OutputTruncated {
+		run.OutputTruncated = true
+	}
+	var waitErr error
+	if e.WaitError != "" {
+		waitErr = errors.New(e.WaitError)
+	}
+	switch e.Reason {
+	case supervise.ReasonFailed:
+		finish(store.StatusFailed, nil, e.Error)
+	case supervise.ReasonTimeout:
+		settle(j, out, f, result, timeout, e.ExitCode, waitErr, true, nil, finish)
+	case supervise.ReasonStopped:
+		if stoppedBy == nil && !late {
+			stoppedBy = errSignaled
+		}
+		settle(j, out, f, result, timeout, e.ExitCode, waitErr, late && stoppedBy == nil, stoppedBy, finish)
+	default: // it ended by itself, even if a stop came as it did
+		settle(j, out, f, result, timeout, e.ExitCode, waitErr, false, nil, finish)
 	}
 }
 
@@ -356,7 +508,7 @@ func ShellCommand(ctx context.Context, line string, grace time.Duration) *exec.C
 // RemoveLogs deletes log files of pruned runs.
 func (r *Runner) RemoveLogs(paths []string) {
 	for _, p := range paths {
-		for _, f := range []string{p, ResultPath(p), p + ".items"} {
+		for _, f := range append([]string{p, ResultPath(p), p + ".items"}, supervise.Files(p)...) {
 			if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
 				r.Log.Warn("remove log", "path", f, "err", err)
 			}

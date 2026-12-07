@@ -24,3 +24,6 @@ func setProcessGroup(cmd *exec.Cmd, grace time.Duration) {
 		return syscall.Kill(-pgid, syscall.SIGTERM)
 	}
 }
+
+// killGroup kills the process group pgid.
+func killGroup(pgid int) { syscall.Kill(-pgid, syscall.SIGKILL) }

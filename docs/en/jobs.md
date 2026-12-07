@@ -188,6 +188,17 @@ A run keeps what it gave to the process when it started (the input): the prompt 
 - **The input of a retry**: a retry also runs with the same input as the failed run. If you fixed the definition after the failure, the fix runs with "Run now" or the next scheduled run.
 - `input` in the result of `get_log` shows the input of the run. A run from before acron kept inputs cannot be rerun (`input_saved: false`).
 
+### The supervisor (`acron supervise`)
+
+On macOS and Linux, the process of a run runs under a supervisor, `acron supervise`, not from the daemon itself (`ps` shows `acron supervise …/<run id>.spec.json`).
+
+- The supervisor runs in a session apart from the daemon. It writes the output of the process to the log (up to `log.max_size`), and at the timeout, or when the run is stopped (a cancel, a pause that stops it, the stop of the daemon), sends SIGTERM to the process group, and SIGKILL after `stop_grace`. It writes how the process ended (its exit code, a timeout, a stop) to a file, and ends; the daemon reads the file and records the run
+- Next to the log of the run, while it runs, are `<run id>.spec.json` (what to run), `.stdin` (the standard input, removed once the supervisor opened it), `.lock` (held by the supervisor) and `.exit.json` (how it ended); they are removed once the run is recorded
+- When the daemon stops, it stops the runs with their supervisors, as before (aborted)
+- A supervisor that ends without telling how the run ended (killed, say) leaves the run aborted (`aborted`), with the error "the supervisor of the run ended without telling how the run ended". On Linux, the process ends with its supervisor
+- `supervise: false` in `config.yaml` has the daemon run the processes itself, as before. On Windows, the daemon always does
+- The check before the main process ([Checks](check.md)) runs from the daemon
+
 ### Runs when the daemon stops
 
 - **A run before it started** (`pending`): nothing was done yet, so the next time the daemon starts, it puts it back in the queue and runs it.

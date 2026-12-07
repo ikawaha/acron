@@ -12,10 +12,17 @@ import (
 )
 
 func TestStop(t *testing.T) {
+	for name, supervisor := range supervisors() {
+		t.Run(name, func(t *testing.T) { testStop(t, supervisor) })
+	}
+}
+
+func testStop(t *testing.T, supervisor string) {
 	ctx := context.Background()
 	start := func(t *testing.T, cmd string, grace time.Duration) (*Scheduler, *store.Store, *store.Job) {
 		t.Helper()
 		s, st, _ := newQueueScheduler(t)
+		setSupervisor(s, supervisor)
 		j := &store.Job{Name: "j", Schedule: schedule.MustParse("0 0 1 1 *"), Kind: store.KindCommand, Command: cmd,
 			Workdir: t.TempDir(), TimeoutSec: 60, CatchUp: store.CatchUpOnce, Enabled: true, StopGrace: grace}
 		addJob(t, st, j)

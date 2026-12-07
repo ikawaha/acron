@@ -33,6 +33,7 @@ type file struct {
 	Notify      notifyFile    `yaml:"notify"`
 	Env         envFile       `yaml:"env"`
 	Log         logFile       `yaml:"log"`
+	Supervise   *bool         `yaml:"supervise"`
 	Telemetry   telemetryFile `yaml:"telemetry"`
 	Server      serverFile    `yaml:"server"`
 }
@@ -350,6 +351,21 @@ func (c *Config) TelemetryEndpoint() (string, error) {
 
 type logFile struct {
 	MaxSize string `yaml:"max_size"`
+}
+
+// Supervise reads from config.yaml whether the processes of runs run under a
+// supervisor (acron supervise), apart from the daemon: supervise, true when
+// the file does not say. false runs them from the daemon, as acron did
+// before. Windows has no supervisors either way.
+func (c *Config) Supervise() (bool, error) {
+	f, err := c.read()
+	if err != nil {
+		return true, err
+	}
+	if f.Supervise == nil {
+		return true, nil
+	}
+	return *f.Supervise, nil
 }
 
 // DefaultMaxOutput is the most bytes the log of a run holds, unless
