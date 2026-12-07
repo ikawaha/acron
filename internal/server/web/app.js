@@ -83,6 +83,14 @@ addEventListener("pointerdown", () => { pointerDown = true; }, true);
 addEventListener("pointerup", () => { pointerDown = false; }, true);
 addEventListener("pointercancel", () => { pointerDown = false; }, true);
 try { timelineHours = Number(localStorage.getItem("acron.timelineHours")) || 24; } catch {}
+// Whether the timeline shows the jobs with nothing in its span too, kept in
+// the browser; by default it leaves them out.
+let timelineAll = false;
+try { timelineAll = localStorage.getItem("acron.timelineAll") === "1"; } catch {}
+// The jobs of the timeline in the order last drawn, and whether a mouse is
+// over it: while it is, the timeline keeps that order, so that a row does
+// not move away from under the pointer when a run starts.
+let timelineOrder = [], overTimeline = false;
 function readHash() {
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch {}
@@ -831,27 +839,58 @@ function renderTimelinePage() {
   const summary = js => `<div class="tl-row tl-summary"><span class="tl-name"></span>
       <svg class="tl-track" height="22" role="img" aria-label="${esc(t("{n} 件のジョブの実行", { n: js.length }))}">${gridLines}${bars(js, true)}${nowLine}</svg>
     </div>`;
+  // A job with nothing in the span, such as a job that ran once a day ago on
+  // the timeline of an hour, is left out unless timelineAll; a job to see to
+  // stays, though its run is before the span.
+  const attention = s => s === "failing" || s === "blocked" || s === "overdue";
+  const quiet = j => !j.runs.length && !(j.bins || []).length && !j.planned.length && !attention(j.state);
+  const hidden = tl.jobs.filter(quiet).length;
+  // The jobs to see to first, then those running or waiting, then the one
+  // that ran last first, then the one planned first, then by name. While a
+  // mouse is over the timeline, in the order last drawn (a job not in it
+  // after those in it).
+  const keys = new Map(tl.jobs.map(j => [j.name, {
+    rank: attention(j.state) ? 0 : j.state === "running" || j.state === "queued" ? 1 : 2,
+    last: Math.max(-Infinity, ...j.runs.map(r => Date.parse(r.started_at)), ...(j.bins || []).map(b => Date.parse(b.to))),
+    next: Math.min(Infinity, ...j.planned.map(p => Date.parse(p.at))),
+  }]));
+  const frozen = overTimeline && timelineOrder.length ? new Map(timelineOrder.map((name, i) => [name, i])) : null;
+  const pos = j => frozen?.get(j.name) ?? Infinity;
+  // A difference of two infinities is NaN, which goes on to the next key.
+  const shown = tl.jobs.filter(j => timelineAll || !quiet(j)).sort((a, b) => {
+    const x = keys.get(a.name), y = keys.get(b.name);
+    return (frozen ? pos(a) - pos(b) : 0) || x.rank - y.rank || y.last - x.last || x.next - y.next || (a.name < b.name ? -1 : 1);
+  });
+  timelineOrder = shown.map(j => j.name);
   // Under the groups, as the grouped list: a job in two groups is under both.
+  // A group whose jobs are all left out is too; the head of a group tells
+  // how many of its jobs it shows, of how many.
+  const grouped = tl.jobs.some(j => j.groups.length);
   const sections = [];
-  const names = [...new Set(tl.jobs.flatMap(j => j.groups))].sort();
-  for (const g of names) sections.push([g, tl.jobs.filter(j => j.groups.includes(g))]);
-  const none = tl.jobs.filter(j => !j.groups.length);
-  if (none.length) sections.push(["", none]);
+  for (const g of [...new Set(shown.flatMap(j => j.groups))].sort()) {
+    sections.push([g, shown.filter(j => j.groups.includes(g)), tl.jobs.filter(j => j.groups.includes(g)).length]);
+  }
+  const none = shown.filter(j => !j.groups.length);
+  if (none.length) sections.push(["", none, tl.jobs.filter(j => !j.groups.length).length]);
   const body = !tl.jobs.length ? `<div class="empty">${t("ジョブはまだありません。")}</div>`
-    : !names.length ? tl.jobs.map(row).join("")
-    : sections.map(([g, js]) => {
+    : !shown.length ? `<div class="empty">${t("期間の中で動いたジョブはありません。")}</div>`
+    : !grouped ? shown.map(row).join("")
+    : sections.map(([g, js, all]) => {
       const key = "tl:" + g, open = !folded.has(key);
       // Folded, as in the grouped list: how many of its jobs to see to.
       const bad = js.filter(j => j.state === "failing" || j.state === "blocked").length;
-      return `<div class="tl-group"><button class="fold" data-fold="${esc(key)}" aria-expanded="${open}">${open ? "▾" : "▸"} ${g ? t("グループ {name}", { name: esc(g) }) : t("グループなし")} <span class="muted">${js.length}</span>${!open && bad ? ` · <span class="error">${t("要対応 {n}", { n: bad })}</span>` : ""}</button></div>${open ? js.map(row).join("") : summary(js)}`;
+      return `<div class="tl-group"><button class="fold" data-fold="${esc(key)}" aria-expanded="${open}">${open ? "▾" : "▸"} ${g ? t("グループ {name}", { name: esc(g) }) : t("グループなし")} <span class="muted">${js.length < all ? `${js.length} / ${all}` : all}</span>${!open && bad ? ` · <span class="error">${t("要対応 {n}", { n: bad })}</span>` : ""}</button></div>${open ? js.map(row).join("") : summary(js)}`;
     }).join("");
+  const quietLine = !hidden ? ""
+    : `<div class="tl-quiet">${timelineAll ? `<button class="link" data-tl-all>${t("期間の中で動きのないジョブを隠す")}</button>`
+      : `${t("期間の中で動きのない {n} 件を隠しています", { n: hidden })} · <button class="link" data-tl-all>${t("すべてを表示")}</button>`}</div>`;
   const hoursBtn = (h, label) => `<button class="chip ${timelineHours === h ? "on" : ""}" data-tl-hours="${h}" aria-pressed="${timelineHours === h}">${label}</button>`;
   return `<main><div class="col"><section class="panel timeline">
     <div class="filters" role="group" aria-label="${t("期間")}"><span class="filter-label">${t("期間")}</span>${hoursBtn(1, t("1 時間"))}${hoursBtn(3, t("3 時間"))}${hoursBtn(6, t("6 時間"))}${hoursBtn(24, t("24 時間"))}${hoursBtn(168, t("7 日"))}
       <span class="tl-legend"><i class="tl-key tl-success"></i>${t("成功")} <i class="tl-key tl-failed"></i>${t("失敗")} <i class="tl-key tl-running"></i>${t("実行中")} <i class="tl-key tl-wait"></i>${t("待ち行列")} <i class="tl-key tl-plan"></i>${t("予定")} <i class="tl-key tl-window"></i>${t("期限内に実行")}</span></div>
     <div class="tl-row tl-axis"><span class="tl-name"></span><div class="tl-ticks">${ticks.filter((t, i) => pct(t) > 2 && pct(t) < 96 && (innerWidth >= 700 || ticks.length <= 6 || i % 2 === 0)).map(t => `<span style="left:${pct(t)}%">${tickLabel(t)}</span>`).join("")}<span class="tl-now-label" style="left:${pct(now)}%">${t("今")}</span></div></div>
-    ${body}
-    <div class="desc" style="padding:10px 12px">${defaultHistoryDays ? t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と、{d} 日以内の実行（history_days）を残すので、それより前は描けないことがあります。", { n: defaultHistory || 100, d: defaultHistoryDays }) : t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と最後の成功などだけを残すので、それより前は描けません。", { n: defaultHistory || 100 })}${names.length ? " " + t("折りたたんだグループは、そのジョブの実行を 1 行に重ねて描きます。重なるところほど濃くなります。") : ""}</div>
+    ${body}${quietLine}
+    <div class="desc" style="padding:10px 12px">${defaultHistoryDays ? t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と、{d} 日以内の実行（history_days）を残すので、それより前は描けないことがあります。", { n: defaultHistory || 100, d: defaultHistoryDays }) : t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と最後の成功などだけを残すので、それより前は描けません。", { n: defaultHistory || 100 })}${grouped ? " " + t("折りたたんだグループは、そのジョブの実行を 1 行に重ねて描きます。重なるところほど濃くなります。") : ""}</div>
   </section></div></main>`;
 }
 
@@ -1340,7 +1379,14 @@ function render() {
   $app.querySelectorAll("button[data-tl-hours]").forEach(b => b.onclick = () => {
     timelineHours = Number(b.dataset.tlHours);
     try { localStorage.setItem("acron.timelineHours", String(timelineHours)); } catch {}
+    // Another span, another order: not the one of the span before.
+    timelineOrder = [];
     refresh();
+  });
+  $app.querySelectorAll("button[data-tl-all]").forEach(b => b.onclick = () => {
+    timelineAll = !timelineAll;
+    try { localStorage.setItem("acron.timelineAll", timelineAll ? "1" : "0"); } catch {}
+    render();
   });
   $app.querySelectorAll("[data-qgroup]").forEach(el => el.onclick = () => {
     groupFilter = el.dataset.qgroup; page = 0; saveFilters();
@@ -1825,13 +1871,15 @@ $tip.id = "tl-tip"; $tip.setAttribute("role", "tooltip"); $tip.hidden = true;
 document.body.append($tip);
 function hideTip() { $tip.hidden = true; }
 $app.addEventListener("pointerover", e => {
+  // A touch leaves no pointer over the timeline after it.
+  overTimeline = e.pointerType !== "touch" && !!e.target.closest?.(".timeline");
   const el = e.target.closest?.("[data-tip]");
   const f = el && tlTips[Number(el.dataset.tip)];
   if (!f) return hideTip();
   $tip.textContent = f(); $tip.hidden = false; moveTip(e);
 });
 $app.addEventListener("pointermove", e => { if (!$tip.hidden) moveTip(e); });
-$app.addEventListener("pointerleave", hideTip);
+$app.addEventListener("pointerleave", () => { overTimeline = false; hideTip(); });
 function moveTip(e) {
   const w = $tip.offsetWidth, h = $tip.offsetHeight;
   $tip.style.left = `${Math.max(4, Math.min(e.clientX + 12, innerWidth - w - 4))}px`;
