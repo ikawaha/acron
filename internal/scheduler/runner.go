@@ -87,74 +87,61 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 		r.process(ctx, j, run, run, log, items, "", started)
 		return
 	}
-	r.perItem(ctx, j, run, log, items, started)
+	r.perItem(ctx, j, run, log, items, started, nil)
 }
 
 // perItem runs a process for each item and sums up their results in run:
 // a success when all succeeded; otherwise failed, with the items that did
 // in FailedItems. A run that is stopped (canceled, paused, the daemon
-// stops) ends there, and the items not run yet are neither.
-func (r *Runner) perItem(ctx context.Context, j *store.Job, run *store.Run, f io.Writer, items []store.Item, started func() error) {
-	var (
-		failures []string
-		kinds    = map[string]bool{}
-		denied   []string
-		calls    []string
-		last     store.Run
-		failed   *int // the exit code of the last item that failed
-	)
-	for i, it := range items {
-		fmt.Fprintf(f, "== item %d of %d: %s\n", i+1, len(items), it.Key)
-		sub := &store.Run{ID: run.ID, JobID: run.JobID, Attempt: run.Attempt, RetryOf: run.RetryOf, RerunOf: run.RerunOf, Input: run.Input}
-		r.process(ctx, j, run, sub, f, []store.Item{it}, it.Key, started)
-		started = nil // the run is running from the first
-		last = *sub
-		if sub.CostUSD != nil {
-			cost := *sub.CostUSD
-			if run.CostUSD != nil {
-				cost += *run.CostUSD
-			}
-			run.CostUSD = &cost
-		}
-		run.Turns += sub.Turns
-		denied = append(denied, sub.DeniedTools...)
-		calls = append(calls, sub.DeniedCalls...)
-		if sub.Status == store.StatusStopped || sub.Status == store.StatusAborted {
-			run.Status, run.Error, run.ExitCode, run.FinishedAt = sub.Status, sub.Error, sub.ExitCode, sub.FinishedAt
-			run.DeniedTools, run.DeniedCalls = uniq(denied), firstN(uniq(calls), maxDeniedCalls)
+// stops) ends there, and the items not run yet are neither. It goes on from
+// p (the items before p.Next ran), or from the first item for nil. Under
+// supervisors, it keeps its progress beside the log, for a daemon started
+// again to go on from it; a run the daemon leaves to the next (errLeft)
+// starts no other item.
+func (r *Runner) perItem(ctx context.Context, j *store.Job, run *store.Run, f io.Writer, items []store.Item, started func() error, p *itemProgress) {
+	if p == nil {
+		p = &itemProgress{}
+	}
+	save := func() {
+		if r.Supervisor == "" {
 			return
 		}
-		if sub.Status == store.StatusSuccess {
-			run.DoneItems = append(run.DoneItems, it.Key)
-			continue
+		if err := writeProgress(run.LogPath, p); err != nil && r.Log != nil {
+			r.Log.Error("keep the progress of the items", "run", run.ID, "err", err)
 		}
-		run.FailedItems = append(run.FailedItems, it.Key)
-		failures = append(failures, it.Key+": "+firstLine(sub.Error))
-		failed = sub.ExitCode
-		kind := sub.ErrorKind
-		if sub.Status == store.StatusDenied {
-			kind = store.ErrorConfig
+	}
+	for i := p.Next; i < len(items); i++ {
+		if errors.Is(context.Cause(ctx), errLeft) {
+			return
 		}
-		kinds[kind] = true
+		it := items[i]
+		p.Next, p.Running = i, false
+		save()
+		fmt.Fprintf(f, "== item %d of %d: %s\n", i+1, len(items), it.Key)
+		sub := &store.Run{ID: run.ID, JobID: run.JobID, Attempt: run.Attempt, RetryOf: run.RetryOf, RerunOf: run.RerunOf, Input: run.Input}
+		r.process(ctx, j, run, sub, f, []store.Item{it}, it.Key, func() error {
+			if started != nil { // the run is running from the first
+				if err := started(); err != nil {
+					return err
+				}
+				started = nil
+			}
+			p.Running = true
+			save()
+			return nil
+		})
+		if errors.Is(context.Cause(ctx), errLeft) {
+			return // its supervisor goes on, for the next daemon
+		}
+		if sub.Status == store.StatusStopped || sub.Status == store.StatusAborted {
+			p.stopped(run, sub)
+			return
+		}
+		p.add(it, sub)
+		p.Next, p.Running = i+1, false
+		save()
 	}
-	run.ExitCode, run.FinishedAt = last.ExitCode, last.FinishedAt
-	run.DeniedTools, run.DeniedCalls = uniq(denied), firstN(uniq(calls), maxDeniedCalls)
-	if len(run.FailedItems) == 0 {
-		run.Status, run.Error = store.StatusSuccess, ""
-		return
-	}
-	run.Status, run.ExitCode = store.StatusFailed, failed
-	run.Error = fmt.Sprintf("%d of %d items failed: %s", len(run.FailedItems), len(items), strings.Join(failures, "; "))
-	// The failures say whether a run again may fix them: only when none may
-	// is the run one that may not.
-	switch {
-	case len(kinds) == 1 && kinds[store.ErrorConfig]:
-		run.ErrorKind = store.ErrorConfig
-	case len(kinds) == 1 && kinds[store.ErrorPermanent]:
-		run.ErrorKind = store.ErrorPermanent
-	case !kinds[""] && !kinds[store.ErrorTransient]:
-		run.ErrorKind = store.ErrorPermanent
-	}
+	p.settle(run, len(items))
 }
 
 func firstN(s []string, n int) []string {
@@ -445,10 +432,10 @@ func ended(ctx context.Context, j *store.Job, run, out *store.Run, f io.Writer, 
 
 // Keeps tells whether the process of run, once it started, goes on when the
 // daemon stops, for the next daemon to take back (see Left): it runs under
-// a supervisor, and is one process. A run of a process for each item is
-// not: the daemon runs its items one after another.
+// a supervisor. A run of a process for each item goes on with the item
+// whose process runs, and the next daemon goes on with the others.
 func (r *Runner) Keeps(run *store.Run) bool {
-	return r.Supervisor != "" && !perItem(run)
+	return r.Supervisor != ""
 }
 
 func perItem(run *store.Run) bool {
@@ -471,21 +458,18 @@ const (
 
 // Left tells what became of a run that a daemon before left running, from
 // the files of its supervisor, and sets its log. A run of a process for
-// each item is gone: the daemon before ran its items, and the one under a
-// supervisor now, if any, is stopped.
+// each item is taken back (LeftRunning) to go on with its items, from its
+// progress: unless the supervisor of its item that ran is gone.
 func (r *Runner) Left(j *store.Job, run *store.Run) Leftover {
 	run.LogPath = r.logPath(j, run)
 	if !supervise.Supported {
 		return LeftGone
 	}
+	if perItem(run) {
+		return r.leftItems(run)
+	}
 	if _, err := os.Stat(supervise.SpecPath(run.LogPath)); err != nil {
 		return LeftGone // no supervisor ran it
-	}
-	if perItem(run) {
-		if l, err := supervise.ReadLock(run.LogPath); err == nil && supervise.Alive(run.LogPath) {
-			stopProcess(l.Supervisor)
-		}
-		return LeftGone
 	}
 	if _, err := supervise.ReadExit(run.LogPath); err == nil {
 		r.await(context.Background(), j, run, false)
@@ -501,8 +485,33 @@ func (r *Runner) Left(j *store.Job, run *store.Run) Leftover {
 	return LeftGone
 }
 
+// leftItems is Left for a run of a process for each item, from its
+// progress: between two items, or with the process of one under a
+// supervisor that goes on or ended, it goes on; with no progress (a daemon
+// that ran the processes itself), or a supervisor gone, it is gone.
+func (r *Runner) leftItems(run *store.Run) Leftover {
+	p, err := readProgress(run.LogPath)
+	if err != nil {
+		if l, err := supervise.ReadLock(run.LogPath); err == nil && supervise.Alive(run.LogPath) {
+			stopProcess(l.Supervisor)
+		}
+		return LeftGone
+	}
+	if !p.Running || supervise.Alive(run.LogPath) {
+		return LeftRunning
+	}
+	if _, err := supervise.ReadExit(run.LogPath); err == nil {
+		return LeftRunning
+	}
+	if l, err := supervise.ReadLock(run.LogPath); err == nil {
+		supervise.KillLeft(l)
+	}
+	return LeftGone
+}
+
 // Await waits for the process of a run taken back (LeftRunning) to end, and
-// fills in run as Run does. ctx ending stops it, as it stops a run that the
+// fills in run as Run does; for a run of a process for each item, it goes
+// on with the items left. ctx ending stops it, as it stops a run that the
 // daemon started: by SIGTERM to its supervisor.
 func (r *Runner) Await(ctx context.Context, j *store.Job, run *store.Run) {
 	r.await(ctx, j, run, true)
@@ -535,6 +544,10 @@ func (r *Runner) await(ctx context.Context, j *store.Job, run *store.Run, wait b
 			result = nil
 		}
 	}
+	if wait && perItem(run) {
+		r.awaitItems(ctx, j, run, f, result, timeout)
+		return
+	}
 	late := false
 	if wait {
 		late = r.watch(ctx, j, run, timeout)
@@ -543,6 +556,37 @@ func (r *Runner) await(ctx context.Context, j *store.Job, run *store.Run, wait b
 		}
 	}
 	ended(ctx, j, run, run, f, result, timeout, late, "it was gone", finish)
+}
+
+// awaitItems goes on with a run of a process for each item taken back, from
+// its progress: it waits for the process of the item that ran, if any, and
+// takes how it ended, then runs the items left.
+func (r *Runner) awaitItems(ctx context.Context, j *store.Job, run *store.Run, f io.Writer, result *os.File, timeout time.Duration) {
+	items := run.Input.ItemList()
+	p, err := readProgress(run.LogPath)
+	if err != nil {
+		now := time.Now()
+		run.Status, run.FinishedAt, run.Error = store.StatusAborted, &now, "the progress of the items is gone: "+err.Error()
+		return
+	}
+	if p.Running && p.Next < len(items) {
+		late := r.watch(ctx, j, run, timeout)
+		if errors.Is(context.Cause(ctx), errLeft) {
+			return
+		}
+		sub := &store.Run{ID: run.ID, JobID: run.JobID, Attempt: run.Attempt, RetryOf: run.RetryOf, RerunOf: run.RerunOf, Input: run.Input, LogPath: run.LogPath}
+		ended(ctx, j, run, sub, f, result, timeout, late, "it was gone", func(status string, code *int, errMsg string) {
+			now := time.Now()
+			sub.Status, sub.FinishedAt, sub.ExitCode, sub.Error = status, &now, code, errMsg
+		})
+		if sub.Status == store.StatusStopped || sub.Status == store.StatusAborted {
+			p.stopped(run, sub)
+			return
+		}
+		p.add(items[p.Next], sub)
+		p.Next, p.Running = p.Next+1, false
+	}
+	r.perItem(ctx, j, run, f, items, nil, p)
 }
 
 // watch waits for the supervisor of run, not a child of the daemon, to end:
@@ -679,7 +723,7 @@ func ShellCommand(ctx context.Context, line string, grace time.Duration) *exec.C
 // RemoveLogs deletes log files of pruned runs.
 func (r *Runner) RemoveLogs(paths []string) {
 	for _, p := range paths {
-		for _, f := range append([]string{p, ResultPath(p), p + ".items"}, supervise.Files(p)...) {
+		for _, f := range append([]string{p, ResultPath(p), p + ".items", progressPath(p)}, supervise.Files(p)...) {
 			if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
 				r.Log.Warn("remove log", "path", f, "err", err)
 			}
