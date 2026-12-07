@@ -677,7 +677,10 @@ type Job struct {
 	// paused, failing (the last run did not succeed), stopped (the last run was
 	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
 	// idle (never ran) or done (a job with a once schedule whose last run
-	// succeeded); see recent_runs and last_success for the runs before
+	// succeeded); see recent_runs and last_success for the runs before. A run
+	// aborted because the daemon stopped tells nothing of the job: the state
+	// follows the run before it (idle when none), but for a job with a once
+	// schedule whose time passed, which stays failing
 	State string
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*Run
@@ -3402,7 +3405,10 @@ type jsonJobTransport struct {
 	// paused, failing (the last run did not succeed), stopped (the last run was
 	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
 	// idle (never ran) or done (a job with a once schedule whose last run
-	// succeeded); see recent_runs and last_success for the runs before
+	// succeeded); see recent_runs and last_success for the runs before. A run
+	// aborted because the daemon stopped tells nothing of the job: the state
+	// follows the run before it (idle when none), but for a job with a once
+	// schedule whose time passed, which stays failing
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*jsonRunTransport `json:"recent_runs"`
@@ -14945,7 +14951,7 @@ func validateBulkItemJSONValue2(path string, value any, description string) erro
 		case "state":
 			if err := validateAcknowledgementJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Summary for the dashboard: running (now), blocked (a run waits but cannot start until the job or its group is changed: a group is not defined, or the job takes more slots than a group has), overdue (a job with a within schedule past its deadline that has not succeeded, also while its run waits in the queue), queued (a run waits, such as for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+				typed[key], "Summary for the dashboard: running (now), blocked (a run waits but cannot start until the job or its group is changed: a group is not defined, or the job takes more slots than a group has), overdue (a job with a within schedule past its deadline that has not succeeded, also while its run waits in the queue), queued (a run waits, such as for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before. A run aborted because the daemon stopped tells nothing of the job: the state follows the run before it (idle when none), but for a job with a once schedule whose time passed, which stays failing",
 			); err != nil {
 				return err
 			}

@@ -24,22 +24,27 @@ func callerOf(ctx context.Context) string {
 	return "unknown"
 }
 
-// acknowledged is the acknowledgement of a job in the state state with the
-// latest run last: the one of the job, while the job is failing and that run
-// is the one acknowledged; nil otherwise. A run after it, failed or not, puts
-// it out of use without clearing it.
-func acknowledged(j *store.Job, last *store.Run, state string) *genjobs.Acknowledgement {
-	if state != stateFailing || j.Ack == nil || last == nil || j.Ack.Run != last.ID {
+// acknowledged is the acknowledgement of a job in the state state, which
+// follows from the run run (see stateRun): the one of the job, while the job
+// is failing and that run is the one acknowledged; nil otherwise. A run after
+// it, failed or not, puts it out of use without clearing it; a run the
+// daemon aborted does not.
+func acknowledged(j *store.Job, run *store.Run, state string) *genjobs.Acknowledgement {
+	if state != stateFailing || j.Ack == nil || run == nil || j.Ack.Run != run.ID {
 		return nil
 	}
 	return &genjobs.Acknowledgement{RunID: j.Ack.Run, At: formatTime(j.Ack.At), By: j.Ack.By, Note: optional(j.Ack.Note)}
 }
 
-// Acknowledge records that a person saw to the failure of a failing job, its
-// latest run, so that the job is not among the jobs to see to until a run
-// fails again.
+// Acknowledge records that a person saw to the failure of a failing job, the
+// run its state follows (its latest run, but one the daemon aborted), so
+// that the job is not among the jobs to see to until a run fails again.
 func (s *Service) Acknowledge(ctx context.Context, p *genjobs.AcknowledgePayload) (*genjobs.Job, error) {
 	j, err := s.job(ctx, p.Name)
+	if err != nil {
+		return nil, err
+	}
+	last, settled, err := s.lastRunsOf(ctx, j.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -47,10 +52,11 @@ func (s *Service) Acknowledge(ctx context.Context, p *genjobs.AcknowledgePayload
 	if err != nil {
 		return nil, err
 	}
-	if v.State != stateFailing || v.LastRun == nil {
+	run := s.stateRun(j, last, settled)
+	if v.State != stateFailing || run == nil {
 		return nil, genjobs.MakeBadRequest(fmt.Errorf("job %s is not failing (it is %s): only a failure is acknowledged", j.Name, v.State))
 	}
-	a := &store.Ack{Run: v.LastRun.ID, At: s.now(), By: callerOf(ctx)}
+	a := &store.Ack{Run: run.ID, At: s.now(), By: callerOf(ctx)}
 	if p.Note != nil {
 		a.Note = strings.TrimSpace(*p.Note)
 	}

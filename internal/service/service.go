@@ -177,7 +177,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		return nil, err
 	}
 	s.sched.Wake()
-	res := s.toJob(j, nil, nil, nil, nil)
+	res := s.toJob(j, nil, nil, nil, nil, nil)
 	if err := s.addCapacityWarnings(ctx, j, res); err != nil {
 		return nil, err
 	}
@@ -638,7 +638,7 @@ func (s *Service) checkOnce(j *store.Job) error {
 }
 
 func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, error) {
-	last, err := s.store.LastRun(ctx, j.ID)
+	last, settled, err := s.lastRunsOf(ctx, j.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -654,9 +654,22 @@ func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, 
 	if err != nil {
 		return nil, err
 	}
-	res := s.toJob(j, last, sum, ferrs, nil)
+	res := s.toJob(j, last, settled, sum, ferrs, nil)
 	res.Usage = toUsage(usages[j.ID])
 	return res, nil
+}
+
+// lastRunsOf returns the latest run of a job and its latest run not aborted
+// (see stateRun).
+func (s *Service) lastRunsOf(ctx context.Context, jobID int64) (last, settled *store.Run, err error) {
+	if last, err = s.store.LastRun(ctx, jobID); err != nil {
+		return nil, nil, err
+	}
+	if last == nil || last.Status != store.StatusAborted {
+		return last, last, nil
+	}
+	settled, err = s.store.LastSettledRun(ctx, jobID)
+	return last, settled, err
 }
 
 // fileErrors returns the errors of the job files, by job name.

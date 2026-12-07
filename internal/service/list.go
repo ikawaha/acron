@@ -121,6 +121,10 @@ func (s *Service) allJobs(ctx context.Context) ([]*genjobs.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	settled, err := s.store.LastSettledRuns(ctx)
+	if err != nil {
+		return nil, err
+	}
 	sums, err := s.store.RunSummaries(ctx)
 	if err != nil {
 		return nil, err
@@ -136,7 +140,7 @@ func (s *Service) allJobs(ctx context.Context) ([]*genjobs.Job, error) {
 	groups := s.groupsByName(ctx)
 	res := make([]*genjobs.Job, 0, len(jobs))
 	for _, j := range jobs {
-		v := s.toJob(j, last[j.ID], sums[j.ID], ferrs, groups)
+		v := s.toJob(j, last[j.ID], settled[j.ID], sums[j.ID], ferrs, groups)
 		v.Usage = toUsage(usages[j.ID])
 		res = append(res, v)
 	}
