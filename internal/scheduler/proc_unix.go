@@ -25,5 +25,10 @@ func setProcessGroup(cmd *exec.Cmd, grace time.Duration) {
 	}
 }
 
-// killGroup kills the process group pgid.
-func killGroup(pgid int) { syscall.Kill(-pgid, syscall.SIGKILL) }
+// killGroup kills the process group pgid. 0 and 1 are not groups of runs:
+// -0 would be the group of the daemon.
+func killGroup(pgid int) {
+	if pgid > 1 {
+		syscall.Kill(-pgid, syscall.SIGKILL)
+	}
+}
