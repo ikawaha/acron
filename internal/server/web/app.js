@@ -775,44 +775,61 @@ function renderTimelinePage() {
   // for each of thousands of runs at each refresh took most of the time.
   tlTips = [];
   const tip = f => `data-tip="${tlTips.push(f) - 1}"`;
-  const runBars = j => j.runs.map(r => {
+  // The bars come with z, how high they are drawn: the plans and the waits
+  // under the runs, a failure over the successes next to it (a bin of
+  // failures over the bins of successes of a busy job, a failed job over
+  // the others in a folded group), and the runs going on over all. who goes
+  // before the texts over the bars: the name of the job in a folded group,
+  // where the bars of its jobs are on one row.
+  const order = ["skipped", "no_items", "success", "stopped", "aborted", "denied", "timeout", "failed"];
+  const z = status => order.includes(status) ? 2 + order.indexOf(status) : 2 + order.length;
+  const runBars = (j, who) => j.runs.flatMap(r => {
     const start = Date.parse(r.started_at), end = r.finished_at ? Date.parse(r.finished_at) : now;
-    const label = () => `#${r.id} ${statusLabel[r.status] || r.status} ${fmtTime(r.started_at)}${r.finished_at ? ` – ${fmtTime(r.finished_at)}` : ""}${r.duration_note === "long" ? t("（ふだんより長い）") : r.duration_note === "short" ? t("（ふだんより短い）") : ""}`;
+    const label = () => `${who}#${r.id} ${statusLabel[r.status] || r.status} ${fmtTime(r.started_at)}${r.finished_at ? ` – ${fmtTime(r.finished_at)}` : ""}${r.duration_note === "long" ? t("（ふだんより長い）") : r.duration_note === "short" ? t("（ふだんより短い）") : ""}`;
     const attrs = `data-tl-job="${esc(j.name)}" data-tl-run="${r.id}"`;
     if (r.status === "skipped" || r.status === "no_items") {
-      return `<circle cx="${pct(start)}%" cy="11" r="3" class="tl-dot tl-${r.status}" ${attrs} ${tip(label)}/>`;
+      return [{ z: z(r.status), svg: `<circle cx="${pct(start)}%" cy="11" r="3" class="tl-dot tl-${r.status}" ${attrs} ${tip(label)}/>` }];
     }
-    let out = "";
+    const out = [];
     if (r.queued_at) {
       const [x, w] = span(Date.parse(r.queued_at), r.status === "queued" ? now : start);
-      out += `<rect x="${x}%" y="6" width="${w}%" height="10" class="tl-wait" ${attrs} ${tip(() => `#${r.id} ` + t("待ち行列 {at} から", { at: fmtTime(r.queued_at) }))}/>`;
+      out.push({ z: 1, svg: `<rect x="${x}%" y="6" width="${w}%" height="10" class="tl-wait" ${attrs} ${tip(() => `${who}#${r.id} ` + t("待ち行列 {at} から", { at: fmtTime(r.queued_at) }))}/>` });
     }
     if (r.status !== "queued") {
       const [x, w] = span(start, end);
-      out += `<rect x="${x}%" y="4" width="${w}%" height="14" rx="2" class="tl-run tl-${r.status}${r.duration_note ? " tl-note" : ""}" ${attrs} ${tip(label)}/>`;
+      out.push({ z: z(r.status), svg: `<rect x="${x}%" y="4" width="${w}%" height="14" rx="2" class="tl-run tl-${r.status}${r.duration_note ? " tl-note" : ""}" ${attrs} ${tip(label)}/>` });
     }
     return out;
-  }).join("");
-  // The runs of a busy job come in bins (a bar of runs close in time); a bin
-  // of failures is drawn over the successes next to it.
-  const binOrder = ["skipped", "no_items", "success", "stopped", "aborted", "denied", "timeout", "failed"];
-  const binBars = j => (j.bins || []).slice().sort((a, b) => binOrder.indexOf(a.status) - binOrder.indexOf(b.status)).map(b => {
+  });
+  // The runs of a busy job come in bins (a bar of runs close in time).
+  const binBars = (j, who) => (j.bins || []).map(b => {
     const [x, w] = span(Date.parse(b.from), Date.parse(b.to));
-    const label = () => t("{n} 回 {from} – {to}", { n: b.runs, from: fmtTime(b.from), to: fmtTime(b.to) }) + (b.failed ? t("（失敗 {n} 回）", { n: b.failed }) : "");
-    return `<rect x="${x}%" y="4" width="${w}%" height="14" rx="2" class="tl-run tl-bin tl-${b.status}" data-tl-job="${esc(j.name)}" data-tl-run="${b.run_id}" ${tip(label)}/>`;
-  }).join("");
-  const planBars = j => j.planned.map(p => {
+    const label = () => who + t("{n} 回 {from} – {to}", { n: b.runs, from: fmtTime(b.from), to: fmtTime(b.to) }) + (b.failed ? t("（失敗 {n} 回）", { n: b.failed }) : "");
+    return { z: z(b.status), svg: `<rect x="${x}%" y="4" width="${w}%" height="14" rx="2" class="tl-run tl-bin tl-${b.status}" data-tl-job="${esc(j.name)}" data-tl-run="${b.run_id}" ${tip(label)}/>` };
+  });
+  const planBars = (j, who) => j.planned.map(p => {
     const at = Date.parse(p.at);
     if (p.deadline) {
       const [x, w] = span(at, Math.min(Date.parse(p.deadline), to));
-      return `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-window" ${tip(() => t("{from} – {to} のどこかで実行（期限内に実行）", { from: fmtTime(p.at), to: fmtTime(p.deadline) }))}/>`;
+      return { z: 0, svg: `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-window" ${tip(() => who + t("{from} – {to} のどこかで実行（期限内に実行）", { from: fmtTime(p.at), to: fmtTime(p.deadline) }))}/>` };
     }
     const [x, w] = span(at, at + (j.median_seconds || 0) * 1000);
-    return `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-plan" ${tip(() => t("予定 {at}", { at: fmtTime(p.at) }) + (j.median_seconds ? t("（ふだん {d}）", { d: dur(j.median_seconds) }) : ""))}/>`;
-  }).join("");
+    return { z: 0, svg: `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-plan" ${tip(() => who + t("予定 {at}", { at: fmtTime(p.at) }) + (j.median_seconds ? t("（ふだん {d}）", { d: dur(j.median_seconds) }) : ""))}/>` };
+  });
+  // bars draws the bars of the jobs on one track, low z first.
+  const bars = (js, named) => js.flatMap(j => {
+    const who = named ? j.name + " " : "";
+    return [...planBars(j, who), ...binBars(j, who), ...runBars(j, who)];
+  }).sort((a, b) => a.z - b.z).map(b => b.svg).join("");
   const row = j => `<div class="tl-row">
       <button class="tl-name" data-tl-job="${esc(j.name)}" title="${esc(stateLabel[j.state] || j.state)}"><span class="state s-${j.state}"><span class="dot"></span></span>${esc(j.name)}</button>
-      <svg class="tl-track" height="22" role="img" aria-label="${esc(t("{name} の実行", { name: j.name }))}">${gridLines}${planBars(j)}${binBars(j)}${runBars(j)}${nowLine}</svg>
+      <svg class="tl-track" height="22" role="img" aria-label="${esc(t("{name} の実行", { name: j.name }))}">${gridLines}${bars([j], false)}${nowLine}</svg>
+    </div>`;
+  // A folded group is one row of the bars of all its jobs, fainter alone than
+  // where they overlap: a group of many jobs that run once each shows when
+  // they ran, how many at a time, and which failed, without a row for each.
+  const summary = js => `<div class="tl-row tl-summary"><span class="tl-name"></span>
+      <svg class="tl-track" height="22" role="img" aria-label="${esc(t("{n} 件のジョブの実行", { n: js.length }))}">${gridLines}${bars(js, true)}${nowLine}</svg>
     </div>`;
   // Under the groups, as the grouped list: a job in two groups is under both.
   const sections = [];
@@ -824,7 +841,9 @@ function renderTimelinePage() {
     : !names.length ? tl.jobs.map(row).join("")
     : sections.map(([g, js]) => {
       const key = "tl:" + g, open = !folded.has(key);
-      return `<div class="tl-group"><button class="fold" data-fold="${esc(key)}" aria-expanded="${open}">${open ? "▾" : "▸"} ${g ? t("グループ {name}", { name: esc(g) }) : t("グループなし")} <span class="muted">${js.length}</span></button></div>${open ? js.map(row).join("") : ""}`;
+      // Folded, as in the grouped list: how many of its jobs to see to.
+      const bad = js.filter(j => j.state === "failing" || j.state === "blocked").length;
+      return `<div class="tl-group"><button class="fold" data-fold="${esc(key)}" aria-expanded="${open}">${open ? "▾" : "▸"} ${g ? t("グループ {name}", { name: esc(g) }) : t("グループなし")} <span class="muted">${js.length}</span>${!open && bad ? ` · <span class="error">${t("要対応 {n}", { n: bad })}</span>` : ""}</button></div>${open ? js.map(row).join("") : summary(js)}`;
     }).join("");
   const hoursBtn = (h, label) => `<button class="chip ${timelineHours === h ? "on" : ""}" data-tl-hours="${h}" aria-pressed="${timelineHours === h}">${label}</button>`;
   return `<main><div class="col"><section class="panel timeline">
@@ -832,7 +851,7 @@ function renderTimelinePage() {
       <span class="tl-legend"><i class="tl-key tl-success"></i>${t("成功")} <i class="tl-key tl-failed"></i>${t("失敗")} <i class="tl-key tl-running"></i>${t("実行中")} <i class="tl-key tl-wait"></i>${t("待ち行列")} <i class="tl-key tl-plan"></i>${t("予定")} <i class="tl-key tl-window"></i>${t("期限内に実行")}</span></div>
     <div class="tl-row tl-axis"><span class="tl-name"></span><div class="tl-ticks">${ticks.filter((t, i) => pct(t) > 2 && pct(t) < 96 && (innerWidth >= 700 || ticks.length <= 6 || i % 2 === 0)).map(t => `<span style="left:${pct(t)}%">${tickLabel(t)}</span>`).join("")}<span class="tl-now-label" style="left:${pct(now)}%">${t("今")}</span></div></div>
     ${body}
-    <div class="desc" style="padding:10px 12px">${defaultHistoryDays ? t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と、{d} 日以内の実行（history_days）を残すので、それより前は描けないことがあります。", { n: defaultHistory || 100, d: defaultHistoryDays }) : t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と最後の成功などだけを残すので、それより前は描けません。", { n: defaultHistory || 100 })}</div>
+    <div class="desc" style="padding:10px 12px">${defaultHistoryDays ? t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と、{d} 日以内の実行（history_days）を残すので、それより前は描けないことがあります。", { n: defaultHistory || 100, d: defaultHistoryDays }) : t("棒にポインターを合わせると詳細、クリックするとその実行の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 {n} 回（ジョブの history）と最後の成功などだけを残すので、それより前は描けません。", { n: defaultHistory || 100 })}${names.length ? " " + t("折りたたんだグループは、そのジョブの実行を 1 行に重ねて描きます。重なるところほど濃くなります。") : ""}</div>
   </section></div></main>`;
 }
 

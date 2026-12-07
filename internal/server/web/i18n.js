@@ -79,6 +79,8 @@ const EN = {
   "{n} 回 {from} – {to}": "{n} runs {from} – {to}",
   "（失敗 {n} 回）": " ({n} failed)",
   "{name} の実行": "runs of {name}",
+  "{n} 件のジョブの実行": "runs of {n} jobs",
+  "折りたたんだグループは、そのジョブの実行を 1 行に重ねて描きます。重なるところほど濃くなります。": "A folded group draws the runs of its jobs on one row, darker where they overlap.",
   "ジョブはまだありません。": "No jobs yet.",
   "グループ {name}": "Group {name}",
   "期間": "Span",
