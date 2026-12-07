@@ -88,7 +88,8 @@ func TestTakeBackRunning(t *testing.T) {
 	if got := queuedReason(t, s, other.ID); got != "group api: 1 of 1 slots in use" {
 		t.Errorf("other waits because %q", got)
 	}
-	wait(t, "the run ended", func() bool { return lastRun(t, st, j.ID).Status != store.StatusRunning })
+	// The files go once the run is recorded, before its slot does.
+	waitIdle(t, s, j.ID)
 	got := lastRun(t, st, j.ID)
 	if got.ID != r.ID || got.Status != store.StatusSuccess || got.ExitCode == nil || *got.ExitCode != 0 || got.LogPath != log {
 		t.Errorf("run = %+v", got)
@@ -101,7 +102,6 @@ func TestTakeBackRunning(t *testing.T) {
 			t.Errorf("%s is left", f)
 		}
 	}
-	waitIdle(t, s, j.ID)
 	s.step(ctx)
 	wait(t, "other ran", func() bool { return lastRun(t, st, other.ID).Status == store.StatusSuccess })
 }
