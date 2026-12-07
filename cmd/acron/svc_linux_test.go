@@ -147,3 +147,29 @@ func TestSystemdEndToEnd(t *testing.T) {
 		t.Errorf("the unit is enabled after uninstall: %s", out)
 	}
 }
+
+// An older unit, without KillMode=process, stops the supervisors of the runs
+// with the daemon: the daemon tells of it.
+func TestUnitStopsRuns(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	unit := filepath.Join(dir, "systemd", "user", "acron.service")
+	if unitStopsRuns(nil) {
+		t.Error("no unit stops the runs")
+	}
+	if err := os.MkdirAll(filepath.Dir(unit), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(unit, []byte("[Service]\nExecStart=acron daemon\nRestart=always\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !unitStopsRuns(nil) {
+		t.Error("an older unit does not stop the runs")
+	}
+	if err := os.WriteFile(unit, []byte(systemdUnit("/usr/local/bin/acron", []string{"daemon"}, nil)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if unitStopsRuns(nil) {
+		t.Error("the unit of now stops the runs")
+	}
+}

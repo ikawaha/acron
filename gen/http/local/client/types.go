@@ -21,6 +21,13 @@ type CreateKeyRequestBody struct {
 	Role string `form:"role" json:"role" xml:"role"`
 }
 
+// PrepareStopRequestBody is the type of the "local" service "prepare_stop"
+// endpoint HTTP request body.
+type PrepareStopRequestBody struct {
+	// Keep the runs going on under their supervisors
+	KeepRuns bool `form:"keep_runs" json:"keep_runs" xml:"keep_runs"`
+}
+
 // LoginCodeResponseBody is the type of the "local" service "login_code"
 // endpoint HTTP response body.
 type LoginCodeResponseBody struct {
@@ -375,6 +382,42 @@ type RevokeOauthNotFoundResponseBody struct {
 	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
 }
 
+// PrepareStopForbiddenResponseBody is the type of the "local" service
+// "prepare_stop" endpoint HTTP response body for the "forbidden" error.
+type PrepareStopForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// PrepareStopNotFoundResponseBody is the type of the "local" service
+// "prepare_stop" endpoint HTTP response body for the "not_found" error.
+type PrepareStopNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
 // ShutdownForbiddenResponseBody is the type of the "local" service "shutdown"
 // endpoint HTTP response body for the "forbidden" error.
 type ShutdownForbiddenResponseBody struct {
@@ -449,6 +492,21 @@ func NewCreateKeyRequestBody(p *local.CreateKeyPayload) *CreateKeyRequestBody {
 	body := &CreateKeyRequestBody{
 		Name: p.Name,
 		Role: p.Role,
+	}
+	return body
+}
+
+// NewPrepareStopRequestBody builds the HTTP request body from the payload of
+// the "prepare_stop" endpoint of the "local" service.
+func NewPrepareStopRequestBody(p *local.PrepareStopPayload) *PrepareStopRequestBody {
+	body := &PrepareStopRequestBody{
+		KeepRuns: p.KeepRuns,
+	}
+	{
+		var zero bool
+		if body.KeepRuns == zero {
+			body.KeepRuns = false
+		}
 	}
 	return body
 }
@@ -772,6 +830,36 @@ func NewRevokeOauthForbidden(body *RevokeOauthForbiddenResponseBody) *goa.Servic
 // NewRevokeOauthNotFound builds a local service revoke_oauth endpoint
 // not_found error.
 func NewRevokeOauthNotFound(body *RevokeOauthNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewPrepareStopForbidden builds a local service prepare_stop endpoint
+// forbidden error.
+func NewPrepareStopForbidden(body *PrepareStopForbiddenResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewPrepareStopNotFound builds a local service prepare_stop endpoint
+// not_found error.
+func NewPrepareStopNotFound(body *PrepareStopNotFoundResponseBody) *goa.ServiceError {
 	v := &goa.ServiceError{
 		Name:      *body.Name,
 		ID:        *body.ID,
@@ -1280,6 +1368,54 @@ func ValidateRevokeOauthForbiddenResponseBody(body *RevokeOauthForbiddenResponse
 // ValidateRevokeOauthNotFoundResponseBody runs the validations defined on
 // RevokeOauthNotFoundResponseBody
 func ValidateRevokeOauthNotFoundResponseBody(body *RevokeOauthNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidatePrepareStopForbiddenResponseBody runs the validations defined on
+// PrepareStopForbiddenResponseBody
+func ValidatePrepareStopForbiddenResponseBody(body *PrepareStopForbiddenResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidatePrepareStopNotFoundResponseBody runs the validations defined on
+// PrepareStopNotFoundResponseBody
+func ValidatePrepareStopNotFoundResponseBody(body *PrepareStopNotFoundResponseBody) (err error) {
 	if body.Name == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
 	}

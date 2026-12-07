@@ -26,6 +26,7 @@ type Server struct {
 	DeleteKey   http.Handler
 	ListOauth   http.Handler
 	RevokeOauth http.Handler
+	PrepareStop http.Handler
 	Shutdown    http.Handler
 }
 
@@ -63,6 +64,7 @@ func New(
 			{"DeleteKey", "DELETE", "/local/keys/{name}"},
 			{"ListOauth", "GET", "/local/oauth"},
 			{"RevokeOauth", "DELETE", "/local/oauth"},
+			{"PrepareStop", "POST", "/local/prepare-stop"},
 			{"Shutdown", "POST", "/local/shutdown"},
 		},
 		LoginCode:   NewLoginCodeHandler(e.LoginCode, mux, decoder, encoder, errhandler, formatter),
@@ -72,6 +74,7 @@ func New(
 		DeleteKey:   NewDeleteKeyHandler(e.DeleteKey, mux, decoder, encoder, errhandler, formatter),
 		ListOauth:   NewListOauthHandler(e.ListOauth, mux, decoder, encoder, errhandler, formatter),
 		RevokeOauth: NewRevokeOauthHandler(e.RevokeOauth, mux, decoder, encoder, errhandler, formatter),
+		PrepareStop: NewPrepareStopHandler(e.PrepareStop, mux, decoder, encoder, errhandler, formatter),
 		Shutdown:    NewShutdownHandler(e.Shutdown, mux, decoder, encoder, errhandler, formatter),
 	}
 }
@@ -88,6 +91,7 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.DeleteKey = m(s.DeleteKey)
 	s.ListOauth = m(s.ListOauth)
 	s.RevokeOauth = m(s.RevokeOauth)
+	s.PrepareStop = m(s.PrepareStop)
 	s.Shutdown = m(s.Shutdown)
 }
 
@@ -103,6 +107,7 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountDeleteKeyHandler(mux, h.DeleteKey)
 	MountListOauthHandler(mux, h.ListOauth)
 	MountRevokeOauthHandler(mux, h.RevokeOauth)
+	MountPrepareStopHandler(mux, h.PrepareStop)
 	MountShutdownHandler(mux, h.Shutdown)
 }
 
@@ -431,6 +436,59 @@ func NewRevokeOauthHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "revoke_oauth")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "local")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountPrepareStopHandler configures the mux to serve the "local" service
+// "prepare_stop" endpoint.
+func MountPrepareStopHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("POST", "/local/prepare-stop", f)
+}
+
+// NewPrepareStopHandler creates a HTTP handler which loads the HTTP request
+// and calls the "local" service "prepare_stop" endpoint.
+func NewPrepareStopHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodePrepareStopRequest(mux, decoder)
+		encodeResponse = EncodePrepareStopResponse(encoder)
+		encodeError    = EncodePrepareStopError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "prepare_stop")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "local")
 		payload, err := decodeRequest(r)
 		if err != nil {

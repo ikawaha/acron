@@ -13,6 +13,7 @@ acron groups            グループの一覧（slot、規則、次の起動、�
 acron queue             待ち行列（待っている実行の順番と理由、待った時間、期限）と、slot を使っている実行（-tag a,b・-group g で絞り込み）
 acron events            直近のお知らせ（失敗、失敗が続いている、回復、起動できない、終わらない、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
+acron stop [-keep]      デーモンと動いている実行を止める（-keep で実行は見張り役の下で続け、次に起動したデーモンが引き取る）。acron restart では実行は続く
 acron ui [-logout] [-compact]  ダッシュボードを開く（-logout ですべてのブラウザーのログインを終える、-compact でまとめのページを細い窓に）
 acron run -dry-run <name>     本処理を動かさずに、待つか、事前チェックが見つけるもの、渡す入力を確かめる
 acron items <name>      事前チェックの項目（-status done|failed|dead、-reset で忘れる、-keys a,b）

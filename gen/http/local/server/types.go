@@ -21,6 +21,13 @@ type CreateKeyRequestBody struct {
 	Role *string `form:"role,omitempty" json:"role,omitempty" xml:"role,omitempty"`
 }
 
+// PrepareStopRequestBody is the type of the "local" service "prepare_stop"
+// endpoint HTTP request body.
+type PrepareStopRequestBody struct {
+	// Keep the runs going on under their supervisors
+	KeepRuns *bool `form:"keep_runs,omitempty" json:"keep_runs,omitempty" xml:"keep_runs,omitempty"`
+}
+
 // LoginCodeResponseBody is the type of the "local" service "login_code"
 // endpoint HTTP response body.
 type LoginCodeResponseBody struct {
@@ -360,6 +367,42 @@ type RevokeOauthForbiddenResponseBody struct {
 // RevokeOauthNotFoundResponseBody is the type of the "local" service
 // "revoke_oauth" endpoint HTTP response body for the "not_found" error.
 type RevokeOauthNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// PrepareStopForbiddenResponseBody is the type of the "local" service
+// "prepare_stop" endpoint HTTP response body for the "forbidden" error.
+type PrepareStopForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// PrepareStopNotFoundResponseBody is the type of the "local" service
+// "prepare_stop" endpoint HTTP response body for the "not_found" error.
+type PrepareStopNotFoundResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -759,6 +802,34 @@ func NewRevokeOauthNotFoundResponseBody(res *goa.ServiceError) *RevokeOauthNotFo
 	return body
 }
 
+// NewPrepareStopForbiddenResponseBody builds the HTTP response body from the
+// result of the "prepare_stop" endpoint of the "local" service.
+func NewPrepareStopForbiddenResponseBody(res *goa.ServiceError) *PrepareStopForbiddenResponseBody {
+	body := &PrepareStopForbiddenResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewPrepareStopNotFoundResponseBody builds the HTTP response body from the
+// result of the "prepare_stop" endpoint of the "local" service.
+func NewPrepareStopNotFoundResponseBody(res *goa.ServiceError) *PrepareStopNotFoundResponseBody {
+	body := &PrepareStopNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewShutdownForbiddenResponseBody builds the HTTP response body from the
 // result of the "shutdown" endpoint of the "local" service.
 func NewShutdownForbiddenResponseBody(res *goa.ServiceError) *ShutdownForbiddenResponseBody {
@@ -811,6 +882,19 @@ func NewRevokeOauthPayload(email *string, client *string, family *string) *local
 	v.Email = email
 	v.Client = client
 	v.Family = family
+
+	return v
+}
+
+// NewPrepareStopPayload builds a local service prepare_stop endpoint payload.
+func NewPrepareStopPayload(body *PrepareStopRequestBody) *local.PrepareStopPayload {
+	v := &local.PrepareStopPayload{}
+	if body.KeepRuns != nil {
+		v.KeepRuns = *body.KeepRuns
+	}
+	if body.KeepRuns == nil {
+		v.KeepRuns = false
+	}
 
 	return v
 }

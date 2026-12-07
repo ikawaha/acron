@@ -17,7 +17,7 @@ acron ui        # ダッシュボードを開く（-compact で縦長のまと�
 
 macOS では、launchd のユーザーのエージェント `~/Library/LaunchAgents/acron.plist` を登録し、ログインすると起動します。止まったら 10 秒ほどで起動し直します。デーモンが自分のログ（`daemon.log`）を開く前に書いたものは、データディレクトリの `service.log` に残ります。ログインしていない環境（ssh だけなど）では、ユーザーのドメイン（`user/<uid>`）に登録します。
 
-Linux では、systemd のユーザーのユニット `~/.config/systemd/user/acron.service` を登録し、ログインすると起動します（`default.target`）。止まったら 10 秒後に起動し直します。ユーザーのユニットはログアウトすると止まるので、ログアウト中も（サーバーで）動かすときは `loginctl enable-linger <ユーザー>` を有効にしてください（`acron install` は、無効なときにこれを案内します）。前の版で登録したユニットは `multi-user.target` に結び付いていて、ログインしても起動しません。`acron install && acron restart` で登録し直してください
+Linux では、systemd のユーザーのユニット `~/.config/systemd/user/acron.service` を登録し、ログインすると起動します（`default.target`）。止まったら 10 秒後に起動し直します。ユーザーのユニットはログアウトすると止まるので、ログアウト中も（サーバーで）動かすときは `loginctl enable-linger <ユーザー>` を有効にしてください（`acron install` は、無効なときにこれを案内します）。前の版で登録したユニットは `multi-user.target` に結び付いていて、ログインしても起動しません。`acron install && acron restart` で登録し直してください。ユニットには `KillMode=process` を書き、systemd がデーモンを止めても、実行の見張り役は止めません（デーモンを起動し直しても実行が続くように。[見張り役](jobs.md#見張り役acron-supervise)）。これのない前の版のユニットでは、デーモンがダッシュボードと `acron status` で知らせるので、`acron install && acron restart` で書き直してください。実行が残ったままデーモンが起動すると、journal に「Found left-over process … Ignoring.」と出ますが、害はありません
 
 Windows では、タスク スケジューラに、ログオン時にあなたのユーザーとしてデーモンを動かすタスク（`acron-<ユーザー名>`）を登録します。管理者の権限は要りません。デーモンは SYSTEM では動かず、ジョブもあなたのユーザーとして動きます。タスクは環境変数を持てないので、引き継ぐ環境変数はデータディレクトリの `service.env` に書き、デーモンはそこから読みます（`acron daemon -env <file>`）。止まったら 1 分後に起動し直します。`acron stop` はソケットからデーモンに止まるよう頼み、20 秒たっても止まらなければタスクを終わらせます。前の版で Windows サービス（SYSTEM で動く）として登録したときは、管理者のコマンドプロンプトで `sc.exe stop acron` と `sc.exe delete acron` を実行してから `acron install` し直してください
 

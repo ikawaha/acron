@@ -22,7 +22,11 @@ import (
 // cmdService runs a service manager action, install, uninstall, start, stop
 // or restart, on the task of the daemon (see task.go).
 func cmdService(action string) func(*config.Config, []string) error {
-	return func(cfg *config.Config, _ []string) error {
+	return func(cfg *config.Config, args []string) error {
+		// Windows has no supervisors of runs: a stop stops them all.
+		if _, err := stopFlags(action, args); err != nil {
+			return err
+		}
 		name, err := cfgTaskName(cfg)
 		if err != nil {
 			return err
@@ -200,3 +204,6 @@ func hideConsole() {
 		os.Stdout, os.Stderr = f, f
 	}
 }
+
+// unitStopsRuns is false: the service manager here stops the daemon only.
+func unitStopsRuns(*config.Config) bool { return false }

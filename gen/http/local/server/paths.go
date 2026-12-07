@@ -44,6 +44,11 @@ func RevokeOauthLocalPath() string {
 	return "/local/oauth"
 }
 
+// PrepareStopLocalPath returns the URL path to the local service prepare_stop HTTP endpoint.
+func PrepareStopLocalPath() string {
+	return "/local/prepare-stop"
+}
+
 // ShutdownLocalPath returns the URL path to the local service shutdown HTTP endpoint.
 func ShutdownLocalPath() string {
 	return "/local/shutdown"

@@ -641,6 +641,25 @@ func (s *Store) AbortRunning(ctx context.Context) (requeued int64, aborted []*Ru
 	return requeued, aborted, tx.Commit()
 }
 
+// RequeuePending puts back in the queue the runs a stopped daemon left
+// pending: they did nothing yet, and run now. It returns how many.
+func (s *Store) RequeuePending(ctx context.Context) (int64, error) {
+	res, err := s.db.ExecContext(ctx, `UPDATE runs SET status=?, queued_at=COALESCE(queued_at, started_at) WHERE status=?`,
+		StatusQueued, StatusPending)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+// AbortRun records a run a stopped daemon left running (see RunningRuns) as
+// aborted, with why (ErrorAbortedWhileRunning, mostly), and returns it;
+// ErrNotFound when it is not running any more.
+func (s *Store) AbortRun(ctx context.Context, id int64, why string) (*Run, error) {
+	return scanRun(s.db.QueryRowContext(ctx, `UPDATE runs SET status=?, finished_at=?, error=? WHERE id=? AND status=? RETURNING `+runColumns,
+		StatusAborted, time.Now().Unix(), why, id, StatusRunning))
+}
+
 // SetRunInput saves the input of a run, such as the items its check found.
 func (s *Store) SetRunInput(ctx context.Context, id int64, in *Input) error {
 	input, err := inputJSON(in)

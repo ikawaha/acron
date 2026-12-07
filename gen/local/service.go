@@ -43,6 +43,11 @@ type Service interface {
 	// family given (one at least); by a person or a client, their consents and the
 	// codes not exchanged too.
 	RevokeOauth(context.Context, *RevokeOauthPayload) (res *RevokedOAuth, err error)
+	// Tell the daemon what to do, when it stops within the next two minutes, with
+	// the runs going on under their supervisors: keep them, for the next daemon to
+	// take back (acron restart, acron stop -keep), or stop them (acron stop, acron
+	// uninstall). Without it, a stop keeps them.
+	PrepareStop(context.Context, *PrepareStopPayload) (err error)
 	// Stop the daemon, as a signal does (acron stop on Windows, whose service
 	// manager kills the process).
 	Shutdown(context.Context) (err error)
@@ -62,7 +67,7 @@ const ServiceName = "local"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [8]string{"login_code", "end_sessions", "list_keys", "create_key", "delete_key", "list_oauth", "revoke_oauth", "shutdown"}
+var MethodNames = [9]string{"login_code", "end_sessions", "list_keys", "create_key", "delete_key", "list_oauth", "revoke_oauth", "prepare_stop", "shutdown"}
 
 // An API key, without its value
 type APIKeyInfo struct {
@@ -145,6 +150,13 @@ type OAuthFamily struct {
 // OAuthFamilyList is the result type of the local service list_oauth method.
 type OAuthFamilyList struct {
 	Families []*OAuthFamily
+}
+
+// PrepareStopPayload is the payload type of the local service prepare_stop
+// method.
+type PrepareStopPayload struct {
+	// Keep the runs going on under their supervisors
+	KeepRuns bool
 }
 
 // RevokeOauthPayload is the payload type of the local service revoke_oauth

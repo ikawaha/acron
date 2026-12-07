@@ -19,7 +19,7 @@ func TestSystemdUnit(t *testing.T) {
 		"[Unit]\nDescription=acron: persistent cron jobs for AI agents\n",
 		"\nConditionFileIsExecutable=/opt/a b/acron$1%%\n",
 		"\nStartLimitIntervalSec=0\n\n[Service]\n",
-		"\nRestart=always\nRestartSec=10\n",
+		"\nRestart=always\nRestartSec=10\nKillMode=process\n",
 		"\nExecStart=\"/opt/a b/acron$$1%%\" \"daemon\"\n",
 		"\nEnvironment=\"PATH=/opt/my tools/bin:/usr/bin\"\n",
 		"\nEnvironment=\"ACRON_HOME=/home/a/\\\"x\\\"\\\\y\"\n",

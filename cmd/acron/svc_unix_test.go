@@ -163,6 +163,18 @@ func TestCmdService(t *testing.T) {
 			}
 		})
 	}
+	t.Run("stop -keep", func(t *testing.T) {
+		m, cfg, out := setup(t)
+		if err := cmdService("stop")(cfg, []string{"-keep"}); err != nil {
+			t.Fatal(err)
+		}
+		if len(m.calls) != 1 || m.calls[0] != "stop" || !strings.Contains(out.String(), "keep going under their supervisors") {
+			t.Errorf("calls %q, out %q", m.calls, out)
+		}
+		if err := cmdService("stop")(cfg, []string{"now"}); err == nil {
+			t.Error("stop now: no error")
+		}
+	})
 	t.Run("an error names the action", func(t *testing.T) {
 		m, cfg, out := setup(t)
 		m.err = errors.New("boom")

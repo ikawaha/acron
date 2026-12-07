@@ -35,7 +35,11 @@ var serviceManagerOf = newServiceManager
 
 // cmdService runs a service manager action: install, uninstall, start, stop or restart.
 func cmdService(action string) func(*config.Config, []string) error {
-	return func(cfg *config.Config, _ []string) error {
+	return func(cfg *config.Config, args []string) error {
+		keep, err := stopFlags(action, args)
+		if err != nil {
+			return err
+		}
 		m, err := serviceManagerOf(cfg)
 		if err != nil {
 			return err
@@ -58,12 +62,17 @@ func cmdService(action string) func(*config.Config, []string) error {
 			}
 			return nil
 		case "uninstall":
+			prepareStop(cfg, false)
 			err = m.uninstall()
 		case "start":
 			err = m.start()
 		case "stop":
+			prepareStop(cfg, keep)
 			err = m.stop()
 		case "restart":
+			// The runs going on keep going: the daemon started again takes
+			// them back.
+			prepareStop(cfg, true)
 			err = m.restart()
 		default:
 			return fmt.Errorf("unknown action %q", action)
@@ -72,6 +81,9 @@ func cmdService(action string) func(*config.Config, []string) error {
 			return fmt.Errorf("%s: %w", action, err)
 		}
 		fmt.Fprintf(stdout, "%s: done\n", action)
+		if action == "stop" && keep {
+			fmt.Fprintln(stdout, "the runs going on keep going under their supervisors; the daemon takes them back when it starts")
+		}
 		return nil
 	}
 }

@@ -25,7 +25,7 @@ type command struct {
 // noArgs are the commands that take no arguments: they do nothing when
 // given some, so that a mistyped "restart -h" does not restart the daemon.
 var noArgs = map[string]bool{
-	"daemon": true, "install": true, "uninstall": true, "start": true, "stop": true, "restart": true,
+	"daemon": true, "install": true, "uninstall": true, "start": true, "restart": true,
 	"status": true, "groups": true, "version": true,
 }
 
@@ -38,8 +38,8 @@ var commands = map[string]command{
 	"install":   {"register the daemon with the OS service manager (launchd / systemd --user / Windows)", cmdService("install")},
 	"uninstall": {"unregister the daemon from the OS service manager", cmdService("uninstall")},
 	"start":     {"start the registered daemon", cmdService("start")},
-	"stop":      {"stop the registered daemon", cmdService("stop")},
-	"restart":   {"restart the registered daemon", cmdService("restart")},
+	"stop":      {"stop the registered daemon and the runs going on: stop [-keep]; -keep leaves the runs going under their supervisors, for the daemon to take back when it starts (macOS and Linux)", cmdService("stop")},
+	"restart":   {"restart the registered daemon; the runs going on keep going under their supervisors, and the daemon takes them back (macOS and Linux)", cmdService("restart")},
 	"ls":        {"list jobs: ls [-sort state|name|next_run|last_run] [-r] [-state failing,blocked,overdue,queued,...] [-tag a,b] [-group g] [-by group]", cmdList},
 	"status":    {"show the daemon status and list jobs; exits 1 when the daemon cannot be reached, 2 when it does not work (its scheduler is stuck)", cmdStatus},
 	"create":    {"create a job: create <name> -schedule \"daily 03:00\" (-command <cmd> | -prompt <text>) [-workdir d] [-tag a,b] [-group g] [-timeout 30m] [-paused] ...; or create -f job.yaml [<name>] with a file in the form of a job file", cmdCreate},

@@ -12,6 +12,10 @@ import (
 //     wanted by it never starts by itself)
 //   - started again 10 seconds after it stops, however often
 //     (StartLimitIntervalSec=0, in [Unit] where systemd reads it)
+//   - KillMode=process: a stop or a restart of the unit stops the daemon
+//     only, not the supervisors of the runs going on, which the daemon
+//     keeps or stops itself (see Scheduler.shutdown), and the next daemon
+//     takes back
 //   - the environment of serviceEnv, quoted, so that a value may have
 //     spaces, quotes and %
 func systemdUnit(exe string, args []string, env map[string]string) string {
@@ -34,6 +38,7 @@ StartLimitIntervalSec=0
 ExecStart=` + exec + `
 Restart=always
 RestartSec=10
+KillMode=process
 `)
 	for _, k := range keys {
 		v := env[k]

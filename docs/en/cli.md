@@ -13,6 +13,7 @@ acron groups            the list of groups (slots, rules, next start, jobs, wait
 acron queue             the queue (the order of the runs that wait and why, the time waited, the deadline) and the runs that take slots (narrow down with -tag a,b and -group g)
 acron events            the latest notices (failures, failures going on, recovery, runs that cannot start, runs that do not end, files that cannot be used)
 acron run|pause|resume|cancel|rm <name>
+acron stop [-keep]      stop the daemon and the runs going on (-keep leaves the runs going under their supervisors, for the next daemon to take back); with acron restart, the runs go on
 acron ui [-logout] [-compact]  open the dashboard (-logout ends the logins of all browsers, -compact shows the summary page in a narrow window)
 acron run -dry-run <name>     without running the main process, check whether it waits, what the check finds and the input it passes
 acron items <name>      the items of the check (-status done|failed|dead, -reset to forget, -keys a,b)

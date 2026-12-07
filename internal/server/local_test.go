@@ -31,6 +31,7 @@ func TestLocalAccess(t *testing.T) {
 	e.DeleteKey(context.Background(), &genlocal.DeleteKeyPayload{})
 	e.ListOauth(context.Background(), nil)
 	e.RevokeOauth(context.Background(), &genlocal.RevokeOauthPayload{})
+	e.PrepareStop(context.Background(), &genlocal.PrepareStopPayload{})
 	e.Shutdown(context.Background(), nil)
 	if len(c) != len(genlocal.MethodNames) {
 		t.Errorf("LocalAccess on %v of %v", c, genlocal.MethodNames)
@@ -50,6 +51,25 @@ func TestLocalAccess(t *testing.T) {
 	}
 	if _, err := e.Shutdown(WithIdentity(context.Background(), socketIdentity), nil); err != nil || !stopped {
 		t.Errorf("the socket: %v, stopped %v", err, stopped)
+	}
+}
+
+// prepare_stop tells the daemon whether its stop keeps the runs going on,
+// from the socket only.
+func TestPrepareStop(t *testing.T) {
+	var told []bool
+	s := &Server{prepareStop: func(keep bool) { told = append(told, keep) }}
+	e := genlocal.NewEndpoints(localService{s}, localAccess{})
+	if _, err := e.PrepareStop(WithIdentity(context.Background(), Identity{Kind: KindKey, Name: "ci", Role: "write"}), &genlocal.PrepareStopPayload{KeepRuns: true}); errorStatus(err) != http.StatusForbidden {
+		t.Errorf("a key: %v", err)
+	}
+	for _, keep := range []bool{true, false} {
+		if _, err := e.PrepareStop(WithIdentity(context.Background(), socketIdentity), &genlocal.PrepareStopPayload{KeepRuns: keep}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(told) != 2 || !told[0] || told[1] {
+		t.Errorf("told %v, want [true false]", told)
 	}
 }
 

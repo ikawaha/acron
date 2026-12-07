@@ -74,6 +74,12 @@ type (
 	localAccessRevokeOauthServerUnaryInfo struct {
 		localAccessRevokeOauthInfo
 	}
+	localAccessPrepareStopInfo struct {
+		rawPayload any
+	}
+	localAccessPrepareStopServerUnaryInfo struct {
+		localAccessPrepareStopInfo
+	}
 	localAccessShutdownInfo struct {
 		rawPayload any
 	}
@@ -141,6 +147,15 @@ func WrapListOauthEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endp
 func WrapRevokeOauthEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
 	if i != nil {
 		endpoint = wrapRevokeOauthLocalAccess(endpoint, i)
+	}
+	return endpoint
+}
+
+// WrapPrepareStopEndpoint wraps the prepare_stop endpoint with the server-side
+// interceptors defined in the design.
+func WrapPrepareStopEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	if i != nil {
+		endpoint = wrapPrepareStopLocalAccess(endpoint, i)
 	}
 	return endpoint
 }
@@ -293,6 +308,26 @@ func (info *localAccessRevokeOauthInfo) RawPayload() any {
 
 // CallType reports that this is a server endpoint call.
 func (info *localAccessRevokeOauthServerUnaryInfo) CallType() goa.InterceptorCallType {
+	return goa.InterceptorUnary
+}
+
+// Service returns the service selected for this interceptor call.
+func (info *localAccessPrepareStopInfo) Service() string {
+	return "local"
+}
+
+// Method returns the method selected for this interceptor call.
+func (info *localAccessPrepareStopInfo) Method() string {
+	return "PrepareStop"
+}
+
+// RawPayload returns the payload supplied for this interceptor call.
+func (info *localAccessPrepareStopInfo) RawPayload() any {
+	return info.rawPayload
+}
+
+// CallType reports that this is a server endpoint call.
+func (info *localAccessPrepareStopServerUnaryInfo) CallType() goa.InterceptorCallType {
 	return goa.InterceptorUnary
 }
 

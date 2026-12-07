@@ -22,11 +22,12 @@ type Client struct {
 	DeleteKeyEndpoint   goa.Endpoint
 	ListOauthEndpoint   goa.Endpoint
 	RevokeOauthEndpoint goa.Endpoint
+	PrepareStopEndpoint goa.Endpoint
 	ShutdownEndpoint    goa.Endpoint
 }
 
 // NewClient initializes a "local" service client given the endpoints.
-func NewClient(loginCode, endSessions, listKeys, createKey, deleteKey, listOauth, revokeOauth, shutdown goa.Endpoint) *Client {
+func NewClient(loginCode, endSessions, listKeys, createKey, deleteKey, listOauth, revokeOauth, prepareStop, shutdown goa.Endpoint) *Client {
 	return &Client{
 		LoginCodeEndpoint:   loginCode,
 		EndSessionsEndpoint: endSessions,
@@ -35,6 +36,7 @@ func NewClient(loginCode, endSessions, listKeys, createKey, deleteKey, listOauth
 		DeleteKeyEndpoint:   deleteKey,
 		ListOauthEndpoint:   listOauth,
 		RevokeOauthEndpoint: revokeOauth,
+		PrepareStopEndpoint: prepareStop,
 		ShutdownEndpoint:    shutdown,
 	}
 }
@@ -134,6 +136,16 @@ func (c *Client) RevokeOauth(ctx context.Context, p *RevokeOauthPayload) (res *R
 		return
 	}
 	return ires.(*RevokedOAuth), nil
+}
+
+// PrepareStop calls the "prepare_stop" endpoint of the "local" service.
+// PrepareStop may return the following errors:
+//   - "forbidden" (type *goa.ServiceError): The request did not come on the socket
+//   - "not_found" (type *goa.ServiceError): No such thing, or the daemon does not keep it
+//   - error: internal error
+func (c *Client) PrepareStop(ctx context.Context, p *PrepareStopPayload) (err error) {
+	_, err = c.PrepareStopEndpoint(ctx, p)
+	return
 }
 
 // Shutdown calls the "shutdown" endpoint of the "local" service.
