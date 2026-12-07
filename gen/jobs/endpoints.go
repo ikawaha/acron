@@ -22,6 +22,8 @@ type Endpoints struct {
 	Delete          goa.Endpoint
 	Pause           goa.Endpoint
 	Resume          goa.Endpoint
+	Acknowledge     goa.Endpoint
+	Unacknowledge   goa.Endpoint
 	PauseJobs       goa.Endpoint
 	ResumeJobs      goa.Endpoint
 	Run             goa.Endpoint
@@ -55,6 +57,8 @@ func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
 		Delete:          NewDeleteEndpoint(s),
 		Pause:           NewPauseEndpoint(s),
 		Resume:          NewResumeEndpoint(s),
+		Acknowledge:     NewAcknowledgeEndpoint(s),
+		Unacknowledge:   NewUnacknowledgeEndpoint(s),
 		PauseJobs:       NewPauseJobsEndpoint(s),
 		ResumeJobs:      NewResumeJobsEndpoint(s),
 		Run:             NewRunEndpoint(s),
@@ -84,6 +88,8 @@ func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
 	endpoints.Delete = WrapDeleteEndpoint(endpoints.Delete, si)
 	endpoints.Pause = WrapPauseEndpoint(endpoints.Pause, si)
 	endpoints.Resume = WrapResumeEndpoint(endpoints.Resume, si)
+	endpoints.Acknowledge = WrapAcknowledgeEndpoint(endpoints.Acknowledge, si)
+	endpoints.Unacknowledge = WrapUnacknowledgeEndpoint(endpoints.Unacknowledge, si)
 	endpoints.PauseJobs = WrapPauseJobsEndpoint(endpoints.PauseJobs, si)
 	endpoints.ResumeJobs = WrapResumeJobsEndpoint(endpoints.ResumeJobs, si)
 	endpoints.Run = WrapRunEndpoint(endpoints.Run, si)
@@ -117,6 +123,8 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.Delete = m(e.Delete)
 	e.Pause = m(e.Pause)
 	e.Resume = m(e.Resume)
+	e.Acknowledge = m(e.Acknowledge)
+	e.Unacknowledge = m(e.Unacknowledge)
 	e.PauseJobs = m(e.PauseJobs)
 	e.ResumeJobs = m(e.ResumeJobs)
 	e.Run = m(e.Run)
@@ -200,6 +208,24 @@ func NewResumeEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*ResumePayload)
 		return s.Resume(ctx, p)
+	}
+}
+
+// NewAcknowledgeEndpoint returns an endpoint function that calls the method
+// "acknowledge" of service "jobs".
+func NewAcknowledgeEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*AcknowledgePayload)
+		return s.Acknowledge(ctx, p)
+	}
+}
+
+// NewUnacknowledgeEndpoint returns an endpoint function that calls the method
+// "unacknowledge" of service "jobs".
+func NewUnacknowledgeEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*UnacknowledgePayload)
+		return s.Unacknowledge(ctx, p)
 	}
 }
 

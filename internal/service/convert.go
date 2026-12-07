@@ -142,6 +142,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	if e, ok := ferrs[j.Name]; ok {
 		res.FileError = &e.Error
 	}
+	res.Acknowledged = acknowledged(j, last, res.State)
 	return res
 }
 

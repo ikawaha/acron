@@ -147,6 +147,18 @@ type (
 	writeAccessResumeServerUnaryInfo struct {
 		writeAccessResumeInfo
 	}
+	writeAccessAcknowledgeInfo struct {
+		rawPayload any
+	}
+	writeAccessAcknowledgeServerUnaryInfo struct {
+		writeAccessAcknowledgeInfo
+	}
+	writeAccessUnacknowledgeInfo struct {
+		rawPayload any
+	}
+	writeAccessUnacknowledgeServerUnaryInfo struct {
+		writeAccessUnacknowledgeInfo
+	}
 	writeAccessPauseJobsInfo struct {
 		rawPayload any
 	}
@@ -268,6 +280,24 @@ func WrapPauseEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint
 func WrapResumeEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
 	if i != nil {
 		endpoint = wrapResumeWriteAccess(endpoint, i)
+	}
+	return endpoint
+}
+
+// WrapAcknowledgeEndpoint wraps the acknowledge endpoint with the server-side
+// interceptors defined in the design.
+func WrapAcknowledgeEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	if i != nil {
+		endpoint = wrapAcknowledgeWriteAccess(endpoint, i)
+	}
+	return endpoint
+}
+
+// WrapUnacknowledgeEndpoint wraps the unacknowledge endpoint with the
+// server-side interceptors defined in the design.
+func WrapUnacknowledgeEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	if i != nil {
+		endpoint = wrapUnacknowledgeWriteAccess(endpoint, i)
 	}
 	return endpoint
 }
@@ -820,6 +850,46 @@ func (info *writeAccessResumeInfo) RawPayload() any {
 
 // CallType reports that this is a server endpoint call.
 func (info *writeAccessResumeServerUnaryInfo) CallType() goa.InterceptorCallType {
+	return goa.InterceptorUnary
+}
+
+// Service returns the service selected for this interceptor call.
+func (info *writeAccessAcknowledgeInfo) Service() string {
+	return "jobs"
+}
+
+// Method returns the method selected for this interceptor call.
+func (info *writeAccessAcknowledgeInfo) Method() string {
+	return "Acknowledge"
+}
+
+// RawPayload returns the payload supplied for this interceptor call.
+func (info *writeAccessAcknowledgeInfo) RawPayload() any {
+	return info.rawPayload
+}
+
+// CallType reports that this is a server endpoint call.
+func (info *writeAccessAcknowledgeServerUnaryInfo) CallType() goa.InterceptorCallType {
+	return goa.InterceptorUnary
+}
+
+// Service returns the service selected for this interceptor call.
+func (info *writeAccessUnacknowledgeInfo) Service() string {
+	return "jobs"
+}
+
+// Method returns the method selected for this interceptor call.
+func (info *writeAccessUnacknowledgeInfo) Method() string {
+	return "Unacknowledge"
+}
+
+// RawPayload returns the payload supplied for this interceptor call.
+func (info *writeAccessUnacknowledgeInfo) RawPayload() any {
+	return info.rawPayload
+}
+
+// CallType reports that this is a server endpoint call.
+func (info *writeAccessUnacknowledgeServerUnaryInfo) CallType() goa.InterceptorCallType {
 	return goa.InterceptorUnary
 }
 

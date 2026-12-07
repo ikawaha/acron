@@ -67,7 +67,7 @@ func newClientWith(cfg *config.Config, enc func(*http.Request) goahttp.Encoder) 
 		return nil, err
 	}
 	c := genjobsclient.NewClient("http", host, doer, enc, goahttp.ResponseDecoder, false)
-	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
+	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.Acknowledge(), c.Unacknowledge(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
 		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListRuns(), c.ListQueue(), c.ListTimeline(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(), c.Audit(),
 		c.PreviewSchedule(), c.Status()), nil
 }
@@ -232,7 +232,11 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 		tz = "local time of the system"
 	}
 	fmt.Fprintf(stdout, "acron %s at %s (since %s, data %s, timezone %s)\n", st.Version, cfg.BaseURL(), shortTime(st.StartedAt), st.Home, tz)
-	fmt.Fprintf(stdout, "jobs %d, running %d, failing %d, paused %d\n\n", st.Jobs, st.Running, st.Failing, st.Paused)
+	failing := fmt.Sprint(st.Failing)
+	if st.Acknowledged > 0 {
+		failing += fmt.Sprintf(" (%d acknowledged)", st.Acknowledged)
+	}
+	fmt.Fprintf(stdout, "jobs %d, running %d, failing %s, paused %d\n\n", st.Jobs, st.Running, failing, st.Paused)
 	for _, w := range st.Warnings {
 		fmt.Fprintf(stderr, "warning: %s\n", w.Message)
 	}
@@ -275,7 +279,11 @@ func printJobs(jobs []*genjobs.Job) {
 		if j.LastSuccess != nil {
 			lastOK = shortTime(j.LastSuccess.StartedAt)
 		}
-		row := []string{j.State, j.Name, j.ScheduleText, next, recentMarks(j.RecentRuns), lastOK}
+		state := j.State
+		if j.Acknowledged != nil {
+			state += "(ack)" // failing, but seen to
+		}
+		row := []string{state, j.Name, j.ScheduleText, next, recentMarks(j.RecentRuns), lastOK}
 		if tagged {
 			row = append(row, strings.Join(j.Tags, ","))
 		}
@@ -374,6 +382,9 @@ func cmdShow(cfg *config.Config, args []string) error {
 		fmt.Fprintf(w, "description\t%s\n", *j.Description)
 	}
 	fmt.Fprintf(w, "state\t%s\n", j.State)
+	if a := j.Acknowledged; a != nil {
+		fmt.Fprintf(w, "acknowledged\t#%d by %s at %s%s\n", a.RunID, a.By, shortTime(a.At), notePart(a.Note))
+	}
 	for _, warn := range j.Warnings {
 		fmt.Fprintf(w, "warning\t%s\n", warn)
 	}
@@ -669,6 +680,50 @@ func cmdAction(action string) func(*config.Config, []string) error {
 		fmt.Fprintf(stdout, "%s: %s\n", action, name)
 		return nil
 	}
+}
+
+// cmdAck acknowledges the failure of a failing job, or takes it back.
+func cmdAck(cfg *config.Config, args []string) error {
+	fs := flag.NewFlagSet("ack", flag.ContinueOnError)
+	note := fs.String("m", "", "what was done about it, in a few words")
+	undo := fs.Bool("undo", false, "take the acknowledgement back: the job is to see to again")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	name, err := oneName(fs.Args())
+	if err != nil {
+		return err
+	}
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	if *undo {
+		if _, err := c.Unacknowledge(ctx, &genjobs.UnacknowledgePayload{Name: name}); err != nil {
+			return explain(err)
+		}
+		fmt.Fprintf(stdout, "%s: the acknowledgement is taken back\n", name)
+		return nil
+	}
+	p := &genjobs.AcknowledgePayload{Name: name}
+	if *note != "" {
+		p.Note = note
+	}
+	j, err := c.Acknowledge(ctx, p)
+	if err != nil {
+		return explain(err)
+	}
+	fmt.Fprintf(stdout, "%s: acknowledged the failure of run #%d; a run that fails again is to see to again\n", name, j.Acknowledged.RunID)
+	return nil
+}
+
+// notePart is ": note" for a note given, "" for none.
+func notePart(note *string) string {
+	if note == nil || *note == "" {
+		return ""
+	}
+	return ": " + *note
 }
 
 // dryRun prints what a run of a job would do now.

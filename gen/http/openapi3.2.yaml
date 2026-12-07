@@ -596,11 +596,11 @@ paths:
             parameters:
                 - name: sort
                   in: query
-                  description: 'Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)'
+                  description: 'Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, failing but acknowledged, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)'
                   allowEmptyValue: true
                   schema:
                     type: string
-                    description: 'Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)'
+                    description: 'Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, failing but acknowledged, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)'
                     default: state
                     example: name
                     enum:
@@ -648,6 +648,15 @@ paths:
                   example:
                     - queued
                     - paused
+                - name: acknowledged
+                  in: query
+                  description: 'false: leave out the failing jobs whose failure was acknowledged, to list the jobs to see to; true: list only those'
+                  allowEmptyValue: true
+                  schema:
+                    type: boolean
+                    description: 'false: leave out the failing jobs whose failure was acknowledged, to list the jobs to see to; true: list only those'
+                    example: false
+                  example: false
                 - name: tag
                   in: query
                   description: List only the jobs that have all these tags
@@ -711,6 +720,7 @@ paths:
                                 $ref: '#/components/schemas/JobList'
                             example:
                                 counts:
+                                    acknowledged: 4306732617448162919
                                     blocked: 4843275048491077473
                                     done: 6812787858477731199
                                     failing: 2196071349674700215
@@ -731,7 +741,12 @@ paths:
                                       file: Alias ut alias omnis sunt.
                                       name: Nostrum voluptatem molestias accusantium ut qui optio.
                                 jobs:
-                                    - allowed_tools:
+                                    - acknowledged:
+                                        at: "2026-11-26T09:00:00+09:00"
+                                        by: Tempora aut cupiditate.
+                                        note: Ducimus error voluptas ratione.
+                                        run_id: 6324730638488110755
+                                      allowed_tools:
                                         - Read
                                         - Bash(git log:*)
                                       blackout:
@@ -997,7 +1012,12 @@ paths:
                                         - Similique molestiae unde corrupti.
                                       weight: 5914844731386143583
                                       workdir: /Users/me/src/project
-                                    - allowed_tools:
+                                    - acknowledged:
+                                        at: "2026-11-26T09:00:00+09:00"
+                                        by: Tempora aut cupiditate.
+                                        note: Ducimus error voluptas ratione.
+                                        run_id: 6324730638488110755
+                                      allowed_tools:
                                         - Read
                                         - Bash(git log:*)
                                       blackout:
@@ -1392,6 +1412,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Job'
                             example:
+                                acknowledged:
+                                    at: "2026-11-26T09:00:00+09:00"
+                                    by: Tempora aut cupiditate.
+                                    note: Ducimus error voluptas ratione.
+                                    run_id: 6324730638488110755
                                 allowed_tools:
                                     - Read
                                     - Bash(git log:*)
@@ -1818,6 +1843,11 @@ paths:
                                     runs: 1497953859444496464
                                     tentative: false
                                 job:
+                                    acknowledged:
+                                        at: "2026-11-26T09:00:00+09:00"
+                                        by: Tempora aut cupiditate.
+                                        note: Ducimus error voluptas ratione.
+                                        run_id: 6324730638488110755
                                     allowed_tools:
                                         - Read
                                         - Bash(git log:*)
@@ -2348,6 +2378,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Job'
                             example:
+                                acknowledged:
+                                    at: "2026-11-26T09:00:00+09:00"
+                                    by: Tempora aut cupiditate.
+                                    note: Ducimus error voluptas ratione.
+                                    run_id: 6324730638488110755
                                 allowed_tools:
                                     - Read
                                     - Bash(git log:*)
@@ -2638,6 +2673,734 @@ paths:
                                 id: 123abc
                                 message: parameter 'p' must be an integer
                                 name: conflict
+                                temporary: false
+                                timeout: false
+    /api/jobs/{name}/acknowledge:
+        delete:
+            tags:
+                - jobs
+            summary: unacknowledge jobs
+            description: 'Take back the acknowledgement of the failure of a job: a failing job is among the jobs to see to again.'
+            operationId: jobs#unacknowledge
+            parameters:
+                - name: name
+                  in: path
+                  description: Job name
+                  required: true
+                  schema:
+                    type: string
+                    description: Job name
+                    example: daily-report
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                  example: daily-report
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Job'
+                            example:
+                                acknowledged:
+                                    at: "2026-11-26T09:00:00+09:00"
+                                    by: Tempora aut cupiditate.
+                                    note: Ducimus error voluptas ratione.
+                                    run_id: 6324730638488110755
+                                allowed_tools:
+                                    - Read
+                                    - Bash(git log:*)
+                                blackout:
+                                    - Et neque temporibus id explicabo.
+                                    - Odio et.
+                                    - Corporis consectetur adipisci explicabo voluptas odit.
+                                catch_up: once
+                                check:
+                                    command: Voluptatem sit tempora quia alias ipsa porro.
+                                    dedupe: false
+                                    dedupe_ttl_days: 5862467634967503001
+                                    max_item_attempts: 2679073553664097714
+                                    max_items: 641740773650428981
+                                    mode: batch
+                                    timeout: Ea vero.
+                                command: Aut ut ut deleniti et sunt iste.
+                                consecutive_failures: 3885952627770627429
+                                created_at: "2026-11-26T09:00:00+09:00"
+                                deadline: "2026-11-26T09:00:00+09:00"
+                                default_tools: true
+                                description: Magnam optio reprehenderit qui.
+                                disallowed_tools:
+                                    - Qui quia illo.
+                                    - Qui eveniet quae expedita voluptatum est.
+                                    - In voluptate quidem tempora odio quia aut.
+                                    - Nemo aut.
+                                enabled: true
+                                file_error: Officiis id odio in.
+                                groups:
+                                    - example-api
+                                    - example-api
+                                    - example-api
+                                history: 6982
+                                history_days: 153
+                                interruptible: false
+                                kind: command
+                                last_run:
+                                    attempt: 442729074156447483
+                                    cost_usd: 0.8912258327441396
+                                    denied_calls:
+                                        - Bash(git fetch origin)
+                                    denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
+                                    duration_sec: 4982586781940124647
+                                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                    error_kind: permanent
+                                    exit_code: 4506721918775667816
+                                    finished_at: "2026-11-26T09:00:00+09:00"
+                                    id: 59604969906299401
+                                    input_saved: true
+                                    items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
+                                    not_before: "2026-11-26T09:00:00+09:00"
+                                    num_turns: 6992777022483913561
+                                    output_pruned: false
+                                    output_truncated: true
+                                    queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
+                                    retry_of: 5449080332021717677
+                                    started_at: "2026-11-26T09:00:00+09:00"
+                                    status: aborted
+                                    trigger: schedule
+                                last_success:
+                                    attempt: 442729074156447483
+                                    cost_usd: 0.8912258327441396
+                                    denied_calls:
+                                        - Bash(git fetch origin)
+                                    denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
+                                    duration_sec: 4982586781940124647
+                                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                    error_kind: permanent
+                                    exit_code: 4506721918775667816
+                                    finished_at: "2026-11-26T09:00:00+09:00"
+                                    id: 59604969906299401
+                                    input_saved: true
+                                    items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
+                                    not_before: "2026-11-26T09:00:00+09:00"
+                                    num_turns: 6992777022483913561
+                                    output_pruned: false
+                                    output_truncated: true
+                                    queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
+                                    retry_of: 5449080332021717677
+                                    started_at: "2026-11-26T09:00:00+09:00"
+                                    status: aborted
+                                    trigger: schedule
+                                max_wait: 20m
+                                model: Odit totam in recusandae quisquam sit occaecati.
+                                name: daily-report
+                                next_run_at: "2026-11-26T09:00:00+09:00"
+                                next_runs:
+                                    - "2026-11-26T09:00:00+09:00"
+                                    - "2026-11-26T09:00:00+09:00"
+                                    - "2026-11-26T09:00:00+09:00"
+                                    - "2026-11-26T09:00:00+09:00"
+                                notify: true
+                                notify_command: ~/bin/notify-slack.sh
+                                notify_on:
+                                    - started
+                                    - finished
+                                on_denied: warn
+                                permission_mode: Similique voluptates itaque.
+                                prompt: Aut quod sapiente doloremque.
+                                queue_deadline: "2026-11-26T09:00:00+09:00"
+                                queue_reason: 'group example-api: 1 of 1 slots in use'
+                                queue_wait:
+                                    ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                    ahead_of: Mollitia omnis eaque.
+                                    attempt: 3220250869104360717
+                                    group: Voluptate et nulla.
+                                    kind: lookahead
+                                    max: 621829675523503342
+                                    max_attempts: 4378896804993650084
+                                    until: "2026-11-26T09:00:00+09:00"
+                                    used: 4781002369471907746
+                                    weight: 1612488848775515649
+                                recent_runs:
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_calls:
+                                        - Bash(git fetch origin)
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_pruned: false
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_calls:
+                                        - Bash(git fetch origin)
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_pruned: false
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_calls:
+                                        - Bash(git fetch origin)
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_pruned: false
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_calls:
+                                        - Bash(git fetch origin)
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_pruned: false
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                retry:
+                                    backoff: 1m
+                                    max_attempts: 7
+                                    "on":
+                                        - timeout
+                                        - failed
+                                        - failed
+                                        - aborted
+                                sandbox:
+                                    allow_bash: true
+                                    network:
+                                        - api.github.com
+                                    read:
+                                        - ~/.gitconfig
+                                    write:
+                                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                                        - Voluptatibus sit.
+                                        - Vero in rerum consequatur ea eum omnis.
+                                        - Culpa doloribus cumque expedita aut.
+                                schedule:
+                                    anchor: success
+                                    at:
+                                        - "09:00"
+                                        - "18:00"
+                                    day: 1
+                                    days:
+                                        - mon
+                                        - thu
+                                    expr: 0 9 1-7 * 1
+                                    interval: 30m
+                                    min_interval: 40m
+                                    retry_after: 5m
+                                    timezone: Asia/Tokyo
+                                    type: weekdays
+                                    within: 1h
+                                schedule_source: 0 9 * * 1-5
+                                schedule_text: weekdays at 9:00
+                                spread: 15m
+                                state: done
+                                stop_grace: 30s
+                                tags:
+                                    - backup
+                                    - example
+                                timeout_minutes: 6255361854714880820
+                                tools:
+                                    - Accusantium voluptatum vitae laboriosam.
+                                    - Omnis dicta deleniti molestiae deserunt quod repellat.
+                                    - Beatae qui velit ut dolores possimus.
+                                updated_at: "2026-11-26T09:00:00+09:00"
+                                usage:
+                                    cost_usd_7d: 0.4580989430709255
+                                    cost_usd_24h: 0.6532548268688482
+                                    runs_7d: 8790444203767671649
+                                    runs_24h: 4911520944035175821
+                                version: Enim nulla aliquam quisquam.
+                                warnings:
+                                    - Ab maxime temporibus laboriosam ea quibusdam.
+                                    - Vel quis aperiam consectetur.
+                                    - Atque impedit id unde saepe illo molestias.
+                                    - Consequatur vero ipsum nisi.
+                                weight: 7775037108716587370
+                                workdir: /Users/me/src/project
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
+                "404":
+                    description: 'not_found: No job has the name'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: not_found
+                                temporary: false
+                                timeout: false
+        post:
+            tags:
+                - jobs
+            summary: acknowledge jobs
+            description: 'Acknowledge the failure of a failing job, its latest run, as seen to, without running it again: the job is then not among the jobs to see to, though it stays failing until a run succeeds; a run that fails after it is to see to again. Not a tool of MCP, so that a model does not put failures out of sight.'
+            operationId: jobs#acknowledge
+            parameters:
+                - name: name
+                  in: path
+                  description: Job name
+                  required: true
+                  schema:
+                    type: string
+                    description: Job name
+                    example: daily-report
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                  example: daily-report
+            requestBody:
+                description: Request body for acknowledge.
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AcknowledgeRequestBody'
+                        example:
+                            note: jc1
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Job'
+                            example:
+                                acknowledged:
+                                    at: "2026-11-26T09:00:00+09:00"
+                                    by: Tempora aut cupiditate.
+                                    note: Ducimus error voluptas ratione.
+                                    run_id: 6324730638488110755
+                                allowed_tools:
+                                    - Read
+                                    - Bash(git log:*)
+                                blackout:
+                                    - In ipsam.
+                                    - Adipisci ut voluptatem iste accusantium perspiciatis sed.
+                                    - Perferendis ducimus quis nihil vel et est.
+                                catch_up: once
+                                check:
+                                    command: Voluptatem sit tempora quia alias ipsa porro.
+                                    dedupe: false
+                                    dedupe_ttl_days: 5862467634967503001
+                                    max_item_attempts: 2679073553664097714
+                                    max_items: 641740773650428981
+                                    mode: batch
+                                    timeout: Ea vero.
+                                command: Quam quibusdam voluptas porro porro.
+                                consecutive_failures: 2039766769792997190
+                                created_at: "2026-11-26T09:00:00+09:00"
+                                deadline: "2026-11-26T09:00:00+09:00"
+                                default_tools: false
+                                description: Cumque in eligendi ut quia.
+                                disallowed_tools:
+                                    - Et quia iste.
+                                    - Nisi porro.
+                                enabled: false
+                                file_error: Quidem non aut officia ex optio.
+                                groups:
+                                    - example-api
+                                    - example-api
+                                history: 6985
+                                history_days: 131
+                                interruptible: true
+                                kind: prompt
+                                last_run:
+                                    attempt: 442729074156447483
+                                    cost_usd: 0.8912258327441396
+                                    denied_calls:
+                                        - Bash(git fetch origin)
+                                    denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
+                                    duration_sec: 4982586781940124647
+                                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                    error_kind: permanent
+                                    exit_code: 4506721918775667816
+                                    finished_at: "2026-11-26T09:00:00+09:00"
+                                    id: 59604969906299401
+                                    input_saved: true
+                                    items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
+                                    not_before: "2026-11-26T09:00:00+09:00"
+                                    num_turns: 6992777022483913561
+                                    output_pruned: false
+                                    output_truncated: true
+                                    queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
+                                    retry_of: 5449080332021717677
+                                    started_at: "2026-11-26T09:00:00+09:00"
+                                    status: aborted
+                                    trigger: schedule
+                                last_success:
+                                    attempt: 442729074156447483
+                                    cost_usd: 0.8912258327441396
+                                    denied_calls:
+                                        - Bash(git fetch origin)
+                                    denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
+                                    duration_sec: 4982586781940124647
+                                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                    error_kind: permanent
+                                    exit_code: 4506721918775667816
+                                    finished_at: "2026-11-26T09:00:00+09:00"
+                                    id: 59604969906299401
+                                    input_saved: true
+                                    items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
+                                    not_before: "2026-11-26T09:00:00+09:00"
+                                    num_turns: 6992777022483913561
+                                    output_pruned: false
+                                    output_truncated: true
+                                    queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
+                                    retry_of: 5449080332021717677
+                                    started_at: "2026-11-26T09:00:00+09:00"
+                                    status: aborted
+                                    trigger: schedule
+                                max_wait: 20m
+                                model: Sed quaerat labore laborum laboriosam.
+                                name: daily-report
+                                next_run_at: "2026-11-26T09:00:00+09:00"
+                                next_runs:
+                                    - "2026-11-26T09:00:00+09:00"
+                                    - "2026-11-26T09:00:00+09:00"
+                                notify: true
+                                notify_command: ~/bin/notify-slack.sh
+                                notify_on:
+                                    - started
+                                    - finished
+                                on_denied: warn
+                                permission_mode: Corrupti hic.
+                                prompt: Sint iste architecto modi ut.
+                                queue_deadline: "2026-11-26T09:00:00+09:00"
+                                queue_reason: 'group example-api: 1 of 1 slots in use'
+                                queue_wait:
+                                    ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                    ahead_of: Mollitia omnis eaque.
+                                    attempt: 3220250869104360717
+                                    group: Voluptate et nulla.
+                                    kind: lookahead
+                                    max: 621829675523503342
+                                    max_attempts: 4378896804993650084
+                                    until: "2026-11-26T09:00:00+09:00"
+                                    used: 4781002369471907746
+                                    weight: 1612488848775515649
+                                recent_runs:
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_calls:
+                                        - Bash(git fetch origin)
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_pruned: false
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_calls:
+                                        - Bash(git fetch origin)
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_pruned: false
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_calls:
+                                        - Bash(git fetch origin)
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_pruned: false
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_calls:
+                                        - Bash(git fetch origin)
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_pruned: false
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                retry:
+                                    backoff: 1m
+                                    max_attempts: 7
+                                    "on":
+                                        - timeout
+                                        - failed
+                                        - failed
+                                        - aborted
+                                sandbox:
+                                    allow_bash: true
+                                    network:
+                                        - api.github.com
+                                    read:
+                                        - ~/.gitconfig
+                                    write:
+                                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                                        - Voluptatibus sit.
+                                        - Vero in rerum consequatur ea eum omnis.
+                                        - Culpa doloribus cumque expedita aut.
+                                schedule:
+                                    anchor: success
+                                    at:
+                                        - "09:00"
+                                        - "18:00"
+                                    day: 1
+                                    days:
+                                        - mon
+                                        - thu
+                                    expr: 0 9 1-7 * 1
+                                    interval: 30m
+                                    min_interval: 40m
+                                    retry_after: 5m
+                                    timezone: Asia/Tokyo
+                                    type: weekdays
+                                    within: 1h
+                                schedule_source: 0 9 * * 1-5
+                                schedule_text: weekdays at 9:00
+                                spread: 15m
+                                state: done
+                                stop_grace: 30s
+                                tags:
+                                    - backup
+                                    - example
+                                timeout_minutes: 3657833134799848872
+                                tools:
+                                    - Rerum vitae in rerum doloremque.
+                                    - Eveniet dolor consequatur soluta a officia eos.
+                                    - Vel ratione maiores consequatur nihil.
+                                updated_at: "2026-11-26T09:00:00+09:00"
+                                usage:
+                                    cost_usd_7d: 0.4580989430709255
+                                    cost_usd_24h: 0.6532548268688482
+                                    runs_7d: 8790444203767671649
+                                    runs_24h: 4911520944035175821
+                                version: Id minima dolores ut.
+                                warnings:
+                                    - Et fuga odio.
+                                    - Veniam aut.
+                                weight: 4238909274693684426
+                                workdir: /Users/me/src/project
+                "400":
+                    description: 'bad_request: The job is not failing'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: bad_request
+                                temporary: false
+                                timeout: false
+                "403":
+                    description: 'forbidden: The identity of the request may not call the method: its role only reads'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: forbidden
+                                temporary: false
+                                timeout: false
+                "404":
+                    description: 'not_found: No job has the name'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: not_found
                                 temporary: false
                                 timeout: false
     /api/jobs/{name}/cancel:
@@ -3106,6 +3869,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Job'
                             example:
+                                acknowledged:
+                                    at: "2026-11-26T09:00:00+09:00"
+                                    by: Tempora aut cupiditate.
+                                    note: Ducimus error voluptas ratione.
+                                    run_id: 6324730638488110755
                                 allowed_tools:
                                     - Read
                                     - Bash(git log:*)
@@ -3397,6 +4165,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Job'
                             example:
+                                acknowledged:
+                                    at: "2026-11-26T09:00:00+09:00"
+                                    by: Tempora aut cupiditate.
+                                    note: Ducimus error voluptas ratione.
+                                    run_id: 6324730638488110755
                                 allowed_tools:
                                     - Read
                                     - Bash(git log:*)
@@ -4113,6 +4886,11 @@ paths:
                                 jobs:
                                     - error: Odit mollitia vel rerum.
                                       job:
+                                        acknowledged:
+                                            at: "2026-11-26T09:00:00+09:00"
+                                            by: Tempora aut cupiditate.
+                                            note: Ducimus error voluptas ratione.
+                                            run_id: 6324730638488110755
                                         allowed_tools:
                                             - Read
                                             - Bash(git log:*)
@@ -4384,6 +5162,11 @@ paths:
                                       run: running
                                     - error: Odit mollitia vel rerum.
                                       job:
+                                        acknowledged:
+                                            at: "2026-11-26T09:00:00+09:00"
+                                            by: Tempora aut cupiditate.
+                                            note: Ducimus error voluptas ratione.
+                                            run_id: 6324730638488110755
                                         allowed_tools:
                                             - Read
                                             - Bash(git log:*)
@@ -4655,6 +5438,11 @@ paths:
                                       run: running
                                     - error: Odit mollitia vel rerum.
                                       job:
+                                        acknowledged:
+                                            at: "2026-11-26T09:00:00+09:00"
+                                            by: Tempora aut cupiditate.
+                                            note: Ducimus error voluptas ratione.
+                                            run_id: 6324730638488110755
                                         allowed_tools:
                                             - Read
                                             - Bash(git log:*)
@@ -4926,6 +5714,11 @@ paths:
                                       run: running
                                     - error: Odit mollitia vel rerum.
                                       job:
+                                        acknowledged:
+                                            at: "2026-11-26T09:00:00+09:00"
+                                            by: Tempora aut cupiditate.
+                                            note: Ducimus error voluptas ratione.
+                                            run_id: 6324730638488110755
                                         allowed_tools:
                                             - Read
                                             - Bash(git log:*)
@@ -5264,6 +6057,11 @@ paths:
                                 jobs:
                                     - error: Odit mollitia vel rerum.
                                       job:
+                                        acknowledged:
+                                            at: "2026-11-26T09:00:00+09:00"
+                                            by: Tempora aut cupiditate.
+                                            note: Ducimus error voluptas ratione.
+                                            run_id: 6324730638488110755
                                         allowed_tools:
                                             - Read
                                             - Bash(git log:*)
@@ -5535,6 +6333,11 @@ paths:
                                       run: running
                                     - error: Odit mollitia vel rerum.
                                       job:
+                                        acknowledged:
+                                            at: "2026-11-26T09:00:00+09:00"
+                                            by: Tempora aut cupiditate.
+                                            note: Ducimus error voluptas ratione.
+                                            run_id: 6324730638488110755
                                         allowed_tools:
                                             - Read
                                             - Bash(git log:*)
@@ -5806,6 +6609,11 @@ paths:
                                       run: running
                                     - error: Odit mollitia vel rerum.
                                       job:
+                                        acknowledged:
+                                            at: "2026-11-26T09:00:00+09:00"
+                                            by: Tempora aut cupiditate.
+                                            note: Ducimus error voluptas ratione.
+                                            run_id: 6324730638488110755
                                         allowed_tools:
                                             - Read
                                             - Bash(git log:*)
@@ -6500,6 +7308,7 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Status'
                             example:
+                                acknowledged: 3223899097066785183
                                 blocked:
                                     - job: Et voluptatem libero quia.
                                       queued_at: "2026-11-26T09:00:00+09:00"
@@ -6599,7 +7408,8 @@ paths:
                             example:
                                 from: "2026-11-26T09:00:00+09:00"
                                 jobs:
-                                    - bins:
+                                    - acknowledged: false
+                                      bins:
                                         - failed: 256781374922381021
                                           from: "2026-11-26T09:00:00+09:00"
                                           run_id: 4244011463281256988
@@ -6668,7 +7478,8 @@ paths:
                                           status: Nobis neque provident aut quis fugit dolor.
                                           trigger: Consequatur voluptatibus.
                                       state: overdue
-                                    - bins:
+                                    - acknowledged: false
+                                      bins:
                                         - failed: 256781374922381021
                                           from: "2026-11-26T09:00:00+09:00"
                                           run_id: 4244011463281256988
@@ -6737,7 +7548,8 @@ paths:
                                           status: Nobis neque provident aut quis fugit dolor.
                                           trigger: Consequatur voluptatibus.
                                       state: overdue
-                                    - bins:
+                                    - acknowledged: false
+                                      bins:
                                         - failed: 256781374922381021
                                           from: "2026-11-26T09:00:00+09:00"
                                           run_id: 4244011463281256988
@@ -6930,6 +7742,47 @@ paths:
                                 timeout: false
 components:
     schemas:
+        AcknowledgeRequestBody:
+            type: object
+            properties:
+                note:
+                    type: string
+                    description: What was done about it, in a few words
+                    example: jc1
+                    maxLength: 500
+            description: Request body for acknowledge.
+            example:
+                note: jc1
+        Acknowledgement:
+            type: object
+            properties:
+                at:
+                    type: string
+                    description: When it was acknowledged
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                by:
+                    type: string
+                    description: Who acknowledged it, as the audit names them (kind:name, such as user:alice@example.com or socket:local)
+                    example: Tempora aut cupiditate.
+                note:
+                    type: string
+                    description: What was done about it, as given
+                    example: Ducimus error voluptas ratione.
+                run_id:
+                    type: integer
+                    description: The failed run acknowledged, the latest run of the job
+                    example: 6324730638488110755
+                    format: int64
+            example:
+                at: "2026-11-26T09:00:00+09:00"
+                by: Tempora aut cupiditate.
+                note: Ducimus error voluptas ratione.
+                run_id: 6324730638488110755
+            required:
+                - run_id
+                - at
+                - by
         AuditEntry:
             type: object
             properties:
@@ -7109,6 +7962,11 @@ components:
             example:
                 error: Odit mollitia vel rerum.
                 job:
+                    acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
                     allowed_tools:
                         - Read
                         - Bash(git log:*)
@@ -7393,6 +8251,11 @@ components:
                     example:
                         - error: Odit mollitia vel rerum.
                           job:
+                            acknowledged:
+                                at: "2026-11-26T09:00:00+09:00"
+                                by: Tempora aut cupiditate.
+                                note: Ducimus error voluptas ratione.
+                                run_id: 6324730638488110755
                             allowed_tools:
                                 - Read
                                 - Bash(git log:*)
@@ -7664,6 +8527,11 @@ components:
                           run: running
                         - error: Odit mollitia vel rerum.
                           job:
+                            acknowledged:
+                                at: "2026-11-26T09:00:00+09:00"
+                                by: Tempora aut cupiditate.
+                                note: Ducimus error voluptas ratione.
+                                run_id: 6324730638488110755
                             allowed_tools:
                                 - Read
                                 - Bash(git log:*)
@@ -7935,6 +8803,11 @@ components:
                           run: running
                         - error: Odit mollitia vel rerum.
                           job:
+                            acknowledged:
+                                at: "2026-11-26T09:00:00+09:00"
+                                by: Tempora aut cupiditate.
+                                note: Ducimus error voluptas ratione.
+                                run_id: 6324730638488110755
                             allowed_tools:
                                 - Read
                                 - Bash(git log:*)
@@ -8206,6 +9079,11 @@ components:
                           run: running
                         - error: Odit mollitia vel rerum.
                           job:
+                            acknowledged:
+                                at: "2026-11-26T09:00:00+09:00"
+                                by: Tempora aut cupiditate.
+                                note: Ducimus error voluptas ratione.
+                                run_id: 6324730638488110755
                             allowed_tools:
                                 - Read
                                 - Bash(git log:*)
@@ -8479,6 +9357,11 @@ components:
                 jobs:
                     - error: Odit mollitia vel rerum.
                       job:
+                        acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
                         allowed_tools:
                             - Read
                             - Bash(git log:*)
@@ -8750,6 +9633,11 @@ components:
                       run: running
                     - error: Odit mollitia vel rerum.
                       job:
+                        acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
                         allowed_tools:
                             - Read
                             - Bash(git log:*)
@@ -9021,6 +9909,11 @@ components:
                       run: running
                     - error: Odit mollitia vel rerum.
                       job:
+                        acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
                         allowed_tools:
                             - Read
                             - Bash(git log:*)
@@ -9292,6 +10185,11 @@ components:
                       run: running
                     - error: Odit mollitia vel rerum.
                       job:
+                        acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
                         allowed_tools:
                             - Read
                             - Bash(git log:*)
@@ -10417,6 +11315,8 @@ components:
         Job:
             type: object
             properties:
+                acknowledged:
+                    $ref: '#/components/schemas/Acknowledgement'
                 allowed_tools:
                     type: array
                     items:
@@ -10784,6 +11684,11 @@ components:
                     description: Absolute path of the working directory
                     example: /Users/me/src/project
             example:
+                acknowledged:
+                    at: "2026-11-26T09:00:00+09:00"
+                    by: Tempora aut cupiditate.
+                    note: Ducimus error voluptas ratione.
+                    run_id: 6324730638488110755
                 allowed_tools:
                     - Read
                     - Bash(git log:*)
@@ -11198,6 +12103,11 @@ components:
                     runs: 1497953859444496464
                     tentative: false
                 job:
+                    acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
                     allowed_tools:
                         - Read
                         - Bash(git log:*)
@@ -11637,7 +12547,12 @@ components:
                         $ref: '#/components/schemas/Job'
                     description: Jobs on this page, in the order asked for
                     example:
-                        - allowed_tools:
+                        - acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
+                          allowed_tools:
                             - Read
                             - Bash(git log:*)
                           blackout:
@@ -11903,7 +12818,12 @@ components:
                             - Similique molestiae unde corrupti.
                           weight: 5914844731386143583
                           workdir: /Users/me/src/project
-                        - allowed_tools:
+                        - acknowledged:
+                            at: "2026-11-26T09:00:00+09:00"
+                            by: Tempora aut cupiditate.
+                            note: Ducimus error voluptas ratione.
+                            run_id: 6324730638488110755
+                          allowed_tools:
                             - Read
                             - Bash(git log:*)
                           blackout:
@@ -12186,6 +13106,7 @@ components:
                     format: int64
             example:
                 counts:
+                    acknowledged: 4306732617448162919
                     blocked: 4843275048491077473
                     done: 6812787858477731199
                     failing: 2196071349674700215
@@ -12206,7 +13127,12 @@ components:
                       file: Alias ut alias omnis sunt.
                       name: Nostrum voluptatem molestias accusantium ut qui optio.
                 jobs:
-                    - allowed_tools:
+                    - acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
+                      allowed_tools:
                         - Read
                         - Bash(git log:*)
                       blackout:
@@ -12472,7 +13398,12 @@ components:
                         - Similique molestiae unde corrupti.
                       weight: 5914844731386143583
                       workdir: /Users/me/src/project
-                    - allowed_tools:
+                    - acknowledged:
+                        at: "2026-11-26T09:00:00+09:00"
+                        by: Tempora aut cupiditate.
+                        note: Ducimus error voluptas ratione.
+                        run_id: 6324730638488110755
+                      allowed_tools:
                         - Read
                         - Bash(git log:*)
                       blackout:
@@ -14901,6 +15832,11 @@ components:
         StateCounts:
             type: object
             properties:
+                acknowledged:
+                    type: integer
+                    description: Failing jobs whose failure was acknowledged, which are not to see to; failing counts them too
+                    example: 4306732617448162919
+                    format: int64
                 blocked:
                     type: integer
                     description: Jobs whose run waits but cannot start until the job or its group is changed
@@ -14952,6 +15888,7 @@ components:
                     example: 1098453978006795474
                     format: int64
             example:
+                acknowledged: 4306732617448162919
                 blocked: 4843275048491077473
                 done: 6812787858477731199
                 failing: 2196071349674700215
@@ -14964,6 +15901,7 @@ components:
                 stopped: 1098453978006795474
             required:
                 - failing
+                - acknowledged
                 - blocked
                 - overdue
                 - stopped
@@ -14976,6 +15914,11 @@ components:
         Status:
             type: object
             properties:
+                acknowledged:
+                    type: integer
+                    description: Number of failing jobs whose failure was acknowledged, which are not to see to; failing counts them too
+                    example: 3223899097066785183
+                    format: int64
                 blocked:
                     type: array
                     items:
@@ -15089,6 +16032,7 @@ components:
                         - kind: mcp_over_tcp
                           message: Distinctio nihil.
             example:
+                acknowledged: 3223899097066785183
                 blocked:
                     - job: Et voluptatem libero quia.
                       queued_at: "2026-11-26T09:00:00+09:00"
@@ -15151,6 +16095,7 @@ components:
                 - jobs
                 - running
                 - failing
+                - acknowledged
                 - paused
                 - queued_runs
                 - blocked
@@ -15186,7 +16131,8 @@ components:
                         $ref: '#/components/schemas/TimelineJob'
                     description: The jobs, by name
                     example:
-                        - bins:
+                        - acknowledged: false
+                          bins:
                             - failed: 256781374922381021
                               from: "2026-11-26T09:00:00+09:00"
                               run_id: 4244011463281256988
@@ -15255,7 +16201,8 @@ components:
                               status: Nobis neque provident aut quis fugit dolor.
                               trigger: Consequatur voluptatibus.
                           state: overdue
-                        - bins:
+                        - acknowledged: false
+                          bins:
                             - failed: 256781374922381021
                               from: "2026-11-26T09:00:00+09:00"
                               run_id: 4244011463281256988
@@ -15324,7 +16271,8 @@ components:
                               status: Nobis neque provident aut quis fugit dolor.
                               trigger: Consequatur voluptatibus.
                           state: overdue
-                        - bins:
+                        - acknowledged: false
+                          bins:
                             - failed: 256781374922381021
                               from: "2026-11-26T09:00:00+09:00"
                               run_id: 4244011463281256988
@@ -15406,7 +16354,8 @@ components:
             example:
                 from: "2026-11-26T09:00:00+09:00"
                 jobs:
-                    - bins:
+                    - acknowledged: false
+                      bins:
                         - failed: 256781374922381021
                           from: "2026-11-26T09:00:00+09:00"
                           run_id: 4244011463281256988
@@ -15475,7 +16424,8 @@ components:
                           status: Nobis neque provident aut quis fugit dolor.
                           trigger: Consequatur voluptatibus.
                       state: overdue
-                    - bins:
+                    - acknowledged: false
+                      bins:
                         - failed: 256781374922381021
                           from: "2026-11-26T09:00:00+09:00"
                           run_id: 4244011463281256988
@@ -15544,7 +16494,8 @@ components:
                           status: Nobis neque provident aut quis fugit dolor.
                           trigger: Consequatur voluptatibus.
                       state: overdue
-                    - bins:
+                    - acknowledged: false
+                      bins:
                         - failed: 256781374922381021
                           from: "2026-11-26T09:00:00+09:00"
                           run_id: 4244011463281256988
@@ -15669,6 +16620,10 @@ components:
         TimelineJob:
             type: object
             properties:
+                acknowledged:
+                    type: boolean
+                    description: Whether the job is failing and its failure was acknowledged, as list_jobs tells it
+                    example: false
                 bins:
                     type: array
                     items:
@@ -15781,6 +16736,7 @@ components:
                         - paused
                         - done
             example:
+                acknowledged: false
                 bins:
                     - failed: 256781374922381021
                       from: "2026-11-26T09:00:00+09:00"
@@ -15854,6 +16810,7 @@ components:
                 - name
                 - groups
                 - state
+                - acknowledged
                 - runs
                 - bins
                 - planned

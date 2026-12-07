@@ -116,6 +116,9 @@ let checked = new Set(), bulkStop = false;
 // daemon keeps nothing of what was seen: the browser keeps the last ID seen,
 // and without one shows the events of the last 24 hours.
 let unread = [], unreadLast = 0, showEvents = false, eventsSeen = null;
+// The job whose failure is being marked as handled: its form is open, and
+// the page is not drawn again by itself meanwhile (the note would be lost).
+let ackForm = null;
 try { const v = localStorage.getItem("acron.eventsSeen"); if (v !== null && v !== "") eventsSeen = Number(v); } catch {}
 // ?job=<name> opens the dashboard with that job selected.
 try { const q = new URLSearchParams(location.search).get("job"); if (q) selected = q; } catch {}
@@ -322,7 +325,7 @@ async function bulkAct(action) {
 
 async function refresh({ auto = false } = {}) {
   // Rendering would replace the form being filled in, or the bar dragged.
-  if (editing || resizing) return;
+  if (editing || resizing || (auto && ackForm)) return;
   try {
     // The socket of the app does not tell (it can do all).
     if (!viewer) viewer = await api("/whoami").catch(() => ({}));
@@ -346,7 +349,7 @@ async function refresh({ auto = false } = {}) {
     if (view === "compact" || view === "overview") {
       const live = ["ok", "idle", "failing", "overdue", "stopped", "queued", "running"].map(st => `state=${st}`).join("&");
       const [att, next, qu, recent, [st, ev]] = await Promise.all([
-        api("/api/jobs?state=failing&state=blocked&state=overdue&limit=50"),
+        api("/api/jobs?state=failing&state=blocked&state=overdue&acknowledged=false&limit=50"),
         api(`/api/jobs?sort=next_run&limit=8&${live}`),
         api("/api/queue"), api("/api/events?since=24h&limit=20"), common]);
       // How long the running runs usually take, from the detail of their jobs.
@@ -475,9 +478,12 @@ async function act(action) {
     return render();
   }
   if (action === "dry-close") { dryResult = null; return render(); }
+  if (action === "ack") return openAck(selected);
   const n = encodeURIComponent(selected);
   try {
-    if (action === "delete") {
+    if (action === "unack") {
+      await api(`/api/jobs/${n}/acknowledge`, { method: "DELETE" });
+    } else if (action === "delete") {
       if (!confirm(t("ジョブ「{name}」を削除します。実行履歴とログも消えます。", { name: selected }))) return;
       await api(`/api/jobs/${n}`, { method: "DELETE" });
       selected = null; detail = null;
@@ -615,7 +621,7 @@ function groupedRows(list, row) {
     const js = list.filter(s.has);
     if (!js.length) return "";
     const open = !folded.has(s.key);
-    const bad = js.filter(j => j.state === "failing" || j.state === "blocked").length;
+    const bad = js.filter(toSeeTo).length;
     return `<tr class="section"><td colspan="7"><button class="fold" data-fold="${esc(s.key)}" aria-expanded="${open}" title="${open ? t("折りたたむ") : t("開く")}"><span class="caret">${open ? "▾" : "▸"}</span>${s.title} · ${t("{n} 件", { n: js.length })}${!open && bad ? ` · <span class="error">${t("要対応 {n}", { n: bad })}</span>` : ""}</button></td></tr>${open ? js.map(row).join("") : ""}`;
   }).join("");
 }
@@ -842,15 +848,15 @@ function renderTimelinePage() {
   // A job with nothing in the span, such as a job that ran once a day ago on
   // the timeline of an hour, is left out unless timelineAll; a job to see to
   // stays, though its run is before the span.
-  const attention = s => s === "failing" || s === "blocked" || s === "overdue";
-  const quiet = j => !j.runs.length && !(j.bins || []).length && !j.planned.length && !attention(j.state);
+  const attention = j => toSeeTo(j) || j.state === "overdue";
+  const quiet = j => !j.runs.length && !(j.bins || []).length && !j.planned.length && !attention(j);
   const hidden = tl.jobs.filter(quiet).length;
   // The jobs to see to first, then those running or waiting, then the one
   // that ran last first, then the one planned first, then by name. While a
   // mouse is over the timeline, in the order last drawn (a job not in it
   // after those in it).
   const keys = new Map(tl.jobs.map(j => [j.name, {
-    rank: attention(j.state) ? 0 : j.state === "running" || j.state === "queued" ? 1 : 2,
+    rank: attention(j) ? 0 : j.state === "running" || j.state === "queued" ? 1 : 2,
     last: Math.max(-Infinity, ...j.runs.map(r => Date.parse(r.started_at)), ...(j.bins || []).map(b => Date.parse(b.to))),
     next: Math.min(Infinity, ...j.planned.map(p => Date.parse(p.at))),
   }]));
@@ -878,7 +884,7 @@ function renderTimelinePage() {
     : sections.map(([g, js, all]) => {
       const key = "tl:" + g, open = !folded.has(key);
       // Folded, as in the grouped list: how many of its jobs to see to.
-      const bad = js.filter(j => j.state === "failing" || j.state === "blocked").length;
+      const bad = js.filter(toSeeTo).length;
       return `<div class="tl-group"><button class="fold" data-fold="${esc(key)}" aria-expanded="${open}">${open ? "▾" : "▸"} ${g ? t("グループ {name}", { name: esc(g) }) : t("グループなし")} <span class="muted">${js.length < all ? `${js.length} / ${all}` : all}</span>${!open && bad ? ` · <span class="error">${t("要対応 {n}", { n: bad })}</span>` : ""}</button></div>${open ? js.map(row).join("") : summary(js)}`;
     }).join("");
   const quietLine = !hidden ? ""
@@ -1080,7 +1086,52 @@ function renderCompactPage() {
 
 // compactAct runs a job now or stops (or takes off the queue) its run, from
 // the summary page.
+// toSeeTo reports whether a job is to see to: failing, unless its failure
+// was marked as handled, or blocked.
+const toSeeTo = j => (j.state === "failing" && !j.acknowledged) || j.state === "blocked";
+
+// ackText tells a failure marked as handled: which run, by whom (named as
+// in the audit, from its kind:name), when, and the note.
+function ackText(a) {
+  const i = a.by.indexOf(":");
+  const who = whoLabel(i < 0 ? { kind: "", name: a.by } : { kind: a.by.slice(0, i), name: a.by.slice(i + 1) });
+  return t("失敗は対応済みです（#{run}、{who}、{at}）", { run: a.run_id, who, at: fmtTime(a.at) }) + (a.note ? `: ${a.note}` : "");
+}
+
+// ackFormOf is the form that marks the failure of a job as handled, with a
+// note. It is a form in the page, not a prompt: the window of the app
+// shows no dialogs of JavaScript.
+const ackFormOf = name => `<form class="ack-form" data-ack-form="${esc(name)}">
+    <input name="note" maxlength="500" placeholder="${t("何をしたか（任意）")}" aria-label="${t("何をしたか（任意）")}">
+    <button type="submit">${t("対応済みにする")}</button><button type="button" data-ack-cancel>${t("キャンセル")}</button>
+    <div class="desc">${t("失敗に対応したことにします。ジョブは失敗のままですが、次にまた失敗するまで要対応に出ません。")}</div>
+  </form>`;
+
+function openAck(name) {
+  ackForm = name;
+  render();
+  $app.querySelector("form[data-ack-form] input")?.focus();
+}
+
+$app.addEventListener("submit", async e => {
+  const f = e.target.closest?.("form[data-ack-form]");
+  if (!f) return;
+  e.preventDefault();
+  const note = f.elements.note.value.trim();
+  try {
+    await api(`/api/jobs/${encodeURIComponent(f.dataset.ackForm)}/acknowledge`, { method: "POST", body: JSON.stringify(note ? { note } : {}) });
+    ackForm = null;
+  } catch (err) { alert(err.message); }
+  await refresh();
+});
+$app.addEventListener("click", e => {
+  if (!e.target.closest?.("[data-ack-cancel]")) return;
+  ackForm = null;
+  render();
+});
+
 async function compactAct(action, name) {
+  if (action === "ack") return openAck(name);
   const n = encodeURIComponent(name);
   try {
     if (action === "cancel") {
@@ -1111,8 +1162,8 @@ function summary(web) {
   ];
   const attention = c.attention.map(j => `<li class="c-row">
       <span class="state s-${j.state}" title="${esc(stateDesc[j.state] || "")}"><span class="dot"></span></span>
-      <div class="c-main">${job(j.name)} <span class="desc">${stateLabel[j.state]}</span><div class="desc c-reason">${esc(compactReason(j))}</div></div>
-      ${j.state === "failing" || j.state === "overdue" ? btn("run", j.name, t("今すぐ実行")) : ""}
+      <div class="c-main">${job(j.name)} <span class="desc">${stateLabel[j.state]}</span><div class="desc c-reason">${esc(compactReason(j))}</div>${ackForm === j.name ? ackFormOf(j.name) : ""}</div>
+      ${j.state === "failing" || j.state === "overdue" ? btn("run", j.name, t("今すぐ実行")) : ""}${j.state === "failing" && ackForm !== j.name ? btn("ack", j.name, t("対応済みにする")) : ""}
     </li>`).join("");
   const running = c.running.map(r => {
     const du = r.du, mid = du && !du.tentative ? du.median_seconds : 0;
@@ -1147,7 +1198,7 @@ function summary(web) {
   const sec = (title, body, empty, extra = "") => `<section class="panel c-sec"><h3 class="panel-title">${title}${extra}</h3>${body ? `<ul class="c-list">${body}</ul>` : `<div class="c-empty">${empty}</div>`}</section>`;
   return {
     warn: warn.map(w => `<section class="file-errors c-warn" role="alert">${w}</section>`).join(""),
-    stats: `<section class="c-stats">${stat("failing", "bad")}${stat("blocked", "bad")}${stat("overdue", "bad")}${stat("running")}${stat("queued")}</section>`,
+    stats: `<section class="c-stats">${stat("failing", count("failing") > count("acknowledged") ? "bad" : "")}${stat("blocked", "bad")}${stat("overdue", "bad")}${stat("running")}${stat("queued")}</section>`,
     sections: [
       sec(t("要対応"), attention, t("ありません")),
       sec(t("実行中"), running, t("ありません")),
@@ -1208,7 +1259,8 @@ function render() {
   }
   const count = st => counts[st] || 0;
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
-  const attention = count("failing") + count("blocked");
+  const failing = count("failing") - count("acknowledged");
+  const attention = failing + count("blocked");
   const shown = jobs;
   const grip = col => `<span class="grip" data-grip="${col}" title="${t("ドラッグで列の幅を変えます（ダブルクリックで戻します）")}"></span>`;
   const th = (key, label, col, cls = "") => {
@@ -1227,7 +1279,7 @@ function render() {
   const row = j => `
     <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
       <td class="pick"><input type="checkbox" data-pick="${esc(j.name)}" ${checked.has(j.name) ? "checked" : ""} aria-label="${esc(t("{name} を選ぶ", { name: j.name }))}"></td>
-      <td><span class="state s-${j.state}" title="${esc(stateDesc[j.state] || "")}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
+      <td><span class="state s-${j.state}${j.acknowledged ? " acked" : ""}" title="${esc(j.acknowledged ? ackText(j.acknowledged) : stateDesc[j.state] || "")}"><span class="dot"></span>${stateLabel[j.state]}${j.acknowledged ? ` <span class="ack-mark">${t("対応済み")}</span>` : ""}</span></td>
       <td><div class="name">${esc(j.name)}${j.warnings?.length ? ` <span class="error" title="${t("定義に注意点があります")}">⚠</span>` : ""}</div>${j.description ? `<div class="desc one-line" title="${esc(j.description)}">${esc(j.description)}</div>` : ""}${tagsOf(j, 2)}${j.usage ? `<div class="desc">${t("7 日で {n} 回", { n: j.usage.runs_7d })}${j.usage.cost_usd_7d ? paren("$" + j.usage.cost_usd_7d.toFixed(2)) : ""}</div>` : ""}</td>
       <td class="hide-sm sched">${esc(j.schedule_text)}<div class="desc">${isOnce(j) ? t("1回だけ") + " · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
       <td class="nowrap">${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
@@ -1258,7 +1310,7 @@ function render() {
       ${brand()}
       <nav class="tabs" aria-label="${t("ページ")}">
         <a href="#overview" class="${view === "overview" ? "on" : ""}" ${view === "overview" ? 'aria-current="page"' : ""}>${t("概要")}</a>
-        <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>${t("ジョブ")}${attention ? ` <b class="tab-alert" title="${esc([count("failing") && `${stateLabel.failing} ${count("failing")}`, count("blocked") && `${stateLabel.blocked} ${count("blocked")}`].filter(Boolean).join(" · "))}">${attention}</b>` : ""}</a>
+        <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>${t("ジョブ")}${attention ? ` <b class="tab-alert" title="${esc([failing && `${stateLabel.failing} ${failing}`, count("blocked") && `${stateLabel.blocked} ${count("blocked")}`].filter(Boolean).join(" · "))}">${attention}</b>` : ""}</a>
         <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>${t("待ち行列")}${queuedRuns ? ` <b>${queuedRuns}</b>` : ""}</a>
         <a href="#timeline" class="${view === "timeline" ? "on" : ""}" ${view === "timeline" ? 'aria-current="page"' : ""}>${t("タイムライン")}</a>
       </nav>
@@ -1445,7 +1497,8 @@ function render() {
 
 // The names of the operations of the audit, as the dashboard calls them.
 const auditLabel = translated({ create_job: "作成", update_job: "編集", delete_job: "削除", run_job: "今すぐ実行", rerun_job: "やり直し",
-  pause_job: "一時停止", resume_job: "再開", cancel_job: "止める・取り消す", dry_run_job: "試しに実行", reset_items: "項目を戻す" });
+  pause_job: "一時停止", resume_job: "再開", cancel_job: "止める・取り消す", dry_run_job: "試しに実行", reset_items: "項目を戻す",
+  acknowledge_job: "対応済みにする", unacknowledge_job: "対応済みを取り消す" });
 // whoLabel tells who did an operation of the audit.
 const whoLabel = e => e.kind === "user" ? e.name : e.kind === "key" ? t("API キー {name}", { name: e.name })
   : e.kind === "socket" ? t("このマシン（CLI）") : e.kind === "session" ? t("ダッシュボード（acron ui）") : e.kind === "token" ? t("トークン") : e.name;
@@ -1478,6 +1531,7 @@ function renderDetail() {
     ${j.file_error ? `<div class="desc error">${t("ジョブファイルを使えません（最後に読めた定義で動いています）: ")}${esc(j.file_error)}</div>` : ""}
     <div class="actions">
       <button data-act="run">${t("今すぐ実行")}</button>
+      ${j.state === "failing" && !j.acknowledged && ackForm !== j.name ? `<button data-act="ack">${t("対応済みにする")}</button>` : ""}
       <button data-act="dry-run" title="${t("本処理は動かさず、待つかどうか、事前チェックが見つけるもの、渡す入力を確かめます")}">${t("試しに実行")}</button>
       ${j.groups?.length && j.state !== "running" ? `<button data-act="force">${t("制限を無視して実行")}</button>` : ""}
       ${j.state === "running" ? `<button data-act="cancel">${t("実行を止める")}</button>` : ""}
@@ -1487,6 +1541,8 @@ function renderDetail() {
       <button data-act="edit">${t("編集")}</button>
       <button data-act="delete" class="danger">${t("削除")}</button>
     </div>
+    ${ackForm === j.name ? ackFormOf(j.name) : ""}
+    ${j.acknowledged ? `<div class="desc ack-note">${esc(ackText(j.acknowledged))} <button class="link" data-act="unack">${t("対応済みを取り消す")}</button></div>` : ""}
     ${dryResult && dryResult.job === j.name ? renderDryRun(dryResult.res) : ""}
     <dl>
       <dt>${t("スケジュール")}</dt><dd>${esc(j.schedule_text)}<div class="desc mono">${j.schedule_source ? t("ファイルの記述: ") + esc(j.schedule_source) : esc(scheduleFields(j.schedule))}</div>${oncePassed(j) ? `<div class="desc">${t("1回だけのジョブです。予定の時刻を過ぎました。「今すぐ実行」でやり直せます")}</div>` : ""}</dd>
@@ -1845,7 +1901,7 @@ document.addEventListener("keydown", e => {
 });
 window.addEventListener("hashchange", () => {
   if (editing && !confirm(t("編集中の内容を破棄します。"))) { history.replaceState(null, "", "#jobs"); return; }
-  editing = null; readHash(); refresh();
+  editing = null; ackForm = null; readHash(); refresh();
 });
 // The timeline: one handler for the clicks and one tip for all its bars, not
 // one each for thousands of bars at each refresh.

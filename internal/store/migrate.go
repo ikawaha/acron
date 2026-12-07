@@ -53,7 +53,9 @@ import (
 //	    the REST API).
 //	30: runs.denied_calls (what the denied tools were called for).
 //	31: jobs.on_denied (whether a denied tool fails a run of a prompt job).
-const schemaVersion = 31
+//	32: job_state.ack_run, ack_at, ack_by and ack_note (the failed run of a
+//	    job a person acknowledged, so that it is not to see to).
+const schemaVersion = 32
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -63,7 +65,11 @@ CREATE TABLE IF NOT EXISTS job_state (
 	next_run_at INTEGER,
 	created_at  INTEGER NOT NULL,
 	failures    INTEGER NOT NULL DEFAULT 0,
-	notified_at INTEGER
+	notified_at INTEGER,
+	ack_run     INTEGER,
+	ack_at      INTEGER,
+	ack_by      TEXT NOT NULL DEFAULT '',
+	ack_note    TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS runs (
 	id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -408,6 +414,10 @@ CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
 	28: `ALTER TABLE oauth_tokens ADD COLUMN resource TEXT NOT NULL DEFAULT 'mcp';`,
 	29: `ALTER TABLE runs ADD COLUMN denied_calls TEXT NOT NULL DEFAULT '[]';`,
 	30: `ALTER TABLE jobs ADD COLUMN on_denied TEXT NOT NULL DEFAULT '';`,
+	31: `ALTER TABLE job_state ADD COLUMN ack_run INTEGER;
+		ALTER TABLE job_state ADD COLUMN ack_at INTEGER;
+		ALTER TABLE job_state ADD COLUMN ack_by TEXT NOT NULL DEFAULT '';
+		ALTER TABLE job_state ADD COLUMN ack_note TEXT NOT NULL DEFAULT '';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -496,7 +506,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
 		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', 'null', 0, '', '', '',
-		st.enabled, st.next_run_at, st.created_at, l.updated_at
+		st.enabled, st.next_run_at, st.created_at, l.updated_at, st.ack_run, st.ack_at, st.ack_by, st.ack_note
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {
 		return nil, err

@@ -310,6 +310,13 @@ type UpdateRequestBody struct {
 	NoSandbox *bool `form:"no_sandbox,omitempty" json:"no_sandbox,omitempty" xml:"no_sandbox,omitempty"`
 }
 
+// AcknowledgeRequestBody is the type of the "jobs" service "acknowledge"
+// endpoint HTTP request body.
+type AcknowledgeRequestBody struct {
+	// What was done about it, in a few words
+	Note *string `form:"note,omitempty" json:"note,omitempty" xml:"note,omitempty"`
+}
+
 // PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
 // HTTP request body.
 type PauseJobsRequestBody struct {
@@ -700,6 +707,10 @@ type CreateResponseBody struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *AcknowledgementResponseBody `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
 }
 
 // UpdateResponseBody is the type of the "jobs" service "update" endpoint HTTP
@@ -903,6 +914,10 @@ type UpdateResponseBody struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *AcknowledgementResponseBody `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
 }
 
 // PauseResponseBody is the type of the "jobs" service "pause" endpoint HTTP
@@ -1106,6 +1121,10 @@ type PauseResponseBody struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *AcknowledgementResponseBody `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
 }
 
 // ResumeResponseBody is the type of the "jobs" service "resume" endpoint HTTP
@@ -1309,6 +1328,424 @@ type ResumeResponseBody struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *AcknowledgementResponseBody `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
+}
+
+// AcknowledgeResponseBody is the type of the "jobs" service "acknowledge"
+// endpoint HTTP response body.
+type AcknowledgeResponseBody struct {
+	// Unique job name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// What the job does, shown in the dashboard
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ScheduleResponseBody `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
+	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+	// command
+	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
+	// Prompt for kind=prompt. It runs unattended in a new session, so make it
+	// self-contained: say what to do, where, and where to write the result
+	Prompt *string `form:"prompt,omitempty" json:"prompt,omitempty" xml:"prompt,omitempty"`
+	// Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)
+	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
+	// Absolute path of the working directory
+	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
+	// kind=prompt: tools the run may use without asking, as for claude
+	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
+	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
+	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+	// omit for the default
+	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
+	// kind=prompt: claude --model; omit for the default
+	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `form:"interruptible,omitempty" json:"interruptible,omitempty" xml:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `form:"spread,omitempty" json:"spread,omitempty" xml:"spread,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
+	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `form:"history_days,omitempty" json:"history_days,omitempty" xml:"history_days,omitempty"`
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
+	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. In the
+	// time zone of the schedule of the job; the windows of its groups count too
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir, read and write, write only in the workdir and write,
+	// and connect only to the hosts of network; they never read or write the data
+	// of acron nor the settings of Claude Code, even outside the home directory.
+	// They cannot leave the sandbox, and the run fails rather than run without it.
+	// Claude itself, its other tools (Read, Edit: those stay in the workdir by the
+	// permissions of Claude Code) and the MCP servers are outside it. {} for the
+	// defaults; omit for none
+	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `form:"on_denied,omitempty" json:"on_denied,omitempty" xml:"on_denied,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, and on the runs of notify_on, instead of notify.command of
+	// ~/.acron/config.yaml; it reads the event from environment variables such as
+	// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// The runs to tell of besides the failures, by the notifications of the OS and
+	// the notify command (not recorded as events): started when a run starts its
+	// process, finished when a run that started ends, with ACRON_STATUS (each
+	// attempt of a retry; a skipped run or one whose check found nothing is not
+	// told of). Not with notify false
+	NotifyOn []string `form:"notify_on,omitempty" json:"notify_on,omitempty" xml:"notify_on,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `form:"schedule_source,omitempty" json:"schedule_source,omitempty" xml:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `form:"next_runs,omitempty" json:"next_runs,omitempty" xml:"next_runs,omitempty"`
+	// Stop the run after this many minutes
+	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
+	// What to do with runs missed while the machine slept or the daemon was down:
+	// once runs once on recovery, skip skips them
+	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
+	// Why its queued run waits, while one does
+	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *QueueWaitResponseBody `form:"queue_wait,omitempty" json:"queue_wait,omitempty" xml:"queue_wait,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
+	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
+	// Whether the job runs on schedule; false while paused
+	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
+	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `form:"consecutive_failures,omitempty" json:"consecutive_failures,omitempty" xml:"consecutive_failures,omitempty"`
+	// When the job runs next; absent while paused
+	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
+	// The latest run that was not skipped; absent when the job never ran
+	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
+	// When the job was created
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// When the definition of the job last changed
+	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `form:"version,omitempty" json:"version,omitempty" xml:"version,omitempty"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *AcknowledgementResponseBody `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
+}
+
+// UnacknowledgeResponseBody is the type of the "jobs" service "unacknowledge"
+// endpoint HTTP response body.
+type UnacknowledgeResponseBody struct {
+	// Unique job name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// What the job does, shown in the dashboard
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ScheduleResponseBody `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
+	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+	// command
+	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
+	// Prompt for kind=prompt. It runs unattended in a new session, so make it
+	// self-contained: say what to do, where, and where to write the result
+	Prompt *string `form:"prompt,omitempty" json:"prompt,omitempty" xml:"prompt,omitempty"`
+	// Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)
+	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
+	// Absolute path of the working directory
+	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
+	// kind=prompt: tools the run may use without asking, as for claude
+	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied: the run records the call in denied_calls, and is
+	// recorded as denied only with on_denied fail. This adds to what Claude Code
+	// allows anyway (read-only commands, its settings); it does not limit the run:
+	// use disallowed_tools or tools for that
+	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
+	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+	// omit for the default
+	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
+	// kind=prompt: claude --model; omit for the default
+	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `form:"interruptible,omitempty" json:"interruptible,omitempty" xml:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `form:"spread,omitempty" json:"spread,omitempty" xml:"spread,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise. The runs past it are
+	// kept without their output and input for history_days
+	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// For how many days to keep the runs of the job older than its history,
+	// without their output and input: their records tell the timeline and the
+	// history, and a rerun of them is not possible. By default the history_days of
+	// ~/.acron/config.yaml, 7 unless it says otherwise (0 there keeps none)
+	HistoryDays *int `form:"history_days,omitempty" json:"history_days,omitempty" xml:"history_days,omitempty"`
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
+	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. In the
+	// time zone of the schedule of the job; the windows of its groups count too
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir, read and write, write only in the workdir and write,
+	// and connect only to the hosts of network; they never read or write the data
+	// of acron nor the settings of Claude Code, even outside the home directory.
+	// They cannot leave the sandbox, and the run fails rather than run without it.
+	// Claude itself, its other tools (Read, Edit: those stay in the workdir by the
+	// permissions of Claude Code) and the MCP servers are outside it. {} for the
+	// defaults; omit for none
+	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// kind=prompt: what a tool denied does to a run. warn (the default): the run
+	// ends as claude says, which may have done the work another way or told that
+	// it could not; the denied calls are kept in denied_calls, and a denied event
+	// is recorded when a run is denied calls the run before was not. fail: the run
+	// is recorded as denied, a failure, and is not run again. To keep a tool from
+	// the run without the warnings, put it in disallowed_tools
+	OnDenied *string `form:"on_denied,omitempty" json:"on_denied,omitempty" xml:"on_denied,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, and on the runs of notify_on, instead of notify.command of
+	// ~/.acron/config.yaml; it reads the event from environment variables such as
+	// ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// The runs to tell of besides the failures, by the notifications of the OS and
+	// the notify command (not recorded as events): started when a run starts its
+	// process, finished when a run that started ends, with ACRON_STATUS (each
+	// attempt of a retry; a skipped run or one whose check found nothing is not
+	// told of). Not with notify false
+	NotifyOn []string `form:"notify_on,omitempty" json:"notify_on,omitempty" xml:"notify_on,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `form:"schedule_source,omitempty" json:"schedule_source,omitempty" xml:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `form:"next_runs,omitempty" json:"next_runs,omitempty" xml:"next_runs,omitempty"`
+	// Stop the run after this many minutes
+	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
+	// What to do with runs missed while the machine slept or the daemon was down:
+	// once runs once on recovery, skip skips them
+	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
+	// Why its queued run waits, while one does
+	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *QueueWaitResponseBody `form:"queue_wait,omitempty" json:"queue_wait,omitempty" xml:"queue_wait,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
+	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
+	// Whether the job runs on schedule; false while paused
+	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
+	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `form:"consecutive_failures,omitempty" json:"consecutive_failures,omitempty" xml:"consecutive_failures,omitempty"`
+	// When the job runs next; absent while paused
+	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
+	// The latest run that was not skipped; absent when the job never ran
+	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
+	// When the job was created
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// When the definition of the job last changed
+	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `form:"version,omitempty" json:"version,omitempty" xml:"version,omitempty"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *AcknowledgementResponseBody `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
 }
 
 // PauseJobsResponseBody is the type of the "jobs" service "pause_jobs"
@@ -1820,6 +2257,9 @@ type StatusResponseBody struct {
 	Running *int `form:"running,omitempty" json:"running,omitempty" xml:"running,omitempty"`
 	// Number of jobs whose last run did not succeed
 	Failing *int `form:"failing,omitempty" json:"failing,omitempty" xml:"failing,omitempty"`
+	// Number of failing jobs whose failure was acknowledged, which are not to see
+	// to; failing counts them too
+	Acknowledged *int `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
 	// Number of paused jobs
 	Paused *int `form:"paused,omitempty" json:"paused,omitempty" xml:"paused,omitempty"`
 	// Number of runs that wait in the queue, those that cannot start too (see
@@ -2127,6 +2567,96 @@ type ResumeBadRequestResponseBody struct {
 // ResumeForbiddenResponseBody is the type of the "jobs" service "resume"
 // endpoint HTTP response body for the "forbidden" error.
 type ResumeForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// AcknowledgeNotFoundResponseBody is the type of the "jobs" service
+// "acknowledge" endpoint HTTP response body for the "not_found" error.
+type AcknowledgeNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// AcknowledgeBadRequestResponseBody is the type of the "jobs" service
+// "acknowledge" endpoint HTTP response body for the "bad_request" error.
+type AcknowledgeBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// AcknowledgeForbiddenResponseBody is the type of the "jobs" service
+// "acknowledge" endpoint HTTP response body for the "forbidden" error.
+type AcknowledgeForbiddenResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// UnacknowledgeNotFoundResponseBody is the type of the "jobs" service
+// "unacknowledge" endpoint HTTP response body for the "not_found" error.
+type UnacknowledgeNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// UnacknowledgeForbiddenResponseBody is the type of the "jobs" service
+// "unacknowledge" endpoint HTTP response body for the "forbidden" error.
+type UnacknowledgeForbiddenResponseBody struct {
 	// Name is the name of this class of errors.
 	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -3152,6 +3682,10 @@ type JobResponseBody struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
+	// When the job is failing and a person acknowledged its failure, its latest
+	// run, as seen to (acknowledge): the job is not among those to see to until a
+	// run fails again; absent otherwise
+	Acknowledged *AcknowledgementResponseBody `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
 }
 
 // ScheduleResponseBody is used to define fields on response body types.
@@ -3393,10 +3927,26 @@ type JobUsageResponseBody struct {
 	CostUsd7d *float64 `form:"cost_usd_7d,omitempty" json:"cost_usd_7d,omitempty" xml:"cost_usd_7d,omitempty"`
 }
 
+// AcknowledgementResponseBody is used to define fields on response body types.
+type AcknowledgementResponseBody struct {
+	// The failed run acknowledged, the latest run of the job
+	RunID *int64 `form:"run_id,omitempty" json:"run_id,omitempty" xml:"run_id,omitempty"`
+	// When it was acknowledged
+	At *string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
+	// Who acknowledged it, as the audit names them (kind:name, such as
+	// user:alice@example.com or socket:local)
+	By *string `form:"by,omitempty" json:"by,omitempty" xml:"by,omitempty"`
+	// What was done about it, as given
+	Note *string `form:"note,omitempty" json:"note,omitempty" xml:"note,omitempty"`
+}
+
 // StateCountsResponseBody is used to define fields on response body types.
 type StateCountsResponseBody struct {
 	// Jobs whose last run did not succeed
 	Failing *int `form:"failing,omitempty" json:"failing,omitempty" xml:"failing,omitempty"`
+	// Failing jobs whose failure was acknowledged, which are not to see to;
+	// failing counts them too
+	Acknowledged *int `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
 	// Jobs whose run waits but cannot start until the job or its group is changed
 	Blocked *int `form:"blocked,omitempty" json:"blocked,omitempty" xml:"blocked,omitempty"`
 	// Jobs with a within schedule past their deadline
@@ -3665,6 +4215,9 @@ type TimelineJobResponseBody struct {
 	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// The state of the job, as list_jobs tells it
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
+	// Whether the job is failing and its failure was acknowledged, as list_jobs
+	// tells it
+	Acknowledged *bool `form:"acknowledged,omitempty" json:"acknowledged,omitempty" xml:"acknowledged,omitempty"`
 	// Its runs kept that overlap the span, oldest first; when it has more finished
 	// runs in the span than the timeline draws one by one, its finished runs are
 	// in bins instead and runs holds only those that run or wait
@@ -4130,6 +4683,15 @@ func NewUpdateRequestBody(p *jobs.UpdatePayload) *UpdateRequestBody {
 	return body
 }
 
+// NewAcknowledgeRequestBody builds the HTTP request body from the payload of
+// the "acknowledge" endpoint of the "jobs" service.
+func NewAcknowledgeRequestBody(p *jobs.AcknowledgePayload) *AcknowledgeRequestBody {
+	body := &AcknowledgeRequestBody{
+		Note: p.Note,
+	}
+	return body
+}
+
 // NewPauseJobsRequestBody builds the HTTP request body from the payload of the
 // "pause_jobs" endpoint of the "jobs" service.
 func NewPauseJobsRequestBody(p *jobs.PauseJobsPayload) *PauseJobsRequestBody {
@@ -4527,6 +5089,9 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 	if body.LastRun != nil {
 		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
 	}
+	if body.Acknowledged != nil {
+		v.Acknowledged = unmarshalAcknowledgementResponseBodyToJobsAcknowledgement(body.Acknowledged)
+	}
 
 	return v
 }
@@ -4695,6 +5260,9 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 	}
 	if body.LastRun != nil {
 		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
+	}
+	if body.Acknowledged != nil {
+		v.Acknowledged = unmarshalAcknowledgementResponseBodyToJobsAcknowledgement(body.Acknowledged)
 	}
 
 	return v
@@ -4907,6 +5475,9 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 	if body.LastRun != nil {
 		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
 	}
+	if body.Acknowledged != nil {
+		v.Acknowledged = unmarshalAcknowledgementResponseBodyToJobsAcknowledgement(body.Acknowledged)
+	}
 
 	return v
 }
@@ -5062,6 +5633,9 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 	if body.LastRun != nil {
 		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
 	}
+	if body.Acknowledged != nil {
+		v.Acknowledged = unmarshalAcknowledgementResponseBodyToJobsAcknowledgement(body.Acknowledged)
+	}
 
 	return v
 }
@@ -5096,6 +5670,341 @@ func NewResumeBadRequest(body *ResumeBadRequestResponseBody) *goa.ServiceError {
 
 // NewResumeForbidden builds a jobs service resume endpoint forbidden error.
 func NewResumeForbidden(body *ResumeForbiddenResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewAcknowledgeJobOK builds a "jobs" service "acknowledge" endpoint result
+// from a HTTP "OK" response.
+func NewAcknowledgeJobOK(body *AcknowledgeResponseBody) *jobs.Job {
+	v := &jobs.Job{
+		Name:                *body.Name,
+		Description:         body.Description,
+		Kind:                *body.Kind,
+		Prompt:              body.Prompt,
+		Command:             body.Command,
+		Workdir:             *body.Workdir,
+		PermissionMode:      body.PermissionMode,
+		Model:               body.Model,
+		MaxWait:             body.MaxWait,
+		Interruptible:       body.Interruptible,
+		StopGrace:           body.StopGrace,
+		Spread:              body.Spread,
+		History:             body.History,
+		HistoryDays:         body.HistoryDays,
+		Notify:              body.Notify,
+		OnDenied:            body.OnDenied,
+		NotifyCommand:       body.NotifyCommand,
+		ScheduleText:        *body.ScheduleText,
+		ScheduleSource:      body.ScheduleSource,
+		TimeoutMinutes:      *body.TimeoutMinutes,
+		CatchUp:             *body.CatchUp,
+		Weight:              *body.Weight,
+		DefaultTools:        body.DefaultTools,
+		QueueReason:         body.QueueReason,
+		QueueDeadline:       body.QueueDeadline,
+		Deadline:            body.Deadline,
+		Enabled:             *body.Enabled,
+		State:               *body.State,
+		ConsecutiveFailures: *body.ConsecutiveFailures,
+		NextRunAt:           body.NextRunAt,
+		CreatedAt:           *body.CreatedAt,
+		UpdatedAt:           *body.UpdatedAt,
+		Version:             *body.Version,
+		FileError:           body.FileError,
+	}
+	v.Schedule = unmarshalScheduleResponseBodyToJobsSchedule(body.Schedule)
+	if body.DisallowedTools != nil {
+		v.DisallowedTools = make([]string, len(body.DisallowedTools))
+		for i, val := range body.DisallowedTools {
+			v.DisallowedTools[i] = val
+		}
+	}
+	if body.Tools != nil {
+		v.Tools = make([]string, len(body.Tools))
+		for i, val := range body.Tools {
+			v.Tools[i] = val
+		}
+	}
+	if body.AllowedTools != nil {
+		v.AllowedTools = make([]string, len(body.AllowedTools))
+		for i, val := range body.AllowedTools {
+			v.AllowedTools[i] = val
+		}
+	}
+	if body.Groups != nil {
+		v.Groups = make([]string, len(body.Groups))
+		for i, val := range body.Groups {
+			v.Groups[i] = val
+		}
+	}
+	if body.Tags != nil {
+		v.Tags = make([]string, len(body.Tags))
+		for i, val := range body.Tags {
+			v.Tags[i] = val
+		}
+	}
+	if body.Retry != nil {
+		v.Retry = unmarshalRetryResponseBodyToJobsRetry(body.Retry)
+	}
+	if body.Blackout != nil {
+		v.Blackout = make([]string, len(body.Blackout))
+		for i, val := range body.Blackout {
+			v.Blackout[i] = val
+		}
+	}
+	if body.Check != nil {
+		v.Check = unmarshalCheckResponseBodyToJobsCheck(body.Check)
+	}
+	if body.Sandbox != nil {
+		v.Sandbox = unmarshalSandboxResponseBodyToJobsSandbox(body.Sandbox)
+	}
+	if body.NotifyOn != nil {
+		v.NotifyOn = make([]string, len(body.NotifyOn))
+		for i, val := range body.NotifyOn {
+			v.NotifyOn[i] = val
+		}
+	}
+	if body.NextRuns != nil {
+		v.NextRuns = make([]string, len(body.NextRuns))
+		for i, val := range body.NextRuns {
+			v.NextRuns[i] = val
+		}
+	}
+	if body.QueueWait != nil {
+		v.QueueWait = unmarshalQueueWaitResponseBodyToJobsQueueWait(body.QueueWait)
+	}
+	v.RecentRuns = make([]*jobs.Run, len(body.RecentRuns))
+	for i, val := range body.RecentRuns {
+		if val == nil {
+			v.RecentRuns[i] = nil
+			continue
+		}
+		v.RecentRuns[i] = unmarshalRunResponseBodyToJobsRun(val)
+	}
+	if body.LastSuccess != nil {
+		v.LastSuccess = unmarshalRunResponseBodyToJobsRun(body.LastSuccess)
+	}
+	if body.Usage != nil {
+		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
+	}
+	if body.Warnings != nil {
+		v.Warnings = make([]string, len(body.Warnings))
+		for i, val := range body.Warnings {
+			v.Warnings[i] = val
+		}
+	}
+	if body.LastRun != nil {
+		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
+	}
+	if body.Acknowledged != nil {
+		v.Acknowledged = unmarshalAcknowledgementResponseBodyToJobsAcknowledgement(body.Acknowledged)
+	}
+
+	return v
+}
+
+// NewAcknowledgeNotFound builds a jobs service acknowledge endpoint not_found
+// error.
+func NewAcknowledgeNotFound(body *AcknowledgeNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewAcknowledgeBadRequest builds a jobs service acknowledge endpoint
+// bad_request error.
+func NewAcknowledgeBadRequest(body *AcknowledgeBadRequestResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewAcknowledgeForbidden builds a jobs service acknowledge endpoint forbidden
+// error.
+func NewAcknowledgeForbidden(body *AcknowledgeForbiddenResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewUnacknowledgeJobOK builds a "jobs" service "unacknowledge" endpoint
+// result from a HTTP "OK" response.
+func NewUnacknowledgeJobOK(body *UnacknowledgeResponseBody) *jobs.Job {
+	v := &jobs.Job{
+		Name:                *body.Name,
+		Description:         body.Description,
+		Kind:                *body.Kind,
+		Prompt:              body.Prompt,
+		Command:             body.Command,
+		Workdir:             *body.Workdir,
+		PermissionMode:      body.PermissionMode,
+		Model:               body.Model,
+		MaxWait:             body.MaxWait,
+		Interruptible:       body.Interruptible,
+		StopGrace:           body.StopGrace,
+		Spread:              body.Spread,
+		History:             body.History,
+		HistoryDays:         body.HistoryDays,
+		Notify:              body.Notify,
+		OnDenied:            body.OnDenied,
+		NotifyCommand:       body.NotifyCommand,
+		ScheduleText:        *body.ScheduleText,
+		ScheduleSource:      body.ScheduleSource,
+		TimeoutMinutes:      *body.TimeoutMinutes,
+		CatchUp:             *body.CatchUp,
+		Weight:              *body.Weight,
+		DefaultTools:        body.DefaultTools,
+		QueueReason:         body.QueueReason,
+		QueueDeadline:       body.QueueDeadline,
+		Deadline:            body.Deadline,
+		Enabled:             *body.Enabled,
+		State:               *body.State,
+		ConsecutiveFailures: *body.ConsecutiveFailures,
+		NextRunAt:           body.NextRunAt,
+		CreatedAt:           *body.CreatedAt,
+		UpdatedAt:           *body.UpdatedAt,
+		Version:             *body.Version,
+		FileError:           body.FileError,
+	}
+	v.Schedule = unmarshalScheduleResponseBodyToJobsSchedule(body.Schedule)
+	if body.DisallowedTools != nil {
+		v.DisallowedTools = make([]string, len(body.DisallowedTools))
+		for i, val := range body.DisallowedTools {
+			v.DisallowedTools[i] = val
+		}
+	}
+	if body.Tools != nil {
+		v.Tools = make([]string, len(body.Tools))
+		for i, val := range body.Tools {
+			v.Tools[i] = val
+		}
+	}
+	if body.AllowedTools != nil {
+		v.AllowedTools = make([]string, len(body.AllowedTools))
+		for i, val := range body.AllowedTools {
+			v.AllowedTools[i] = val
+		}
+	}
+	if body.Groups != nil {
+		v.Groups = make([]string, len(body.Groups))
+		for i, val := range body.Groups {
+			v.Groups[i] = val
+		}
+	}
+	if body.Tags != nil {
+		v.Tags = make([]string, len(body.Tags))
+		for i, val := range body.Tags {
+			v.Tags[i] = val
+		}
+	}
+	if body.Retry != nil {
+		v.Retry = unmarshalRetryResponseBodyToJobsRetry(body.Retry)
+	}
+	if body.Blackout != nil {
+		v.Blackout = make([]string, len(body.Blackout))
+		for i, val := range body.Blackout {
+			v.Blackout[i] = val
+		}
+	}
+	if body.Check != nil {
+		v.Check = unmarshalCheckResponseBodyToJobsCheck(body.Check)
+	}
+	if body.Sandbox != nil {
+		v.Sandbox = unmarshalSandboxResponseBodyToJobsSandbox(body.Sandbox)
+	}
+	if body.NotifyOn != nil {
+		v.NotifyOn = make([]string, len(body.NotifyOn))
+		for i, val := range body.NotifyOn {
+			v.NotifyOn[i] = val
+		}
+	}
+	if body.NextRuns != nil {
+		v.NextRuns = make([]string, len(body.NextRuns))
+		for i, val := range body.NextRuns {
+			v.NextRuns[i] = val
+		}
+	}
+	if body.QueueWait != nil {
+		v.QueueWait = unmarshalQueueWaitResponseBodyToJobsQueueWait(body.QueueWait)
+	}
+	v.RecentRuns = make([]*jobs.Run, len(body.RecentRuns))
+	for i, val := range body.RecentRuns {
+		if val == nil {
+			v.RecentRuns[i] = nil
+			continue
+		}
+		v.RecentRuns[i] = unmarshalRunResponseBodyToJobsRun(val)
+	}
+	if body.LastSuccess != nil {
+		v.LastSuccess = unmarshalRunResponseBodyToJobsRun(body.LastSuccess)
+	}
+	if body.Usage != nil {
+		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
+	}
+	if body.Warnings != nil {
+		v.Warnings = make([]string, len(body.Warnings))
+		for i, val := range body.Warnings {
+			v.Warnings[i] = val
+		}
+	}
+	if body.LastRun != nil {
+		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
+	}
+	if body.Acknowledged != nil {
+		v.Acknowledged = unmarshalAcknowledgementResponseBodyToJobsAcknowledgement(body.Acknowledged)
+	}
+
+	return v
+}
+
+// NewUnacknowledgeNotFound builds a jobs service unacknowledge endpoint
+// not_found error.
+func NewUnacknowledgeNotFound(body *UnacknowledgeNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewUnacknowledgeForbidden builds a jobs service unacknowledge endpoint
+// forbidden error.
+func NewUnacknowledgeForbidden(body *UnacknowledgeForbiddenResponseBody) *goa.ServiceError {
 	v := &goa.ServiceError{
 		Name:      *body.Name,
 		ID:        *body.ID,
@@ -6218,6 +7127,7 @@ func NewStatusStatusOK(body *StatusResponseBody) *jobs.Status {
 		Jobs:               *body.Jobs,
 		Running:            *body.Running,
 		Failing:            *body.Failing,
+		Acknowledged:       *body.Acknowledged,
 		Paused:             *body.Paused,
 		QueuedRuns:         *body.QueuedRuns,
 		SchedulerCheckedAt: body.SchedulerCheckedAt,
@@ -6483,6 +7393,11 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
+	if body.Acknowledged != nil {
+		if err2 := validateAcknowledgementResponseBody(body.Acknowledged, "body.acknowledged"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -6639,6 +7554,11 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 	}
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.Acknowledged != nil {
+		if err2 := validateAcknowledgementResponseBody(body.Acknowledged, "body.acknowledged"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return
 }
@@ -6797,6 +7717,11 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
+	if body.Acknowledged != nil {
+		if err2 := validateAcknowledgementResponseBody(body.Acknowledged, "body.acknowledged"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -6953,6 +7878,337 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 	}
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.Acknowledged != nil {
+		if err2 := validateAcknowledgementResponseBody(body.Acknowledged, "body.acknowledged"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// ValidateAcknowledgeResponseBody runs the validations defined on
+// AcknowledgeResponseBody
+func ValidateAcknowledgeResponseBody(body *AcknowledgeResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.Schedule == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "body"))
+	}
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if body.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if body.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
+	if body.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if body.CatchUp == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", "body"))
+	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if body.Enabled == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
+	}
+	if body.State == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
+	}
+	if body.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if body.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
+	if body.CreatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
+	}
+	if body.UpdatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if body.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if body.Schedule != nil {
+		if err2 := validateScheduleResponseBody(body.Schedule, "body.schedule"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Kind != nil {
+		if !(*body.Kind == "prompt" || *body.Kind == "command") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
+		}
+	}
+	for _, e := range body.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if body.History != nil {
+		if *body.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 1, true))
+		}
+		if *body.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 1, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
+		}
+	}
+	if body.Retry != nil {
+		if err2 := validateRetryResponseBody(body.Retry, "body.retry"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Check != nil {
+		if err2 := validateCheckResponseBody(body.Check, "body.check"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
+		}
+	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
+		}
+	}
+	for _, e := range body.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
+	}
+	if body.CatchUp != nil {
+		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *body.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if body.QueueWait != nil {
+		if err2 := validateQueueWaitResponseBody(body.QueueWait, "body.queue_wait"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.QueueDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
+	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
+	}
+	if body.State != nil {
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range body.RecentRuns {
+		if e != nil {
+			if err2 := validateRunResponseBody(e, "body.recent_runs[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if body.LastSuccess != nil {
+		if err2 := validateRunResponseBody(body.LastSuccess, "body.last_success"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Usage != nil {
+		if err2 := validateJobUsageResponseBody(body.Usage, "body.usage"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.NextRunAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
+	}
+	if body.LastRun != nil {
+		if err2 := validateRunResponseBody(body.LastRun, "body.last_run"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.Acknowledged != nil {
+		if err2 := validateAcknowledgementResponseBody(body.Acknowledged, "body.acknowledged"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// ValidateUnacknowledgeResponseBody runs the validations defined on
+// UnacknowledgeResponseBody
+func ValidateUnacknowledgeResponseBody(body *UnacknowledgeResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.Schedule == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "body"))
+	}
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if body.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if body.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
+	if body.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if body.CatchUp == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", "body"))
+	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if body.Enabled == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
+	}
+	if body.State == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
+	}
+	if body.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if body.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
+	if body.CreatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
+	}
+	if body.UpdatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if body.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if body.Schedule != nil {
+		if err2 := validateScheduleResponseBody(body.Schedule, "body.schedule"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Kind != nil {
+		if !(*body.Kind == "prompt" || *body.Kind == "command") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
+		}
+	}
+	for _, e := range body.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if body.History != nil {
+		if *body.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 1, true))
+		}
+		if *body.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
+	if body.HistoryDays != nil {
+		if *body.HistoryDays < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 1, true))
+		}
+		if *body.HistoryDays > 366 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history_days", *body.HistoryDays, 366, false))
+		}
+	}
+	if body.Retry != nil {
+		if err2 := validateRetryResponseBody(body.Retry, "body.retry"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Check != nil {
+		if err2 := validateCheckResponseBody(body.Check, "body.check"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.OnDenied != nil {
+		if !(*body.OnDenied == "warn" || *body.OnDenied == "fail") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_denied", *body.OnDenied, []any{"warn", "fail"}))
+		}
+	}
+	for _, e := range body.NotifyOn {
+		if !(e == "started" || e == "finished") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.notify_on[*]", e, []any{"started", "finished"}))
+		}
+	}
+	for _, e := range body.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
+	}
+	if body.CatchUp != nil {
+		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *body.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if body.QueueWait != nil {
+		if err2 := validateQueueWaitResponseBody(body.QueueWait, "body.queue_wait"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.QueueDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
+	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
+	}
+	if body.State != nil {
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range body.RecentRuns {
+		if e != nil {
+			if err2 := validateRunResponseBody(e, "body.recent_runs[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if body.LastSuccess != nil {
+		if err2 := validateRunResponseBody(body.LastSuccess, "body.last_success"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Usage != nil {
+		if err2 := validateJobUsageResponseBody(body.Usage, "body.usage"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.NextRunAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
+	}
+	if body.LastRun != nil {
+		if err2 := validateRunResponseBody(body.LastRun, "body.last_run"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.Acknowledged != nil {
+		if err2 := validateAcknowledgementResponseBody(body.Acknowledged, "body.acknowledged"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return
 }
@@ -7536,6 +8792,9 @@ func ValidateStatusResponseBody(body *StatusResponseBody) (err error) {
 	if body.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
 	}
+	if body.Acknowledged == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("acknowledged", "body"))
+	}
 	if body.Paused == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("paused", "body"))
 	}
@@ -7960,6 +9219,126 @@ func ValidateResumeBadRequestResponseBody(body *ResumeBadRequestResponseBody) (e
 // ValidateResumeForbiddenResponseBody runs the validations defined on
 // ResumeForbiddenResponseBody
 func ValidateResumeForbiddenResponseBody(body *ResumeForbiddenResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateAcknowledgeNotFoundResponseBody runs the validations defined on
+// AcknowledgeNotFoundResponseBody
+func ValidateAcknowledgeNotFoundResponseBody(body *AcknowledgeNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateAcknowledgeBadRequestResponseBody runs the validations defined on
+// AcknowledgeBadRequestResponseBody
+func ValidateAcknowledgeBadRequestResponseBody(body *AcknowledgeBadRequestResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateAcknowledgeForbiddenResponseBody runs the validations defined on
+// AcknowledgeForbiddenResponseBody
+func ValidateAcknowledgeForbiddenResponseBody(body *AcknowledgeForbiddenResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateUnacknowledgeNotFoundResponseBody runs the validations defined on
+// UnacknowledgeNotFoundResponseBody
+func ValidateUnacknowledgeNotFoundResponseBody(body *UnacknowledgeNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateUnacknowledgeForbiddenResponseBody runs the validations defined on
+// UnacknowledgeForbiddenResponseBody
+func ValidateUnacknowledgeForbiddenResponseBody(body *UnacknowledgeForbiddenResponseBody) (err error) {
 	if body.Name == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
 	}
@@ -9215,6 +10594,11 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
+	if body.Acknowledged != nil {
+		if err2 := validateAcknowledgementResponseBody(body.Acknowledged, "body.acknowledged"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -9372,6 +10756,11 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 	}
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.Acknowledged != nil {
+		if err2 := validateAcknowledgementResponseBody(body.Acknowledged, path+".acknowledged"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return
 }
@@ -9700,10 +11089,49 @@ func validateJobUsageResponseBody(body *JobUsageResponseBody, path string) (err 
 	return
 }
 
+// ValidateAcknowledgementResponseBody runs the validations defined on
+// Acknowledgement
+func ValidateAcknowledgementResponseBody(body *AcknowledgementResponseBody) (err error) {
+	if body.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if body.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateAcknowledgementResponseBody checks Acknowledgement and reports
+// errors using the path supplied by its caller
+func validateAcknowledgementResponseBody(body *AcknowledgementResponseBody, path string) (err error) {
+	if body.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", path))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", path))
+	}
+	if body.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", path))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".at", *body.At, goa.FormatDateTime))
+	}
+	return
+}
+
 // ValidateStateCountsResponseBody runs the validations defined on StateCounts
 func ValidateStateCountsResponseBody(body *StateCountsResponseBody) (err error) {
 	if body.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if body.Acknowledged == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("acknowledged", "body"))
 	}
 	if body.Blocked == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "body"))
@@ -9740,6 +11168,9 @@ func ValidateStateCountsResponseBody(body *StateCountsResponseBody) (err error) 
 func validateStateCountsResponseBody(body *StateCountsResponseBody, path string) (err error) {
 	if body.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", path))
+	}
+	if body.Acknowledged == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("acknowledged", path))
 	}
 	if body.Blocked == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", path))
@@ -10349,6 +11780,9 @@ func ValidateTimelineJobResponseBody(body *TimelineJobResponseBody) (err error) 
 	if body.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
 	}
+	if body.Acknowledged == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("acknowledged", "body"))
+	}
 	if body.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
 	}
@@ -10398,6 +11832,9 @@ func validateTimelineJobResponseBody(body *TimelineJobResponseBody, path string)
 	}
 	if body.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", path))
+	}
+	if body.Acknowledged == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("acknowledged", path))
 	}
 	if body.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", path))

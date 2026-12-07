@@ -38,6 +38,14 @@ type Client struct {
 	// Resume Doer is the HTTP client used to make requests to the resume endpoint.
 	ResumeDoer goahttp.Doer
 
+	// Acknowledge Doer is the HTTP client used to make requests to the acknowledge
+	// endpoint.
+	AcknowledgeDoer goahttp.Doer
+
+	// Unacknowledge Doer is the HTTP client used to make requests to the
+	// unacknowledge endpoint.
+	UnacknowledgeDoer goahttp.Doer
+
 	// PauseJobs Doer is the HTTP client used to make requests to the pause_jobs
 	// endpoint.
 	PauseJobsDoer goahttp.Doer
@@ -142,6 +150,8 @@ func NewClient(
 		DeleteDoer:          doer,
 		PauseDoer:           doer,
 		ResumeDoer:          doer,
+		AcknowledgeDoer:     doer,
+		UnacknowledgeDoer:   doer,
 		PauseJobsDoer:       doer,
 		ResumeJobsDoer:      doer,
 		RunDoer:             doer,
@@ -324,6 +334,49 @@ func (c *Client) Resume() goa.Endpoint {
 		resp, err := c.ResumeDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("jobs", "resume", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// Acknowledge returns an endpoint that makes HTTP requests to the jobs service
+// acknowledge server.
+func (c *Client) Acknowledge() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeAcknowledgeRequest(c.encoder)
+		decodeResponse = DecodeAcknowledgeResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildAcknowledgeRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.AcknowledgeDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "acknowledge", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// Unacknowledge returns an endpoint that makes HTTP requests to the jobs
+// service unacknowledge server.
+func (c *Client) Unacknowledge() goa.Endpoint {
+	var (
+		decodeResponse = DecodeUnacknowledgeResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildUnacknowledgeRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.UnacknowledgeDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "unacknowledge", err)
 		}
 		return decodeResponse(resp)
 	}

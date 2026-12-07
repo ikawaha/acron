@@ -22,6 +22,8 @@ type Client struct {
 	DeleteEndpoint          goa.Endpoint
 	PauseEndpoint           goa.Endpoint
 	ResumeEndpoint          goa.Endpoint
+	AcknowledgeEndpoint     goa.Endpoint
+	UnacknowledgeEndpoint   goa.Endpoint
 	PauseJobsEndpoint       goa.Endpoint
 	ResumeJobsEndpoint      goa.Endpoint
 	RunEndpoint             goa.Endpoint
@@ -46,7 +48,7 @@ type Client struct {
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listRuns, listQueue, listTimeline, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, audit, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, acknowledge, unacknowledge, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listRuns, listQueue, listTimeline, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, audit, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -55,6 +57,8 @@ func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, res
 		DeleteEndpoint:          delete_,
 		PauseEndpoint:           pause,
 		ResumeEndpoint:          resume,
+		AcknowledgeEndpoint:     acknowledge,
+		UnacknowledgeEndpoint:   unacknowledge,
 		PauseJobsEndpoint:       pauseJobs,
 		ResumeJobsEndpoint:      resumeJobs,
 		RunEndpoint:             run,
@@ -170,6 +174,35 @@ func (c *Client) Pause(ctx context.Context, p *PausePayload) (res *Job, err erro
 func (c *Client) Resume(ctx context.Context, p *ResumePayload) (res *Job, err error) {
 	var ires any
 	ires, err = c.ResumeEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*Job), nil
+}
+
+// Acknowledge calls the "acknowledge" endpoint of the "jobs" service.
+// Acknowledge may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "bad_request" (type *goa.ServiceError): The job is not failing
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
+//   - error: internal error
+func (c *Client) Acknowledge(ctx context.Context, p *AcknowledgePayload) (res *Job, err error) {
+	var ires any
+	ires, err = c.AcknowledgeEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*Job), nil
+}
+
+// Unacknowledge calls the "unacknowledge" endpoint of the "jobs" service.
+// Unacknowledge may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
+//   - error: internal error
+func (c *Client) Unacknowledge(ctx context.Context, p *UnacknowledgePayload) (res *Job, err error) {
+	var ires any
+	ires, err = c.UnacknowledgeEndpoint(ctx, p)
 	if err != nil {
 		return
 	}

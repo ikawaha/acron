@@ -276,6 +276,14 @@
   .c-row .qpos { flex: none; }
   .c-act { flex: none; font-size: 11px; padding: 1px 8px; }
   .c-act.danger { color: var(--fail); }
+  /* A failure marked as handled: a faint dot and a mark; the form with its note. */
+  .state.acked .dot { opacity: .4; }
+  .ack-mark { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+  .ack-note { margin-top: 6px; }
+  .ack-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+  .ack-form input { flex: 1 1 180px; min-width: 0; }
+  .ack-form .desc { flex-basis: 100%; }
+  .ack-form button { font-size: 12px; padding: 2px 10px; }
   .c-bar { display: block; height: 3px; margin: 4px 0 2px; border-radius: 2px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
   .c-bar i { display: block; height: 100%; width: 0; background: var(--run); }
   .c-slots { display: flex; gap: 6px; flex-wrap: wrap; font-weight: 400; }

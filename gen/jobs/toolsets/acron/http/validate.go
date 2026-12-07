@@ -328,6 +328,11 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
+	if body.Acknowledged != nil {
+		if err2 := ValidateAcknowledgementTransport(body.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -978,6 +983,11 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
+	if body.Acknowledged != nil {
+		if err2 := ValidateAcknowledgementTransport(body.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -1275,6 +1285,11 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 	}
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.Acknowledged != nil {
+		if err2 := ValidateAcknowledgementTransport(body.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return
 }
@@ -1676,6 +1691,28 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
+	if body.Acknowledged != nil {
+		if err2 := ValidateAcknowledgementTransport(body.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// ValidateAcknowledgementTransport runs the validations defined on AcknowledgementTransport.
+func ValidateAcknowledgementTransport(body *AcknowledgementTransport) (err error) {
+	if body.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if body.By == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("by", "body"))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
+	}
 	return
 }
 
@@ -2060,6 +2097,11 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
+	if body.Acknowledged != nil {
+		if err2 := ValidateAcknowledgementTransport(body.Acknowledged); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -2351,6 +2393,9 @@ func ValidateSlotRunTransport(body *SlotRunTransport) (err error) {
 func ValidateStateCountsTransport(body *StateCountsTransport) (err error) {
 	if body.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if body.Acknowledged == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("acknowledged", "body"))
 	}
 	if body.Blocked == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "body"))

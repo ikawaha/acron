@@ -26,6 +26,8 @@ type Server struct {
 	Delete          http.Handler
 	Pause           http.Handler
 	Resume          http.Handler
+	Acknowledge     http.Handler
+	Unacknowledge   http.Handler
 	PauseJobs       http.Handler
 	ResumeJobs      http.Handler
 	Run             http.Handler
@@ -83,6 +85,8 @@ func New(
 			{"Delete", "DELETE", "/api/jobs/{name}"},
 			{"Pause", "POST", "/api/jobs/{name}/pause"},
 			{"Resume", "POST", "/api/jobs/{name}/resume"},
+			{"Acknowledge", "POST", "/api/jobs/{name}/acknowledge"},
+			{"Unacknowledge", "DELETE", "/api/jobs/{name}/acknowledge"},
 			{"PauseJobs", "POST", "/api/jobs/pause"},
 			{"ResumeJobs", "POST", "/api/jobs/resume"},
 			{"Run", "POST", "/api/jobs/{name}/run"},
@@ -112,6 +116,8 @@ func New(
 		Delete:          NewDeleteHandler(e.Delete, mux, decoder, encoder, errhandler, formatter),
 		Pause:           NewPauseHandler(e.Pause, mux, decoder, encoder, errhandler, formatter),
 		Resume:          NewResumeHandler(e.Resume, mux, decoder, encoder, errhandler, formatter),
+		Acknowledge:     NewAcknowledgeHandler(e.Acknowledge, mux, decoder, encoder, errhandler, formatter),
+		Unacknowledge:   NewUnacknowledgeHandler(e.Unacknowledge, mux, decoder, encoder, errhandler, formatter),
 		PauseJobs:       NewPauseJobsHandler(e.PauseJobs, mux, decoder, encoder, errhandler, formatter),
 		ResumeJobs:      NewResumeJobsHandler(e.ResumeJobs, mux, decoder, encoder, errhandler, formatter),
 		Run:             NewRunHandler(e.Run, mux, decoder, encoder, errhandler, formatter),
@@ -148,6 +154,8 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.Delete = m(s.Delete)
 	s.Pause = m(s.Pause)
 	s.Resume = m(s.Resume)
+	s.Acknowledge = m(s.Acknowledge)
+	s.Unacknowledge = m(s.Unacknowledge)
 	s.PauseJobs = m(s.PauseJobs)
 	s.ResumeJobs = m(s.ResumeJobs)
 	s.Run = m(s.Run)
@@ -183,6 +191,8 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountDeleteHandler(mux, h.Delete)
 	MountPauseHandler(mux, h.Pause)
 	MountResumeHandler(mux, h.Resume)
+	MountAcknowledgeHandler(mux, h.Acknowledge)
+	MountUnacknowledgeHandler(mux, h.Unacknowledge)
 	MountPauseJobsHandler(mux, h.PauseJobs)
 	MountResumeJobsHandler(mux, h.ResumeJobs)
 	MountRunHandler(mux, h.Run)
@@ -559,6 +569,112 @@ func NewResumeHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "resume")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountAcknowledgeHandler configures the mux to serve the "jobs" service
+// "acknowledge" endpoint.
+func MountAcknowledgeHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("POST", "/api/jobs/{name}/acknowledge", f)
+}
+
+// NewAcknowledgeHandler creates a HTTP handler which loads the HTTP request
+// and calls the "jobs" service "acknowledge" endpoint.
+func NewAcknowledgeHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeAcknowledgeRequest(mux, decoder)
+		encodeResponse = EncodeAcknowledgeResponse(encoder)
+		encodeError    = EncodeAcknowledgeError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "acknowledge")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountUnacknowledgeHandler configures the mux to serve the "jobs" service
+// "unacknowledge" endpoint.
+func MountUnacknowledgeHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("DELETE", "/api/jobs/{name}/acknowledge", f)
+}
+
+// NewUnacknowledgeHandler creates a HTTP handler which loads the HTTP request
+// and calls the "jobs" service "unacknowledge" endpoint.
+func NewUnacknowledgeHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeUnacknowledgeRequest(mux, decoder)
+		encodeResponse = EncodeUnacknowledgeResponse(encoder)
+		encodeError    = EncodeUnacknowledgeError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "unacknowledge")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 		payload, err := decodeRequest(r)
 		if err != nil {

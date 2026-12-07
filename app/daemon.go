@@ -78,7 +78,7 @@ func (d *daemon) get(ctx context.Context, path string, v any) error {
 
 // status is what the menu bar shows: the jobs to see to.
 type status struct {
-	Failing int  // jobs whose last run did not succeed
+	Failing int  // jobs whose last run did not succeed, but those whose failure was acknowledged
 	Blocked int  // runs that cannot start until their job or group is changed
 	Stalled bool // the scheduler is stuck
 	Lang    string
@@ -90,6 +90,7 @@ func (s status) Attention() int { return s.Failing + s.Blocked }
 func (d *daemon) status(ctx context.Context) (status, error) {
 	var res struct {
 		Failing  int               `json:"failing"`
+		Acked    int               `json:"acknowledged"`
 		Blocked  []json.RawMessage `json:"blocked"`
 		Lang     string            `json:"lang"`
 		Warnings []struct {
@@ -99,7 +100,7 @@ func (d *daemon) status(ctx context.Context) (status, error) {
 	if err := d.get(ctx, "/api/status", &res); err != nil {
 		return status{}, err
 	}
-	s := status{Failing: res.Failing, Blocked: len(res.Blocked), Lang: res.Lang}
+	s := status{Failing: res.Failing - res.Acked, Blocked: len(res.Blocked), Lang: res.Lang}
 	for _, w := range res.Warnings {
 		s.Stalled = s.Stalled || w.Kind == "scheduler_stalled"
 	}

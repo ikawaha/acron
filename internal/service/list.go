@@ -26,6 +26,15 @@ func fromMCP(ctx context.Context) bool { v, _ := ctx.Value(mcpKey{}).(bool); ret
 // stateRank is the order of sort=state: the states that need attention first.
 var stateRank = map[string]int{stateFailing: 0, stateBlocked: 1, stateOverdue: 2, stateStopped: 3, stateRunning: 4, stateQueued: 5, stateOK: 6, stateIdle: 7, statePaused: 8, stateDone: 9}
 
+// rankOf is the place of a job in sort=state: a failing job whose failure
+// was acknowledged after the states to see to, before stopped.
+func rankOf(j *genjobs.Job) int {
+	if j.Acknowledged != nil {
+		return 2*stateRank[stateStopped] - 1
+	}
+	return 2 * stateRank[j.State]
+}
+
 // List lists jobs with their state, next run and latest run, sorted and in pages.
 //
 // The state of a job is computed, not stored, so all jobs are loaded and
@@ -48,6 +57,9 @@ func (s *Service) List(ctx context.Context, p *genjobs.ListPayload) (*genjobs.Jo
 	}
 
 	jobs := slices.DeleteFunc(slices.Clone(all), func(j *genjobs.Job) bool {
+		if p.Acknowledged != nil && (j.Acknowledged != nil) != *p.Acknowledged {
+			return true
+		}
 		return !matches(j, nil, p.State, p.Tag, p.Group)
 	})
 	sortJobs(jobs, p.Sort, p.Order)
@@ -134,6 +146,9 @@ func (s *Service) allJobs(ctx context.Context) ([]*genjobs.Job, error) {
 func countStates(jobs []*genjobs.Job) *genjobs.StateCounts {
 	c := &genjobs.StateCounts{}
 	for _, j := range jobs {
+		if j.Acknowledged != nil {
+			c.Acknowledged++
+		}
 		switch j.State {
 		case stateFailing:
 			c.Failing++
@@ -175,7 +190,7 @@ func sortJobs(jobs []*genjobs.Job, key string, order *string) {
 		desc = true
 		compare = func(a, b *genjobs.Job) (int, bool) { return compareTimes(lastStarted(a), lastStarted(b)) }
 	default: // state
-		compare = func(a, b *genjobs.Job) (int, bool) { return cmp.Compare(stateRank[a.State], stateRank[b.State]), true }
+		compare = func(a, b *genjobs.Job) (int, bool) { return cmp.Compare(rankOf(a), rankOf(b)), true }
 	}
 	if order != nil {
 		desc = *order == "desc"

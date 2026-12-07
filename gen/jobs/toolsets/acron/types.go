@@ -439,6 +439,10 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *Acknowledgement
 	}
 	// DeleteGroupPayload defines the JSON payload for the acron.delete_group tool.
 	DeleteGroupPayload = struct {
@@ -640,15 +644,18 @@ type (
 	// ListJobsPayload defines the JSON payload for the acron.list_jobs tool.
 	ListJobsPayload = struct {
 		// Order of the jobs: state (the ones that need attention first: failing,
-		// blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by
-		// name), name, next_run (soonest first; jobs with no next run last) or
-		// last_run (latest first; jobs that never ran last)
+		// blocked, overdue, failing but acknowledged, stopped, running, queued, ok,
+		// idle, paused, done; then by name), name, next_run (soonest first; jobs with
+		// no next run last) or last_run (latest first; jobs that never ran last)
 		Sort string
 		// asc or desc, to reverse the order of sort; by default the order described
 		// for sort
 		Order *string
 		// List only the jobs in these states, e.g. ["failing"]
 		State []string
+		// false: leave out the failing jobs whose failure was acknowledged, to list
+		// the jobs to see to; true: list only those
+		Acknowledged *bool
 		// List only the jobs that have all these tags
 		Tag []string
 		// List only the jobs in this group
@@ -924,6 +931,10 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *Acknowledgement
 	}
 	// PauseJobsPayload defines the JSON payload for the acron.pause_jobs tool.
 	PauseJobsPayload = struct {
@@ -1256,6 +1267,10 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *Acknowledgement
 	}
 	// ResumeJobsPayload defines the JSON payload for the acron.resume_jobs tool.
 	ResumeJobsPayload = struct {
@@ -1805,6 +1820,22 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *Acknowledgement
+	}
+	// Acknowledgement is a nested type used by the generated JSON contract.
+	Acknowledgement = struct {
+		// The failed run acknowledged, the latest run of the job
+		RunID int64
+		// When it was acknowledged
+		At string
+		// Who acknowledged it, as the audit names them (kind:name, such as
+		// user:alice@example.com or socket:local)
+		By string
+		// What was done about it, as given
+		Note *string
 	}
 	// AuditEntry is a nested type used by the generated JSON contract.
 	AuditEntry = struct {
@@ -2189,6 +2220,10 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string
+		// When the job is failing and a person acknowledged its failure, its latest
+		// run, as seen to (acknowledge): the job is not among those to see to until a
+		// run fails again; absent otherwise
+		Acknowledged *Acknowledgement
 	}
 	// JobDuration is a nested type used by the generated JSON contract.
 	JobDuration = struct {
@@ -2534,6 +2569,9 @@ type (
 	StateCounts = struct {
 		// Jobs whose last run did not succeed
 		Failing int
+		// Failing jobs whose failure was acknowledged, which are not to see to;
+		// failing counts them too
+		Acknowledged int
 		// Jobs whose run waits but cannot start until the job or its group is changed
 		Blocked int
 		// Jobs with a within schedule past their deadline
