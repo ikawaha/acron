@@ -226,20 +226,20 @@ func missedText(m store.Missed, at time.Time, ja bool) string {
 		when = since.Format("01-02 15:04")
 	}
 	if ja {
-		why := "マシンがスリープしていたか、時計が進んだため"
+		why := "マシンがスリープしていたか、時計が進んだためです"
 		if m.AfterStart {
-			why = "デーモンが止まっていたため"
+			why = "デーモンが止まっていたためです"
 		}
-		t := fmt.Sprintf("取りこぼし: %d のジョブ（%s から）。", m.Jobs, when)
+		t := fmt.Sprintf("%s 以降、予定の時刻に実行できなかったジョブが %d 件あります。%s。", when, m.Jobs, why)
 		switch {
 		case m.Skipped == 0:
-			t += "1 回ずつ実行します"
+			t += "何回分であっても、それぞれ 1 回だけ振替実行します"
 		case m.Ran == 0:
-			t += "どれもスキップしました"
+			t += "どれも catch_up が skip なので、振替実行しません"
 		default:
-			t += fmt.Sprintf("%d は 1 回ずつ実行、%d はスキップ", m.Ran, m.Skipped)
+			t += fmt.Sprintf("%d 件は何回分であっても 1 回だけ振替実行し、%d 件は catch_up が skip なので振替実行しません", m.Ran, m.Skipped)
 		}
-		return t + "。" + why
+		return t
 	}
 	why := "the machine slept, or its clock moved on"
 	if m.AfterStart {

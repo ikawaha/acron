@@ -153,13 +153,13 @@ func TestMissedText(t *testing.T) {
 		yesterAt bool
 	}{
 		{m: store.Missed{Jobs: 12, Ran: 9, Skipped: 3, Since: since},
-			ja: "取りこぼし: 12 のジョブ（06:00 から）。9 は 1 回ずつ実行、3 はスキップ。マシンがスリープしていたか、時計が進んだため",
+			ja: "06:00 以降、予定の時刻に実行できなかったジョブが 12 件あります。マシンがスリープしていたか、時計が進んだためです。9 件は何回分であっても 1 回だけ振替実行し、3 件は catch_up が skip なので振替実行しません",
 			en: "12 jobs missed times of their schedules since 06:00: 9 run once, 3 skipped (the machine slept, or its clock moved on)"},
 		{m: store.Missed{Jobs: 1, Ran: 1, Since: since, AfterStart: true},
-			ja: "取りこぼし: 1 のジョブ（06:00 から）。1 回ずつ実行します。デーモンが止まっていたため",
+			ja: "06:00 以降、予定の時刻に実行できなかったジョブが 1 件あります。デーモンが止まっていたためです。何回分であっても、それぞれ 1 回だけ振替実行します",
 			en: "1 job missed times of their schedules since 06:00: each runs once (the daemon was not running)"},
 		{m: store.Missed{Jobs: 2, Skipped: 2, Since: since.Add(-24 * time.Hour)},
-			ja: "取りこぼし: 2 のジョブ（11-25 06:00 から）。どれもスキップしました。マシンがスリープしていたか、時計が進んだため",
+			ja: "11-25 06:00 以降、予定の時刻に実行できなかったジョブが 2 件あります。マシンがスリープしていたか、時計が進んだためです。どれも catch_up が skip なので、振替実行しません",
 			en: "2 jobs missed times of their schedules since 11-25 06:00: all were skipped (the machine slept, or its clock moved on)"},
 	} {
 		e := store.Event{Kind: store.EventMissed, Missed: &c.m, At: at}
