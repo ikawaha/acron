@@ -250,7 +250,7 @@ const scheduleFields = s => [
 ].filter(Boolean).join(", ");
 const statusLabel = translated({ queued: "待機中", pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断", stopped: "中止", denied: "拒否", no_items: "対象なし" });
 const errorKindLabel = translated({ transient: "一時的", permanent: "恒久的", config: "設定の問題" });
-const triggerLabel = translated({ schedule: "定期", catchup: "取りこぼし", manual: "手動", retry: "再試行", rerun: "やり直し" });
+const triggerLabel = translated({ schedule: "定期", catchup: "振替", manual: "手動", retry: "再試行", rerun: "やり直し" });
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { "X-Acron-Request": "1", "Content-Type": "application/json", ...(opts.headers || {}) } });
@@ -1574,7 +1574,7 @@ function renderDetail() {
       <dt>${t("実行中の停止")}</dt><dd>${j.interruptible ? t("一時停止で止められる") : t("一時停止では止めない")}<div class="desc">${t("止めるときは SIGTERM のあと {d} 待って SIGKILL", { d: esc(j.stop_grace || "10s") })}</div></dd>
       <dt>${t("履歴")}</dt><dd>${t("{n} 件まで残す", { n: j.history ?? defaultHistory })}${j.history ? "" : t("（acron の既定）")}<div class="desc">${t("最後の成功と、連続した失敗の最初の実行は、それより古くても残します")}</div>${(j.history_days ?? defaultHistoryDays) ? `<div class="desc">${t("それより古い実行も {d} 日間は、出力と入力を消して記録だけを残します（history_days）", { d: j.history_days ?? defaultHistoryDays })}${j.history_days ? "" : t("（acron の既定）")}</div>` : ""}</dd>
       <dt>${t("再試行")}</dt><dd>${j.retry ? `${t("失敗したら最大 {n} 回まで（{d} から倍々に待つ）", { n: j.retry.max_attempts, d: esc(j.retry.backoff) })}<div class="desc">${t("対象: {on}。知らせるのは最後の実行だけ", { on: (j.retry.on || []).map(o => statusLabel[o] || o).join(t("、")) })}</div>` : t("しない")}</dd>
-      <dt>${t("取りこぼし")}</dt><dd>${j.catch_up === "once" ? t("復帰時に1回実行") : t("スキップ")}</dd>
+      <dt>${t("振替")}</dt><dd>${j.catch_up === "once" ? t("復帰時に1回実行") : t("スキップ")}</dd>
       <dt>${t("お知らせ")}</dt><dd>${j.notify === false ? t("失敗を知らせない") : (j.notify_on || []).length
         ? t("失敗のほか、{on}も知らせる", { on: j.notify_on.length > 1 ? t("始まったときと終わったとき") : t(notifyOnLabel[j.notify_on[0]] || j.notify_on[0]) })
         : t("失敗を知らせる")}</dd>
@@ -1638,8 +1638,8 @@ async function resetItems(status) {
 // missed while the machine slept or the daemon was stopped.
 function missedNote(r) {
   return r.missed > 1
-    ? t("取りこぼした {n} 回分（{since} から）", { n: r.missed, since: fmtTime(r.missed_since) })
-    : t("取りこぼした 1 回分（{since} の予定）", { since: fmtTime(r.missed_since) });
+    ? t("{since} から {n} 回分の振替", { n: r.missed, since: fmtTime(r.missed_since) })
+    : t("{since} の予定の振替", { since: fmtTime(r.missed_since) });
 }
 
 // eventClass is the color of the text of an event: red for trouble, green
@@ -1737,7 +1737,7 @@ function renderEdit() {
       </div>` : ""}
       <div class="row">
         <label>${t("タイムアウト（分）")}<input type="number" name="timeout_minutes" min="1" max="1440" value="${j.timeout_minutes}"></label>
-        <label>${t("取りこぼし")}<select name="catch_up">${opt("once", "復帰時に1回実行", j.catch_up)}${opt("skip", "スキップ", j.catch_up)}</select></label>
+        <label>${t("振替")}<select name="catch_up">${opt("once", "復帰時に1回実行", j.catch_up)}${opt("skip", "スキップ", j.catch_up)}</select></label>
       </div>
       <div class="row">
         <label>${t("タグ（カンマ区切り）")}<input type="text" name="tags" value="${esc((j.tags || []).join(", "))}" placeholder="backup, report"></label>
