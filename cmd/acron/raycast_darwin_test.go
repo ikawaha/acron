@@ -45,7 +45,7 @@ func TestRaycastFiles(t *testing.T) {
 			t.Errorf("command %s: %v", c.Name, err)
 		}
 	}
-	for _, f := range []string{"assets/" + m.Icon, "package-lock.json", "tsconfig.json"} {
+	for _, f := range []string{"assets/" + m.Icon, "package-lock.json", "tsconfig.json", "LICENSE"} {
 		if _, err := fs.Stat(raycast.Files, f); err != nil {
 			t.Error(err)
 		}

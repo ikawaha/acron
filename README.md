@@ -137,7 +137,7 @@ acron logs backup     # see its output
 
 ## License
 
-[AGPL-3.0-only](LICENSE) (not any later version)
+[AGPL-3.0-only](LICENSE) (not any later version), except the extension of Raycast in `raycast/`, which is under the [MIT license](raycast/LICENSE)
 
 ---
 

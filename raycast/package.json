@@ -5,7 +5,7 @@
   "description": "The summary of acron: the jobs to see to, the runs going on and waiting, the next runs and the recent events.",
   "icon": "icon.png",
   "author": "ikawaha",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "categories": [
     "Developer Tools",
     "Productivity"
