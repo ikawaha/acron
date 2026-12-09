@@ -4,9 +4,14 @@ package supervise
 
 import (
 	"errors"
+	"runtime"
 	"syscall"
 	"time"
 )
+
+// killAgain is how long KillLeft goes on killing the group of a run while
+// some of it is there (see KillLeft).
+const killAgain = 2 * time.Second
 
 // KillLeft kills the process group of the run of a supervisor that is gone
 // without telling how the run ended, if the group is still there: a
@@ -21,6 +26,10 @@ import (
 //     supervisor said it did (macOS and Linux tell when a process started);
 //     a process of the same ID that started later is another one.
 //
+// On macOS, a process that one of the group forks while the group is killed
+// misses the signal, and goes on (Linux kills it with its parent): the
+// group is killed again while some of it is there, for at most killAgain.
+//
 // It tells whether it killed the group.
 func KillLeft(l *Lock) bool {
 	if l == nil || l.Group <= 1 {
@@ -32,7 +41,20 @@ func KillLeft(l *Lock) bool {
 			return false
 		}
 	}
-	return syscall.Kill(-l.Group, syscall.SIGKILL) == nil
+	if syscall.Kill(-l.Group, syscall.SIGKILL) != nil {
+		return false
+	}
+	if runtime.GOOS != "linux" {
+		// The ID of the group is not used again while it has members: those
+		// it still has are of the run.
+		for deadline := time.Now().Add(killAgain); time.Now().Before(deadline); {
+			time.Sleep(10 * time.Millisecond)
+			if syscall.Kill(-l.Group, syscall.SIGKILL) != nil {
+				break
+			}
+		}
+	}
+	return true
 }
 
 // alive tells whether a process of the ID pid runs, ours or not.

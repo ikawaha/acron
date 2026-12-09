@@ -49,6 +49,22 @@ func TestKillLeft(t *testing.T) {
 		cmd.Wait() // a child of the test: gone once reaped
 		groupGone(t, l.Group)
 	})
+	t.Run("a process forked while the group is killed", func(t *testing.T) {
+		if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
+			t.Skip("the start of a process is known on macOS and Linux only")
+		}
+		// The shell forks all the time: on macOS, a kill of the group then
+		// misses the process of a fork about 4 times in 10.
+		for i := 0; i < 10; i++ {
+			cmd, l := group(t, `i=0; while [ $i -lt 100 ]; do sleep 30 & i=$((i+1)); done; wait`)
+			time.Sleep(20 * time.Millisecond)
+			if !KillLeft(l) {
+				t.Fatal("not killed")
+			}
+			cmd.Wait()
+			groupGone(t, l.Group)
+		}
+	})
 	t.Run("the leader there, started at another time", func(t *testing.T) {
 		_, l := group(t, `sleep 30`)
 		l.StartedAt = l.StartedAt.Add(-time.Hour) // another process of the same ID
