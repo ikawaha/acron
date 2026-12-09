@@ -87,6 +87,39 @@ func TestKillLeft(t *testing.T) {
 	})
 }
 
+// The group is the run's when its leader is gone, or there and started
+// when told, or gone while its start was read (reaped between the looks).
+func TestOfRun(t *testing.T) {
+	at := time.Now()
+	l := &Lock{Group: 42, StartedAt: at}
+	for _, c := range []struct {
+		name  string
+		alive []bool // what each look tells
+		start time.Time
+		known bool
+		want  bool
+	}{
+		{"the leader gone", []bool{false}, time.Time{}, false, true},
+		{"there, started when told", []bool{true}, at.Add(time.Second), true, true},
+		{"there, started later", []bool{true}, at.Add(time.Hour), true, false},
+		{"there, its start not known", []bool{true, true}, time.Time{}, false, false},
+		{"reaped while its start was read", []bool{true, false}, time.Time{}, false, true},
+	} {
+		looks := 0
+		alive := func(pid int) bool {
+			if pid != 42 {
+				t.Fatalf("%s: looked at %d", c.name, pid)
+			}
+			looks++
+			return c.alive[min(looks, len(c.alive))-1]
+		}
+		start := func(int) (time.Time, bool) { return c.start, c.known }
+		if got := ofRun(l, alive, start); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
 // The start of a process, where it is known, is when it started.
 func TestProcessStart(t *testing.T) {
 	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
