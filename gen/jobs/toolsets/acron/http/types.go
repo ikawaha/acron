@@ -436,6 +436,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDurationTransport `json:"duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`
@@ -1009,6 +1012,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDurationTransport `json:"duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`
@@ -1372,6 +1378,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDurationTransport `json:"duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`
@@ -1952,6 +1961,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDurationTransport `json:"duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`
@@ -2403,6 +2415,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDurationTransport `json:"duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`

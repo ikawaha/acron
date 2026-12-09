@@ -314,6 +314,11 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Duration != nil {
+		if err2 := ValidateJobDurationTransport(body.Duration); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -969,6 +974,11 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Duration != nil {
+		if err2 := ValidateJobDurationTransport(body.Duration); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -1269,6 +1279,11 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 	}
 	if body.Usage != nil {
 		if err2 := ValidateJobUsageTransport(body.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Duration != nil {
+		if err2 := ValidateJobDurationTransport(body.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -1677,6 +1692,11 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Duration != nil {
+		if err2 := ValidateJobDurationTransport(body.Duration); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -2080,6 +2100,11 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 	}
 	if body.Usage != nil {
 		if err2 := ValidateJobUsageTransport(body.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Duration != nil {
+		if err2 := ValidateJobDurationTransport(body.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}

@@ -311,6 +311,7 @@ var Job = Type("Job", func() {
 	RequiredAttribute("recent_runs", ArrayOf(Run), "The latest runs, up to 5, oldest first; skipped and queued runs are left out")
 	Attribute("last_success", Run, "The latest run that succeeded; absent when none did")
 	Attribute("usage", JobUsage, "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not")
+	Attribute("duration", JobDuration, "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did")
 	Attribute("warnings", ArrayOf(String), "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same")
 	RequiredAttribute("consecutive_failures", Int, "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it")
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)

@@ -421,6 +421,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string
@@ -916,6 +919,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string
@@ -1255,6 +1261,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string
@@ -1811,6 +1820,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string
@@ -2214,6 +2226,9 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
+		// How long its runs usually take, from its latest successful runs; absent
+		// until a run succeeded, and tentative until 10 did
+		Duration *JobDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string

@@ -2296,6 +2296,31 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: what they cost in the last 7 days",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration")},
+		JSONType:    "object",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("median_seconds")},
+		JSONType:    "integer",
+		Description: "The median of how long the runs took, from start to end (the wait in the queue left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("p90_seconds")},
+		JSONType:    "integer",
+		Description: "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("runs")},
+		JSONType:    "integer",
+		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("tentative")},
+		JSONType:    "boolean",
+		Description: "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("warnings")},
 		JSONType:    "array",
 		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
@@ -3529,6 +3554,31 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
 		JSONType:    "number",
 		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("duration")},
+		JSONType:    "object",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("median_seconds")},
+		JSONType:    "integer",
+		Description: "The median of how long the runs took, from start to end (the wait in the queue left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("p90_seconds")},
+		JSONType:    "integer",
+		Description: "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("runs")},
+		JSONType:    "integer",
+		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("tentative")},
+		JSONType:    "boolean",
+		Description: "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("warnings")},
@@ -5426,6 +5476,31 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: what they cost in the last 7 days",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("duration")},
+		JSONType:    "object",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("duration"), tools.FixedField("median_seconds")},
+		JSONType:    "integer",
+		Description: "The median of how long the runs took, from start to end (the wait in the queue left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("duration"), tools.FixedField("p90_seconds")},
+		JSONType:    "integer",
+		Description: "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("duration"), tools.FixedField("runs")},
+		JSONType:    "integer",
+		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("duration"), tools.FixedField("tentative")},
+		JSONType:    "boolean",
+		Description: "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("warnings")},
 		JSONType:    "array",
 		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
@@ -7156,6 +7231,31 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: what they cost in the last 7 days",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration")},
+		JSONType:    "object",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("median_seconds")},
+		JSONType:    "integer",
+		Description: "The median of how long the runs took, from start to end (the wait in the queue left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("p90_seconds")},
+		JSONType:    "integer",
+		Description: "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("runs")},
+		JSONType:    "integer",
+		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("tentative")},
+		JSONType:    "boolean",
+		Description: "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("warnings")},
 		JSONType:    "array",
 		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
@@ -8209,6 +8309,31 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
 		JSONType:    "number",
 		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration")},
+		JSONType:    "object",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("median_seconds")},
+		JSONType:    "integer",
+		Description: "The median of how long the runs took, from start to end (the wait in the queue left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("p90_seconds")},
+		JSONType:    "integer",
+		Description: "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("runs")},
+		JSONType:    "integer",
+		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("tentative")},
+		JSONType:    "boolean",
+		Description: "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("warnings")},
@@ -9386,6 +9511,31 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: what they cost in the last 7 days",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration")},
+		JSONType:    "object",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("median_seconds")},
+		JSONType:    "integer",
+		Description: "The median of how long the runs took, from start to end (the wait in the queue left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("p90_seconds")},
+		JSONType:    "integer",
+		Description: "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("runs")},
+		JSONType:    "integer",
+		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("tentative")},
+		JSONType:    "boolean",
+		Description: "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("warnings")},
 		JSONType:    "array",
 		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
@@ -10434,6 +10584,31 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
 		JSONType:    "number",
 		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration")},
+		JSONType:    "object",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("median_seconds")},
+		JSONType:    "integer",
+		Description: "The median of how long the runs took, from start to end (the wait in the queue left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("p90_seconds")},
+		JSONType:    "integer",
+		Description: "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("runs")},
+		JSONType:    "integer",
+		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("duration"), tools.FixedField("tentative")},
+		JSONType:    "boolean",
+		Description: "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("warnings")},
@@ -12089,6 +12264,31 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
 		JSONType:    "number",
 		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration")},
+		JSONType:    "object",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("median_seconds")},
+		JSONType:    "integer",
+		Description: "The median of how long the runs took, from start to end (the wait in the queue left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("p90_seconds")},
+		JSONType:    "integer",
+		Description: "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("runs")},
+		JSONType:    "integer",
+		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("tentative")},
+		JSONType:    "boolean",
+		Description: "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("warnings")},
@@ -15082,6 +15282,9 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 	if in.Usage != nil {
 		out.Usage = encodeJobUsageToJobUsageTransport(in.Usage)
 	}
+	if in.Duration != nil {
+		out.Duration = encodeJobDurationToJobDurationTransport(in.Duration)
+	}
 	if in.Warnings != nil {
 		out.Warnings = make([]string, len(in.Warnings))
 		for i, val := range in.Warnings {
@@ -15227,6 +15430,9 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 	}
 	if in.Usage != nil {
 		out.Usage = decodeJobUsageTransportToJobUsage(in.Usage)
+	}
+	if in.Duration != nil {
+		out.Duration = decodeJobDurationTransportToJobDuration(in.Duration)
 	}
 	if in.Warnings != nil {
 		out.Warnings = make([]string, len(in.Warnings))
@@ -16790,6 +16996,9 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 	if in.Usage != nil {
 		out.Usage = encodeJobUsageToJobUsageTransport(in.Usage)
 	}
+	if in.Duration != nil {
+		out.Duration = encodeJobDurationToJobDurationTransport(in.Duration)
+	}
 	if in.Warnings != nil {
 		out.Warnings = make([]string, len(in.Warnings))
 		for i, val := range in.Warnings {
@@ -16935,6 +17144,9 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 	}
 	if in.Usage != nil {
 		out.Usage = decodeJobUsageTransportToJobUsage(in.Usage)
+	}
+	if in.Duration != nil {
+		out.Duration = decodeJobDurationTransportToJobDuration(in.Duration)
 	}
 	if in.Warnings != nil {
 		out.Warnings = make([]string, len(in.Warnings))
@@ -17503,6 +17715,9 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 	if in.Usage != nil {
 		out.Usage = encodeJobUsageToJobUsageTransport(in.Usage)
 	}
+	if in.Duration != nil {
+		out.Duration = encodeJobDurationToJobDurationTransport(in.Duration)
+	}
 	if in.Warnings != nil {
 		out.Warnings = make([]string, len(in.Warnings))
 		for i, val := range in.Warnings {
@@ -17648,6 +17863,9 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 	}
 	if in.Usage != nil {
 		out.Usage = decodeJobUsageTransportToJobUsage(in.Usage)
+	}
+	if in.Duration != nil {
+		out.Duration = decodeJobDurationTransportToJobDuration(in.Duration)
 	}
 	if in.Warnings != nil {
 		out.Warnings = make([]string, len(in.Warnings))
@@ -18427,6 +18645,9 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 	if in.Usage != nil {
 		out.Usage = encodeJobUsageToJobUsageTransport(in.Usage)
 	}
+	if in.Duration != nil {
+		out.Duration = encodeJobDurationToJobDurationTransport(in.Duration)
+	}
 	if in.Warnings != nil {
 		out.Warnings = make([]string, len(in.Warnings))
 		for i, val := range in.Warnings {
@@ -18572,6 +18793,9 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 	}
 	if in.Usage != nil {
 		out.Usage = decodeJobUsageTransportToJobUsage(in.Usage)
+	}
+	if in.Duration != nil {
+		out.Duration = decodeJobDurationTransportToJobDuration(in.Duration)
 	}
 	if in.Warnings != nil {
 		out.Warnings = make([]string, len(in.Warnings))
@@ -19633,6 +19857,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "duration":
+			if err := validateListJobsResultJobDurationTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+			); err != nil {
+				return err
+			}
 		case "enabled":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -19934,6 +20165,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"default_tools",
 				"description",
 				"disallowed_tools",
+				"duration",
 				"enabled",
 				"file_error",
 				"groups",
@@ -20138,6 +20370,66 @@ func validateListJobsResultCheckTransportJSONValue(path string, value any, descr
 				"max_items",
 				"mode",
 				"timeout",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListJobsResultJobDurationTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultJobDurationTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "median_seconds":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The median of how long the runs took, from start to end (the wait in the queue left out)",
+			); err != nil {
+				return err
+			}
+		case "p90_seconds":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+			); err != nil {
+				return err
+			}
+		case "runs":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The successful runs it is computed from: the latest, up to 20",
+			); err != nil {
+				return err
+			}
+		case "tentative":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"median_seconds",
+				"p90_seconds",
+				"runs",
+				"tentative",
 			})
 		}
 	}
@@ -20941,7 +21233,7 @@ func validateGetJobResultJSONValue(path string, value any, description string) e
 	for _, key := range keys {
 		switch key {
 		case "duration":
-			if err := validateGetJobResultJobDurationTransportJSONValue(
+			if err := validateListJobsResultJobDurationTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did. A running run that takes more than twice its p90, and 5 minutes past it, is told of as an event of kind slow",
 			); err != nil {
@@ -20966,66 +21258,6 @@ func validateGetJobResultJSONValue(path string, value any, description string) e
 				"duration",
 				"job",
 				"runs",
-			})
-		}
-	}
-	return nil
-}
-
-// validateGetJobResultJobDurationTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateGetJobResultJobDurationTransportJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "object", "null", description)
-	}
-	typed, ok := value.(map[string]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
-	}
-	keys := make([]string, 0, len(typed))
-	for key := range typed {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		switch key {
-		case "median_seconds":
-			if err := validateIntJSONValue(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "The median of how long the runs took, from start to end (the wait in the queue left out)",
-			); err != nil {
-				return err
-			}
-		case "p90_seconds":
-			if err := validateIntJSONValue(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
-			); err != nil {
-				return err
-			}
-		case "runs":
-			if err := validateIntJSONValue(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "The successful runs it is computed from: the latest, up to 20",
-			); err != nil {
-				return err
-			}
-		case "tentative":
-			if err := validateBooleanJSONValue(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
-			); err != nil {
-				return err
-			}
-		default:
-			return unknownJSONFieldError(path, key, []string{
-				"median_seconds",
-				"p90_seconds",
-				"runs",
-				"tentative",
 			})
 		}
 	}
@@ -24655,6 +24887,16 @@ func decodeJobUsageTransportToJobUsage(v *toolhttp.JobUsageTransport) *JobUsage 
 
 	return res
 }
+func decodeJobDurationTransportToJobDuration(v *toolhttp.JobDurationTransport) *JobDuration {
+	res := &JobDuration{
+		MedianSeconds: *v.MedianSeconds,
+		P90Seconds:    *v.P90Seconds,
+		Runs:          *v.Runs,
+		Tentative:     *v.Tentative,
+	}
+
+	return res
+}
 func decodeAcknowledgementTransportToAcknowledgement(v *toolhttp.AcknowledgementTransport) *Acknowledgement {
 	res := &Acknowledgement{
 		RunID: *v.RunID,
@@ -24728,6 +24970,16 @@ func encodeJobUsageToJobUsageTransport(v *JobUsage) *toolhttp.JobUsageTransport 
 		Runs7d:     &v.Runs7d,
 		CostUsd24h: &v.CostUsd24h,
 		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+func encodeJobDurationToJobDurationTransport(v *JobDuration) *toolhttp.JobDurationTransport {
+	res := &toolhttp.JobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
 	}
 
 	return res
@@ -24906,6 +25158,9 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 	if v.Usage != nil {
 		res.Usage = decodeJobUsageTransportToJobUsage(v.Usage)
 	}
+	if v.Duration != nil {
+		res.Duration = decodeJobDurationTransportToJobDuration(v.Duration)
+	}
 	if v.Warnings != nil {
 		res.Warnings = make([]string, len(v.Warnings))
 		for i, val := range v.Warnings {
@@ -24917,16 +25172,6 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 	}
 	if v.Acknowledged != nil {
 		res.Acknowledged = decodeAcknowledgementTransportToAcknowledgement(v.Acknowledged)
-	}
-
-	return res
-}
-func decodeJobDurationTransportToJobDuration(v *toolhttp.JobDurationTransport) *JobDuration {
-	res := &JobDuration{
-		MedianSeconds: *v.MedianSeconds,
-		P90Seconds:    *v.P90Seconds,
-		Runs:          *v.Runs,
-		Tentative:     *v.Tentative,
 	}
 
 	return res
@@ -25043,6 +25288,9 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	if v.Usage != nil {
 		res.Usage = encodeJobUsageToJobUsageTransport(v.Usage)
 	}
+	if v.Duration != nil {
+		res.Duration = encodeJobDurationToJobDurationTransport(v.Duration)
+	}
 	if v.Warnings != nil {
 		res.Warnings = make([]string, len(v.Warnings))
 		for i, val := range v.Warnings {
@@ -25054,16 +25302,6 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	}
 	if v.Acknowledged != nil {
 		res.Acknowledged = encodeAcknowledgementToAcknowledgementTransport(v.Acknowledged)
-	}
-
-	return res
-}
-func encodeJobDurationToJobDurationTransport(v *JobDuration) *toolhttp.JobDurationTransport {
-	res := &toolhttp.JobDurationTransport{
-		MedianSeconds: &v.MedianSeconds,
-		P90Seconds:    &v.P90Seconds,
-		Runs:          &v.Runs,
-		Tentative:     &v.Tentative,
 	}
 
 	return res
