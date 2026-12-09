@@ -34,39 +34,39 @@ func ToolSchema(name tools.Ident) (*genregistry.ToolSchema, bool) {
 	case "acron.get_job":
 		return declarations.schema470(), true
 	case "acron.get_log":
-		return declarations.schema714(), true
+		return declarations.schema709(), true
 	case "acron.list_audit":
-		return declarations.schema784(), true
+		return declarations.schema779(), true
 	case "acron.list_events":
-		return declarations.schema807(), true
+		return declarations.schema802(), true
 	case "acron.list_groups":
-		return declarations.schema839(), true
+		return declarations.schema834(), true
 	case "acron.list_items":
-		return declarations.schema869(), true
+		return declarations.schema864(), true
 	case "acron.list_jobs":
-		return declarations.schema888(), true
+		return declarations.schema883(), true
 	case "acron.list_queue":
-		return declarations.schema1138(), true
+		return declarations.schema1133(), true
 	case "acron.list_runs":
-		return declarations.schema1234(), true
+		return declarations.schema1229(), true
 	case "acron.pause_job":
-		return declarations.schema1282(), true
+		return declarations.schema1277(), true
 	case "acron.pause_jobs":
-		return declarations.schema1491(), true
+		return declarations.schema1486(), true
 	case "acron.rerun_job":
-		return declarations.schema1721(), true
+		return declarations.schema1716(), true
 	case "acron.reset_items":
-		return declarations.schema1761(), true
+		return declarations.schema1756(), true
 	case "acron.resume_job":
-		return declarations.schema1777(), true
+		return declarations.schema1772(), true
 	case "acron.resume_jobs":
-		return declarations.schema1984(), true
+		return declarations.schema1979(), true
 	case "acron.run_job":
-		return declarations.schema2212(), true
+		return declarations.schema2207(), true
 	case "acron.update_group":
-		return declarations.schema2250(), true
+		return declarations.schema2245(), true
 	case "acron.update_job":
-		return declarations.schema2298(), true
+		return declarations.schema2293(), true
 	default:
 		return nil, false
 	}

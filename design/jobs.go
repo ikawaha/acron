@@ -111,8 +111,8 @@ var JobUsage = Type("JobUsage", func() {
 	RequiredAttribute("cost_usd_7d", Float64, "kind=prompt: what they cost in the last 7 days")
 })
 
-// JobDuration is how long the runs of a job usually take.
-var JobDuration = Type("JobDuration", func() {
+// UsualDuration is how long the runs of a job usually take.
+var UsualDuration = Type("UsualDuration", func() {
 	RequiredAttribute("median_seconds", Int, "The median of how long the runs took, from start to end (the wait in the queue left out)")
 	RequiredAttribute("p90_seconds", Int, "How long 9 runs in 10 took at most; a run longer than it takes longer than usual")
 	RequiredAttribute("runs", Int, "The successful runs it is computed from: the latest, up to 20")
@@ -311,7 +311,7 @@ var Job = Type("Job", func() {
 	RequiredAttribute("recent_runs", ArrayOf(Run), "The latest runs, up to 5, oldest first; skipped and queued runs are left out")
 	Attribute("last_success", Run, "The latest run that succeeded; absent when none did")
 	Attribute("usage", JobUsage, "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not")
-	Attribute("duration", JobDuration, "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did")
+	Attribute("usual_duration", UsualDuration, "How long its runs usually take, from its latest successful runs (up to 20); absent until a run succeeded, and tentative until 10 did. A running run that takes more than twice its p90, and 5 minutes past it, is told of as much longer than usual (the event slow)")
 	Attribute("warnings", ArrayOf(String), "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same")
 	RequiredAttribute("consecutive_failures", Int, "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it")
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
@@ -522,7 +522,6 @@ var GroupList = Type("GroupList", func() {
 var JobDetail = Type("JobDetail", func() {
 	RequiredAttribute("job", Job, "The job")
 	RequiredAttribute("runs", ArrayOf(Run), "Latest runs, newest first")
-	Attribute("duration", JobDuration, "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did. A running run that takes more than twice its p90, and 5 minutes past it, is told of as an event of kind slow")
 })
 
 // RunList is a page of the runs of a job.

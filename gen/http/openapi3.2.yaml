@@ -771,11 +771,6 @@ paths:
                                       disallowed_tools:
                                         - Eius vel modi quibusdam quidem voluptas id.
                                         - Sapiente in quia deleniti.
-                                      duration:
-                                        median_seconds: 1857726476030762272
-                                        p90_seconds: 3536958268794413926
-                                        runs: 1497953859444496464
-                                        tentative: false
                                       enabled: true
                                       file_error: Alias blanditiis dolor veritatis.
                                       groups:
@@ -1011,6 +1006,11 @@ paths:
                                         cost_usd_24h: 0.6532548268688482
                                         runs_7d: 8790444203767671649
                                         runs_24h: 4911520944035175821
+                                      usual_duration:
+                                        median_seconds: 1729264501646371349
+                                        p90_seconds: 7611776940376828501
+                                        runs: 5793978784504869286
+                                        tentative: false
                                       version: Voluptas quia.
                                       warnings:
                                         - Est quo incidunt autem ratione.
@@ -1047,11 +1047,6 @@ paths:
                                       disallowed_tools:
                                         - Eius vel modi quibusdam quidem voluptas id.
                                         - Sapiente in quia deleniti.
-                                      duration:
-                                        median_seconds: 1857726476030762272
-                                        p90_seconds: 3536958268794413926
-                                        runs: 1497953859444496464
-                                        tentative: false
                                       enabled: true
                                       file_error: Alias blanditiis dolor veritatis.
                                       groups:
@@ -1287,6 +1282,11 @@ paths:
                                         cost_usd_24h: 0.6532548268688482
                                         runs_7d: 8790444203767671649
                                         runs_24h: 4911520944035175821
+                                      usual_duration:
+                                        median_seconds: 1729264501646371349
+                                        p90_seconds: 7611776940376828501
+                                        runs: 5793978784504869286
+                                        tentative: false
                                       version: Voluptas quia.
                                       warnings:
                                         - Est quo incidunt autem ratione.
@@ -1452,11 +1452,6 @@ paths:
                                     - Ex iure.
                                     - Numquam sit et tenetur beatae ut nesciunt.
                                     - Accusantium eaque praesentium.
-                                duration:
-                                    median_seconds: 1857726476030762272
-                                    p90_seconds: 3536958268794413926
-                                    runs: 1497953859444496464
-                                    tentative: false
                                 enabled: false
                                 file_error: Veritatis minima maxime sit eaque voluptatem laboriosam.
                                 groups:
@@ -1720,6 +1715,11 @@ paths:
                                     cost_usd_24h: 0.6532548268688482
                                     runs_7d: 8790444203767671649
                                     runs_24h: 4911520944035175821
+                                usual_duration:
+                                    median_seconds: 1729264501646371349
+                                    p90_seconds: 7611776940376828501
+                                    runs: 5793978784504869286
+                                    tentative: false
                                 version: Qui sequi voluptatem est.
                                 warnings:
                                     - Nisi pariatur cumque omnis et.
@@ -1852,11 +1852,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/JobDetail'
                             example:
-                                duration:
-                                    median_seconds: 1857726476030762272
-                                    p90_seconds: 3536958268794413926
-                                    runs: 1497953859444496464
-                                    tentative: false
                                 job:
                                     acknowledged:
                                         at: "2026-11-26T09:00:00+09:00"
@@ -1888,11 +1883,6 @@ paths:
                                     disallowed_tools:
                                         - Eius vel modi quibusdam quidem voluptas id.
                                         - Sapiente in quia deleniti.
-                                    duration:
-                                        median_seconds: 1857726476030762272
-                                        p90_seconds: 3536958268794413926
-                                        runs: 1497953859444496464
-                                        tentative: false
                                     enabled: true
                                     file_error: Alias blanditiis dolor veritatis.
                                     groups:
@@ -2128,6 +2118,11 @@ paths:
                                         cost_usd_24h: 0.6532548268688482
                                         runs_7d: 8790444203767671649
                                         runs_24h: 4911520944035175821
+                                    usual_duration:
+                                        median_seconds: 1729264501646371349
+                                        p90_seconds: 7611776940376828501
+                                        runs: 5793978784504869286
+                                        tentative: false
                                     version: Voluptas quia.
                                     warnings:
                                         - Est quo incidunt autem ratione.
@@ -2428,11 +2423,6 @@ paths:
                                 disallowed_tools:
                                     - Fugit fugiat itaque tenetur.
                                     - Hic dolore soluta a ut.
-                                duration:
-                                    median_seconds: 1857726476030762272
-                                    p90_seconds: 3536958268794413926
-                                    runs: 1497953859444496464
-                                    tentative: false
                                 enabled: false
                                 file_error: In ea quis.
                                 groups:
@@ -2641,6 +2631,11 @@ paths:
                                     cost_usd_24h: 0.6532548268688482
                                     runs_7d: 8790444203767671649
                                     runs_24h: 4911520944035175821
+                                usual_duration:
+                                    median_seconds: 1729264501646371349
+                                    p90_seconds: 7611776940376828501
+                                    runs: 5793978784504869286
+                                    tentative: false
                                 version: Quasi hic eos architecto nemo quia quia.
                                 warnings:
                                     - Eligendi voluptatem dolorum reprehenderit debitis est.
@@ -2758,11 +2753,6 @@ paths:
                                     - Qui eveniet quae expedita voluptatum est.
                                     - In voluptate quidem tempora odio quia aut.
                                     - Nemo aut.
-                                duration:
-                                    median_seconds: 1857726476030762272
-                                    p90_seconds: 3536958268794413926
-                                    runs: 1497953859444496464
-                                    tentative: false
                                 enabled: true
                                 file_error: Officiis id odio in.
                                 groups:
@@ -3028,6 +3018,11 @@ paths:
                                     cost_usd_24h: 0.6532548268688482
                                     runs_7d: 8790444203767671649
                                     runs_24h: 4911520944035175821
+                                usual_duration:
+                                    median_seconds: 1729264501646371349
+                                    p90_seconds: 7611776940376828501
+                                    runs: 5793978784504869286
+                                    tentative: false
                                 version: Enim nulla aliquam quisquam.
                                 warnings:
                                     - Ab maxime temporibus laboriosam ea quibusdam.
@@ -3126,11 +3121,6 @@ paths:
                                 disallowed_tools:
                                     - Et quia iste.
                                     - Nisi porro.
-                                duration:
-                                    median_seconds: 1857726476030762272
-                                    p90_seconds: 3536958268794413926
-                                    runs: 1497953859444496464
-                                    tentative: false
                                 enabled: false
                                 file_error: Quidem non aut officia ex optio.
                                 groups:
@@ -3393,6 +3383,11 @@ paths:
                                     cost_usd_24h: 0.6532548268688482
                                     runs_7d: 8790444203767671649
                                     runs_24h: 4911520944035175821
+                                usual_duration:
+                                    median_seconds: 1729264501646371349
+                                    p90_seconds: 7611776940376828501
+                                    runs: 5793978784504869286
+                                    tentative: false
                                 version: Id minima dolores ut.
                                 warnings:
                                     - Et fuga odio.
@@ -3935,11 +3930,6 @@ paths:
                                     - Officiis corporis nesciunt nostrum distinctio optio.
                                     - Pariatur occaecati et ipsa in fugit.
                                     - Tenetur alias.
-                                duration:
-                                    median_seconds: 1857726476030762272
-                                    p90_seconds: 3536958268794413926
-                                    runs: 1497953859444496464
-                                    tentative: false
                                 enabled: false
                                 file_error: Accusantium ad.
                                 groups:
@@ -4147,6 +4137,11 @@ paths:
                                     cost_usd_24h: 0.6532548268688482
                                     runs_7d: 8790444203767671649
                                     runs_24h: 4911520944035175821
+                                usual_duration:
+                                    median_seconds: 1729264501646371349
+                                    p90_seconds: 7611776940376828501
+                                    runs: 5793978784504869286
+                                    tentative: false
                                 version: Incidunt et ut veniam ut.
                                 warnings:
                                     - At provident.
@@ -4236,11 +4231,6 @@ paths:
                                     - Vero culpa.
                                     - Voluptate animi occaecati ratione quia.
                                     - Autem omnis.
-                                duration:
-                                    median_seconds: 1857726476030762272
-                                    p90_seconds: 3536958268794413926
-                                    runs: 1497953859444496464
-                                    tentative: false
                                 enabled: true
                                 file_error: Ea ad et ut dolores pariatur.
                                 groups:
@@ -4450,6 +4440,11 @@ paths:
                                     cost_usd_24h: 0.6532548268688482
                                     runs_7d: 8790444203767671649
                                     runs_24h: 4911520944035175821
+                                usual_duration:
+                                    median_seconds: 1729264501646371349
+                                    p90_seconds: 7611776940376828501
+                                    runs: 5793978784504869286
+                                    tentative: false
                                 version: Consequatur quae culpa doloribus aut aperiam corrupti.
                                 warnings:
                                     - Culpa est iusto assumenda ipsum iure.
@@ -4961,11 +4956,6 @@ paths:
                                         disallowed_tools:
                                             - Eius vel modi quibusdam quidem voluptas id.
                                             - Sapiente in quia deleniti.
-                                        duration:
-                                            median_seconds: 1857726476030762272
-                                            p90_seconds: 3536958268794413926
-                                            runs: 1497953859444496464
-                                            tentative: false
                                         enabled: true
                                         file_error: Alias blanditiis dolor veritatis.
                                         groups:
@@ -5201,6 +5191,11 @@ paths:
                                             cost_usd_24h: 0.6532548268688482
                                             runs_7d: 8790444203767671649
                                             runs_24h: 4911520944035175821
+                                        usual_duration:
+                                            median_seconds: 1729264501646371349
+                                            p90_seconds: 7611776940376828501
+                                            runs: 5793978784504869286
+                                            tentative: false
                                         version: Voluptas quia.
                                         warnings:
                                             - Est quo incidunt autem ratione.
@@ -5242,11 +5237,6 @@ paths:
                                         disallowed_tools:
                                             - Eius vel modi quibusdam quidem voluptas id.
                                             - Sapiente in quia deleniti.
-                                        duration:
-                                            median_seconds: 1857726476030762272
-                                            p90_seconds: 3536958268794413926
-                                            runs: 1497953859444496464
-                                            tentative: false
                                         enabled: true
                                         file_error: Alias blanditiis dolor veritatis.
                                         groups:
@@ -5482,6 +5472,11 @@ paths:
                                             cost_usd_24h: 0.6532548268688482
                                             runs_7d: 8790444203767671649
                                             runs_24h: 4911520944035175821
+                                        usual_duration:
+                                            median_seconds: 1729264501646371349
+                                            p90_seconds: 7611776940376828501
+                                            runs: 5793978784504869286
+                                            tentative: false
                                         version: Voluptas quia.
                                         warnings:
                                             - Est quo incidunt autem ratione.
@@ -5523,11 +5518,6 @@ paths:
                                         disallowed_tools:
                                             - Eius vel modi quibusdam quidem voluptas id.
                                             - Sapiente in quia deleniti.
-                                        duration:
-                                            median_seconds: 1857726476030762272
-                                            p90_seconds: 3536958268794413926
-                                            runs: 1497953859444496464
-                                            tentative: false
                                         enabled: true
                                         file_error: Alias blanditiis dolor veritatis.
                                         groups:
@@ -5763,6 +5753,11 @@ paths:
                                             cost_usd_24h: 0.6532548268688482
                                             runs_7d: 8790444203767671649
                                             runs_24h: 4911520944035175821
+                                        usual_duration:
+                                            median_seconds: 1729264501646371349
+                                            p90_seconds: 7611776940376828501
+                                            runs: 5793978784504869286
+                                            tentative: false
                                         version: Voluptas quia.
                                         warnings:
                                             - Est quo incidunt autem ratione.
@@ -5804,11 +5799,6 @@ paths:
                                         disallowed_tools:
                                             - Eius vel modi quibusdam quidem voluptas id.
                                             - Sapiente in quia deleniti.
-                                        duration:
-                                            median_seconds: 1857726476030762272
-                                            p90_seconds: 3536958268794413926
-                                            runs: 1497953859444496464
-                                            tentative: false
                                         enabled: true
                                         file_error: Alias blanditiis dolor veritatis.
                                         groups:
@@ -6044,6 +6034,11 @@ paths:
                                             cost_usd_24h: 0.6532548268688482
                                             runs_7d: 8790444203767671649
                                             runs_24h: 4911520944035175821
+                                        usual_duration:
+                                            median_seconds: 1729264501646371349
+                                            p90_seconds: 7611776940376828501
+                                            runs: 5793978784504869286
+                                            tentative: false
                                         version: Voluptas quia.
                                         warnings:
                                             - Est quo incidunt autem ratione.
@@ -6152,11 +6147,6 @@ paths:
                                         disallowed_tools:
                                             - Eius vel modi quibusdam quidem voluptas id.
                                             - Sapiente in quia deleniti.
-                                        duration:
-                                            median_seconds: 1857726476030762272
-                                            p90_seconds: 3536958268794413926
-                                            runs: 1497953859444496464
-                                            tentative: false
                                         enabled: true
                                         file_error: Alias blanditiis dolor veritatis.
                                         groups:
@@ -6392,6 +6382,11 @@ paths:
                                             cost_usd_24h: 0.6532548268688482
                                             runs_7d: 8790444203767671649
                                             runs_24h: 4911520944035175821
+                                        usual_duration:
+                                            median_seconds: 1729264501646371349
+                                            p90_seconds: 7611776940376828501
+                                            runs: 5793978784504869286
+                                            tentative: false
                                         version: Voluptas quia.
                                         warnings:
                                             - Est quo incidunt autem ratione.
@@ -6433,11 +6428,6 @@ paths:
                                         disallowed_tools:
                                             - Eius vel modi quibusdam quidem voluptas id.
                                             - Sapiente in quia deleniti.
-                                        duration:
-                                            median_seconds: 1857726476030762272
-                                            p90_seconds: 3536958268794413926
-                                            runs: 1497953859444496464
-                                            tentative: false
                                         enabled: true
                                         file_error: Alias blanditiis dolor veritatis.
                                         groups:
@@ -6673,6 +6663,11 @@ paths:
                                             cost_usd_24h: 0.6532548268688482
                                             runs_7d: 8790444203767671649
                                             runs_24h: 4911520944035175821
+                                        usual_duration:
+                                            median_seconds: 1729264501646371349
+                                            p90_seconds: 7611776940376828501
+                                            runs: 5793978784504869286
+                                            tentative: false
                                         version: Voluptas quia.
                                         warnings:
                                             - Est quo incidunt autem ratione.
@@ -6714,11 +6709,6 @@ paths:
                                         disallowed_tools:
                                             - Eius vel modi quibusdam quidem voluptas id.
                                             - Sapiente in quia deleniti.
-                                        duration:
-                                            median_seconds: 1857726476030762272
-                                            p90_seconds: 3536958268794413926
-                                            runs: 1497953859444496464
-                                            tentative: false
                                         enabled: true
                                         file_error: Alias blanditiis dolor veritatis.
                                         groups:
@@ -6954,6 +6944,11 @@ paths:
                                             cost_usd_24h: 0.6532548268688482
                                             runs_7d: 8790444203767671649
                                             runs_24h: 4911520944035175821
+                                        usual_duration:
+                                            median_seconds: 1729264501646371349
+                                            p90_seconds: 7611776940376828501
+                                            runs: 5793978784504869286
+                                            tentative: false
                                         version: Voluptas quia.
                                         warnings:
                                             - Est quo incidunt autem ratione.
@@ -8072,11 +8067,6 @@ components:
                     disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
-                    duration:
-                        median_seconds: 1857726476030762272
-                        p90_seconds: 3536958268794413926
-                        runs: 1497953859444496464
-                        tentative: false
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -8312,6 +8302,11 @@ components:
                         cost_usd_24h: 0.6532548268688482
                         runs_7d: 8790444203767671649
                         runs_24h: 4911520944035175821
+                    usual_duration:
+                        median_seconds: 1729264501646371349
+                        p90_seconds: 7611776940376828501
+                        runs: 5793978784504869286
+                        tentative: false
                     version: Voluptas quia.
                     warnings:
                         - Est quo incidunt autem ratione.
@@ -8366,11 +8361,6 @@ components:
                             disallowed_tools:
                                 - Eius vel modi quibusdam quidem voluptas id.
                                 - Sapiente in quia deleniti.
-                            duration:
-                                median_seconds: 1857726476030762272
-                                p90_seconds: 3536958268794413926
-                                runs: 1497953859444496464
-                                tentative: false
                             enabled: true
                             file_error: Alias blanditiis dolor veritatis.
                             groups:
@@ -8606,6 +8596,11 @@ components:
                                 cost_usd_24h: 0.6532548268688482
                                 runs_7d: 8790444203767671649
                                 runs_24h: 4911520944035175821
+                            usual_duration:
+                                median_seconds: 1729264501646371349
+                                p90_seconds: 7611776940376828501
+                                runs: 5793978784504869286
+                                tentative: false
                             version: Voluptas quia.
                             warnings:
                                 - Est quo incidunt autem ratione.
@@ -8647,11 +8642,6 @@ components:
                             disallowed_tools:
                                 - Eius vel modi quibusdam quidem voluptas id.
                                 - Sapiente in quia deleniti.
-                            duration:
-                                median_seconds: 1857726476030762272
-                                p90_seconds: 3536958268794413926
-                                runs: 1497953859444496464
-                                tentative: false
                             enabled: true
                             file_error: Alias blanditiis dolor veritatis.
                             groups:
@@ -8887,6 +8877,11 @@ components:
                                 cost_usd_24h: 0.6532548268688482
                                 runs_7d: 8790444203767671649
                                 runs_24h: 4911520944035175821
+                            usual_duration:
+                                median_seconds: 1729264501646371349
+                                p90_seconds: 7611776940376828501
+                                runs: 5793978784504869286
+                                tentative: false
                             version: Voluptas quia.
                             warnings:
                                 - Est quo incidunt autem ratione.
@@ -8928,11 +8923,6 @@ components:
                             disallowed_tools:
                                 - Eius vel modi quibusdam quidem voluptas id.
                                 - Sapiente in quia deleniti.
-                            duration:
-                                median_seconds: 1857726476030762272
-                                p90_seconds: 3536958268794413926
-                                runs: 1497953859444496464
-                                tentative: false
                             enabled: true
                             file_error: Alias blanditiis dolor veritatis.
                             groups:
@@ -9168,6 +9158,11 @@ components:
                                 cost_usd_24h: 0.6532548268688482
                                 runs_7d: 8790444203767671649
                                 runs_24h: 4911520944035175821
+                            usual_duration:
+                                median_seconds: 1729264501646371349
+                                p90_seconds: 7611776940376828501
+                                runs: 5793978784504869286
+                                tentative: false
                             version: Voluptas quia.
                             warnings:
                                 - Est quo incidunt autem ratione.
@@ -9209,11 +9204,6 @@ components:
                             disallowed_tools:
                                 - Eius vel modi quibusdam quidem voluptas id.
                                 - Sapiente in quia deleniti.
-                            duration:
-                                median_seconds: 1857726476030762272
-                                p90_seconds: 3536958268794413926
-                                runs: 1497953859444496464
-                                tentative: false
                             enabled: true
                             file_error: Alias blanditiis dolor veritatis.
                             groups:
@@ -9449,6 +9439,11 @@ components:
                                 cost_usd_24h: 0.6532548268688482
                                 runs_7d: 8790444203767671649
                                 runs_24h: 4911520944035175821
+                            usual_duration:
+                                median_seconds: 1729264501646371349
+                                p90_seconds: 7611776940376828501
+                                runs: 5793978784504869286
+                                tentative: false
                             version: Voluptas quia.
                             warnings:
                                 - Est quo incidunt autem ratione.
@@ -9492,11 +9487,6 @@ components:
                         disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
-                        duration:
-                            median_seconds: 1857726476030762272
-                            p90_seconds: 3536958268794413926
-                            runs: 1497953859444496464
-                            tentative: false
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -9732,6 +9722,11 @@ components:
                             cost_usd_24h: 0.6532548268688482
                             runs_7d: 8790444203767671649
                             runs_24h: 4911520944035175821
+                        usual_duration:
+                            median_seconds: 1729264501646371349
+                            p90_seconds: 7611776940376828501
+                            runs: 5793978784504869286
+                            tentative: false
                         version: Voluptas quia.
                         warnings:
                             - Est quo incidunt autem ratione.
@@ -9773,11 +9768,6 @@ components:
                         disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
-                        duration:
-                            median_seconds: 1857726476030762272
-                            p90_seconds: 3536958268794413926
-                            runs: 1497953859444496464
-                            tentative: false
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -10013,6 +10003,11 @@ components:
                             cost_usd_24h: 0.6532548268688482
                             runs_7d: 8790444203767671649
                             runs_24h: 4911520944035175821
+                        usual_duration:
+                            median_seconds: 1729264501646371349
+                            p90_seconds: 7611776940376828501
+                            runs: 5793978784504869286
+                            tentative: false
                         version: Voluptas quia.
                         warnings:
                             - Est quo incidunt autem ratione.
@@ -10054,11 +10049,6 @@ components:
                         disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
-                        duration:
-                            median_seconds: 1857726476030762272
-                            p90_seconds: 3536958268794413926
-                            runs: 1497953859444496464
-                            tentative: false
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -10294,6 +10284,11 @@ components:
                             cost_usd_24h: 0.6532548268688482
                             runs_7d: 8790444203767671649
                             runs_24h: 4911520944035175821
+                        usual_duration:
+                            median_seconds: 1729264501646371349
+                            p90_seconds: 7611776940376828501
+                            runs: 5793978784504869286
+                            tentative: false
                         version: Voluptas quia.
                         warnings:
                             - Est quo incidunt autem ratione.
@@ -10335,11 +10330,6 @@ components:
                         disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
-                        duration:
-                            median_seconds: 1857726476030762272
-                            p90_seconds: 3536958268794413926
-                            runs: 1497953859444496464
-                            tentative: false
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -10575,6 +10565,11 @@ components:
                             cost_usd_24h: 0.6532548268688482
                             runs_7d: 8790444203767671649
                             runs_24h: 4911520944035175821
+                        usual_duration:
+                            median_seconds: 1729264501646371349
+                            p90_seconds: 7611776940376828501
+                            runs: 5793978784504869286
+                            tentative: false
                         version: Voluptas quia.
                         warnings:
                             - Est quo incidunt autem ratione.
@@ -11506,8 +11501,6 @@ components:
                     example:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
-                duration:
-                    $ref: '#/components/schemas/JobDuration'
                 enabled:
                     type: boolean
                     description: Whether the job runs on schedule; false while paused
@@ -11788,6 +11781,8 @@ components:
                     format: date-time
                 usage:
                     $ref: '#/components/schemas/JobUsage'
+                usual_duration:
+                    $ref: '#/components/schemas/UsualDuration'
                 version:
                     type: string
                     description: Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read
@@ -11841,11 +11836,6 @@ components:
                 disallowed_tools:
                     - Eius vel modi quibusdam quidem voluptas id.
                     - Sapiente in quia deleniti.
-                duration:
-                    median_seconds: 1857726476030762272
-                    p90_seconds: 3536958268794413926
-                    runs: 1497953859444496464
-                    tentative: false
                 enabled: true
                 file_error: Alias blanditiis dolor veritatis.
                 groups:
@@ -12081,6 +12071,11 @@ components:
                     cost_usd_24h: 0.6532548268688482
                     runs_7d: 8790444203767671649
                     runs_24h: 4911520944035175821
+                usual_duration:
+                    median_seconds: 1729264501646371349
+                    p90_seconds: 7611776940376828501
+                    runs: 5793978784504869286
+                    tentative: false
                 version: Voluptas quia.
                 warnings:
                     - Est quo incidunt autem ratione.
@@ -12106,8 +12101,6 @@ components:
         JobDetail:
             type: object
             properties:
-                duration:
-                    $ref: '#/components/schemas/JobDuration'
                 job:
                     $ref: '#/components/schemas/Job'
                 runs:
@@ -12229,11 +12222,6 @@ components:
                           status: aborted
                           trigger: schedule
             example:
-                duration:
-                    median_seconds: 1857726476030762272
-                    p90_seconds: 3536958268794413926
-                    runs: 1497953859444496464
-                    tentative: false
                 job:
                     acknowledged:
                         at: "2026-11-26T09:00:00+09:00"
@@ -12265,11 +12253,6 @@ components:
                     disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
-                    duration:
-                        median_seconds: 1857726476030762272
-                        p90_seconds: 3536958268794413926
-                        runs: 1497953859444496464
-                        tentative: false
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -12505,6 +12488,11 @@ components:
                         cost_usd_24h: 0.6532548268688482
                         runs_7d: 8790444203767671649
                         runs_24h: 4911520944035175821
+                    usual_duration:
+                        median_seconds: 1729264501646371349
+                        p90_seconds: 7611776940376828501
+                        runs: 5793978784504869286
+                        tentative: false
                     version: Voluptas quia.
                     warnings:
                         - Est quo incidunt autem ratione.
@@ -12627,38 +12615,6 @@ components:
             required:
                 - job
                 - runs
-        JobDuration:
-            type: object
-            properties:
-                median_seconds:
-                    type: integer
-                    description: The median of how long the runs took, from start to end (the wait in the queue left out)
-                    example: 1857726476030762272
-                    format: int64
-                p90_seconds:
-                    type: integer
-                    description: How long 9 runs in 10 took at most; a run longer than it takes longer than usual
-                    example: 3536958268794413926
-                    format: int64
-                runs:
-                    type: integer
-                    description: 'The successful runs it is computed from: the latest, up to 20'
-                    example: 1497953859444496464
-                    format: int64
-                tentative:
-                    type: boolean
-                    description: 'Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then'
-                    example: false
-            example:
-                median_seconds: 1857726476030762272
-                p90_seconds: 3536958268794413926
-                runs: 1497953859444496464
-                tentative: false
-            required:
-                - median_seconds
-                - p90_seconds
-                - runs
-                - tentative
         JobList:
             type: object
             properties:
@@ -12714,11 +12670,6 @@ components:
                           disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
-                          duration:
-                            median_seconds: 1857726476030762272
-                            p90_seconds: 3536958268794413926
-                            runs: 1497953859444496464
-                            tentative: false
                           enabled: true
                           file_error: Alias blanditiis dolor veritatis.
                           groups:
@@ -12954,6 +12905,11 @@ components:
                             cost_usd_24h: 0.6532548268688482
                             runs_7d: 8790444203767671649
                             runs_24h: 4911520944035175821
+                          usual_duration:
+                            median_seconds: 1729264501646371349
+                            p90_seconds: 7611776940376828501
+                            runs: 5793978784504869286
+                            tentative: false
                           version: Voluptas quia.
                           warnings:
                             - Est quo incidunt autem ratione.
@@ -12990,11 +12946,6 @@ components:
                           disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
-                          duration:
-                            median_seconds: 1857726476030762272
-                            p90_seconds: 3536958268794413926
-                            runs: 1497953859444496464
-                            tentative: false
                           enabled: true
                           file_error: Alias blanditiis dolor veritatis.
                           groups:
@@ -13230,6 +13181,11 @@ components:
                             cost_usd_24h: 0.6532548268688482
                             runs_7d: 8790444203767671649
                             runs_24h: 4911520944035175821
+                          usual_duration:
+                            median_seconds: 1729264501646371349
+                            p90_seconds: 7611776940376828501
+                            runs: 5793978784504869286
+                            tentative: false
                           version: Voluptas quia.
                           warnings:
                             - Est quo incidunt autem ratione.
@@ -13304,11 +13260,6 @@ components:
                       disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
-                      duration:
-                        median_seconds: 1857726476030762272
-                        p90_seconds: 3536958268794413926
-                        runs: 1497953859444496464
-                        tentative: false
                       enabled: true
                       file_error: Alias blanditiis dolor veritatis.
                       groups:
@@ -13544,6 +13495,11 @@ components:
                         cost_usd_24h: 0.6532548268688482
                         runs_7d: 8790444203767671649
                         runs_24h: 4911520944035175821
+                      usual_duration:
+                        median_seconds: 1729264501646371349
+                        p90_seconds: 7611776940376828501
+                        runs: 5793978784504869286
+                        tentative: false
                       version: Voluptas quia.
                       warnings:
                         - Est quo incidunt autem ratione.
@@ -13580,11 +13536,6 @@ components:
                       disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
-                      duration:
-                        median_seconds: 1857726476030762272
-                        p90_seconds: 3536958268794413926
-                        runs: 1497953859444496464
-                        tentative: false
                       enabled: true
                       file_error: Alias blanditiis dolor veritatis.
                       groups:
@@ -13820,6 +13771,11 @@ components:
                         cost_usd_24h: 0.6532548268688482
                         runs_7d: 8790444203767671649
                         runs_24h: 4911520944035175821
+                      usual_duration:
+                        median_seconds: 1729264501646371349
+                        p90_seconds: 7611776940376828501
+                        runs: 5793978784504869286
+                        tentative: false
                       version: Voluptas quia.
                       warnings:
                         - Est quo incidunt autem ratione.
@@ -17382,6 +17338,38 @@ components:
                 version: Explicabo quasi.
                 weight: 5139969022670935866
                 workdir: /Users/me/src/project
+        UsualDuration:
+            type: object
+            properties:
+                median_seconds:
+                    type: integer
+                    description: The median of how long the runs took, from start to end (the wait in the queue left out)
+                    example: 1729264501646371349
+                    format: int64
+                p90_seconds:
+                    type: integer
+                    description: How long 9 runs in 10 took at most; a run longer than it takes longer than usual
+                    example: 7611776940376828501
+                    format: int64
+                runs:
+                    type: integer
+                    description: 'The successful runs it is computed from: the latest, up to 20'
+                    example: 5793978784504869286
+                    format: int64
+                tentative:
+                    type: boolean
+                    description: 'Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then'
+                    example: false
+            example:
+                median_seconds: 1729264501646371349
+                p90_seconds: 7611776940376828501
+                runs: 5793978784504869286
+                tentative: false
+            required:
+                - median_seconds
+                - p90_seconds
+                - runs
+                - tentative
         WhoAmI:
             type: object
             properties:

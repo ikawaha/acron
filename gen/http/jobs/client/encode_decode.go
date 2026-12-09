@@ -3669,8 +3669,8 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 	if v.Usage != nil {
 		res.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(v.Usage)
 	}
-	if v.Duration != nil {
-		res.Duration = unmarshalJobDurationResponseBodyToJobsJobDuration(v.Duration)
+	if v.UsualDuration != nil {
+		res.UsualDuration = unmarshalUsualDurationResponseBodyToJobsUsualDuration(v.UsualDuration)
 	}
 	if v.Warnings != nil {
 		res.Warnings = make([]string, len(v.Warnings))
@@ -3855,10 +3855,10 @@ func unmarshalJobUsageResponseBodyToJobsJobUsage(v *JobUsageResponseBody) *jobs.
 	return res
 }
 
-// unmarshalJobDurationResponseBodyToJobsJobDuration builds a value of type
-// *jobs.JobDuration from a value of type *JobDurationResponseBody.
-func unmarshalJobDurationResponseBodyToJobsJobDuration(v *JobDurationResponseBody) *jobs.JobDuration {
-	res := &jobs.JobDuration{
+// unmarshalUsualDurationResponseBodyToJobsUsualDuration builds a value of type
+// *jobs.UsualDuration from a value of type *UsualDurationResponseBody.
+func unmarshalUsualDurationResponseBodyToJobsUsualDuration(v *UsualDurationResponseBody) *jobs.UsualDuration {
+	res := &jobs.UsualDuration{
 		MedianSeconds: *v.MedianSeconds,
 		P90Seconds:    *v.P90Seconds,
 		Runs:          *v.Runs,

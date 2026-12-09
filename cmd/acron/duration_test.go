@@ -18,7 +18,7 @@ func TestSecText(t *testing.T) {
 
 func TestRunningNote(t *testing.T) {
 	now := time.Now()
-	du := &genjobs.JobDuration{MedianSeconds: 120, P90Seconds: 180, Runs: 10}
+	du := &genjobs.UsualDuration{MedianSeconds: 120, P90Seconds: 180, Runs: 10}
 	start := func(ago time.Duration) string { return now.Add(-ago).Format(time.RFC3339) }
 	for ago, want := range map[time.Duration]string{
 		30 * time.Second:  "about 1m30s left",
@@ -31,7 +31,7 @@ func TestRunningNote(t *testing.T) {
 		}
 	}
 	// A tentative estimate tells what is left, but not "longer than usual".
-	tentative := &genjobs.JobDuration{MedianSeconds: 120, P90Seconds: 180, Runs: 3, Tentative: true}
+	tentative := &genjobs.UsualDuration{MedianSeconds: 120, P90Seconds: 180, Runs: 3, Tentative: true}
 	if got := runningNote(start(30*time.Second), tentative, now); !strings.Contains(got, "about 1m30s left") {
 		t.Errorf("tentative, after 30s: %q", got)
 	}
