@@ -25,3 +25,5 @@ It reads them again every 5 seconds while it is open, and speaks the language of
 It talks to the daemon over the socket in the data directory (`~/.acron/acron.sock`), as the CLI and the app do: no token and no login. The data directory is a preference, for a daemon with another `ACRON_HOME`. It refuses a data directory that is not yours or that others can open.
 
 Import it with `acron raycast` (Node.js 22 or later), which `acron install` offers when Raycast is installed. To work on it: `npm install && npm run dev`.
+
+License: AGPL-3.0-only, as acron. The Raycast Store takes extensions under MIT only, so this one is not in the Store, and `ray lint` refuses its license; `ray develop` and `ray build` take it.
