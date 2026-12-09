@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -188,6 +189,10 @@ func randomURL(n int) string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
+// answered is called by the loopback of acron login once it handed an
+// answer over, before its handler returns: tests make it slow.
+var answered = func() {}
+
 // cmdLogin logs the person in to a server, for the REST API.
 func cmdLogin(_ *config.Config, args []string) error {
 	fs := flag.NewFlagSet("login", flag.ContinueOnError)
@@ -253,16 +258,25 @@ func cmdLogin(_ *config.Config, args []string) error {
 		default:
 			a.code = p.Get("code")
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		msg := "Logged in to acron. You may close this tab. / acron にログインしました。このタブを閉じてかまいません。"
 		if a.err != nil {
 			msg = "acron: " + a.err.Error()
 		}
-		fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><title>acron</title><p>%s</p>`, html.EscapeString(msg))
+		// The page goes out whole before the answer is handed over: the login
+		// then ends and closes the server, which would cut off a page still
+		// to go, and the browser, asking again, would find no one there.
+		page := fmt.Sprintf(`<!doctype html><meta charset="utf-8"><title>acron</title><p>%s</p>`, html.EscapeString(msg))
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Length", strconv.Itoa(len(page)))
+		io.WriteString(w, page)
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
 		select {
 		case got <- a:
 		default:
 		}
+		answered()
 	})}
 	go srv.Serve(ln)
 	defer srv.Close()
