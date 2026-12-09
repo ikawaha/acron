@@ -434,6 +434,28 @@ func (s *Store) Durations(ctx context.Context, jobID int64, n int) ([]time.Durat
 	return ds, rows.Err()
 }
 
+// AllDurations is Durations for every job, by job ID; a job without a
+// successful run is not in it. It looks up the runs job by job, by the
+// index on job_id and id, as RunSummaries does.
+func (s *Store) AllDurations(ctx context.Context, n int) (map[int64][]time.Duration, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT job_id, finished_at - started_at FROM runs WHERE id IN (SELECT r.id FROM job_state j JOIN runs r ON r.id IN
+		(SELECT id FROM runs WHERE job_id=j.id AND status=? AND finished_at IS NOT NULL ORDER BY id DESC LIMIT ?))
+		ORDER BY job_id, id DESC`, StatusSuccess, n)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	m := map[int64][]time.Duration{}
+	for rows.Next() {
+		var id, sec int64
+		if err := rows.Scan(&id, &sec); err != nil {
+			return nil, err
+		}
+		m[id] = append(m[id], time.Duration(max(sec, 0))*time.Second)
+	}
+	return m, rows.Err()
+}
+
 // LastRuns returns the latest run of each job that was not skipped and is
 // not queued, by job ID.
 func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {

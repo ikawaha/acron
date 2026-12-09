@@ -2116,6 +2116,11 @@ definitions:
                 disallowed_tools:
                     - Eius vel modi quibusdam quidem voluptas id.
                     - Sapiente in quia deleniti.
+                duration:
+                    median_seconds: 1857726476030762272
+                    p90_seconds: 3536958268794413926
+                    runs: 1497953859444496464
+                    tentative: false
                 enabled: true
                 file_error: Alias blanditiis dolor veritatis.
                 groups:
@@ -2406,6 +2411,11 @@ definitions:
                         disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
+                        duration:
+                            median_seconds: 1857726476030762272
+                            p90_seconds: 3536958268794413926
+                            runs: 1497953859444496464
+                            tentative: false
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -2682,6 +2692,11 @@ definitions:
                         disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
+                        duration:
+                            median_seconds: 1857726476030762272
+                            p90_seconds: 3536958268794413926
+                            runs: 1497953859444496464
+                            tentative: false
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -2958,6 +2973,11 @@ definitions:
                         disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
+                        duration:
+                            median_seconds: 1857726476030762272
+                            p90_seconds: 3536958268794413926
+                            runs: 1497953859444496464
+                            tentative: false
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -3234,6 +3254,11 @@ definitions:
                         disallowed_tools:
                             - Eius vel modi quibusdam quidem voluptas id.
                             - Sapiente in quia deleniti.
+                        duration:
+                            median_seconds: 1857726476030762272
+                            p90_seconds: 3536958268794413926
+                            runs: 1497953859444496464
+                            tentative: false
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -3512,6 +3537,11 @@ definitions:
                     disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
+                    duration:
+                        median_seconds: 1857726476030762272
+                        p90_seconds: 3536958268794413926
+                        runs: 1497953859444496464
+                        tentative: false
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -3788,6 +3818,11 @@ definitions:
                     disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
+                    duration:
+                        median_seconds: 1857726476030762272
+                        p90_seconds: 3536958268794413926
+                        runs: 1497953859444496464
+                        tentative: false
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -4064,6 +4099,11 @@ definitions:
                     disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
+                    duration:
+                        median_seconds: 1857726476030762272
+                        p90_seconds: 3536958268794413926
+                        runs: 1497953859444496464
+                        tentative: false
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -4340,6 +4380,11 @@ definitions:
                     disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
+                    duration:
+                        median_seconds: 1857726476030762272
+                        p90_seconds: 3536958268794413926
+                        runs: 1497953859444496464
+                        tentative: false
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -5451,6 +5496,8 @@ definitions:
                 example:
                     - Eius vel modi quibusdam quidem voluptas id.
                     - Sapiente in quia deleniti.
+            duration:
+                $ref: '#/definitions/JobDuration'
             enabled:
                 type: boolean
                 description: Whether the job runs on schedule; false while paused
@@ -5784,6 +5831,11 @@ definitions:
             disallowed_tools:
                 - Eius vel modi quibusdam quidem voluptas id.
                 - Sapiente in quia deleniti.
+            duration:
+                median_seconds: 1857726476030762272
+                p90_seconds: 3536958268794413926
+                runs: 1497953859444496464
+                tentative: false
             enabled: true
             file_error: Alias blanditiis dolor veritatis.
             groups:
@@ -6204,6 +6256,11 @@ definitions:
                 disallowed_tools:
                     - Eius vel modi quibusdam quidem voluptas id.
                     - Sapiente in quia deleniti.
+                duration:
+                    median_seconds: 1857726476030762272
+                    p90_seconds: 3536958268794413926
+                    runs: 1497953859444496464
+                    tentative: false
                 enabled: true
                 file_error: Alias blanditiis dolor veritatis.
                 groups:
@@ -6650,6 +6707,11 @@ definitions:
                       disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
+                      duration:
+                        median_seconds: 1857726476030762272
+                        p90_seconds: 3536958268794413926
+                        runs: 1497953859444496464
+                        tentative: false
                       enabled: true
                       file_error: Alias blanditiis dolor veritatis.
                       groups:
@@ -6921,6 +6983,11 @@ definitions:
                       disallowed_tools:
                         - Eius vel modi quibusdam quidem voluptas id.
                         - Sapiente in quia deleniti.
+                      duration:
+                        median_seconds: 1857726476030762272
+                        p90_seconds: 3536958268794413926
+                        runs: 1497953859444496464
+                        tentative: false
                       enabled: true
                       file_error: Alias blanditiis dolor veritatis.
                       groups:
@@ -7230,6 +7297,11 @@ definitions:
                   disallowed_tools:
                     - Eius vel modi quibusdam quidem voluptas id.
                     - Sapiente in quia deleniti.
+                  duration:
+                    median_seconds: 1857726476030762272
+                    p90_seconds: 3536958268794413926
+                    runs: 1497953859444496464
+                    tentative: false
                   enabled: true
                   file_error: Alias blanditiis dolor veritatis.
                   groups:
@@ -7501,6 +7573,11 @@ definitions:
                   disallowed_tools:
                     - Eius vel modi quibusdam quidem voluptas id.
                     - Sapiente in quia deleniti.
+                  duration:
+                    median_seconds: 1857726476030762272
+                    p90_seconds: 3536958268794413926
+                    runs: 1497953859444496464
+                    tentative: false
                   enabled: true
                   file_error: Alias blanditiis dolor veritatis.
                   groups:

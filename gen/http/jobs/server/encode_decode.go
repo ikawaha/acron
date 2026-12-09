@@ -2870,6 +2870,9 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 	if v.Usage != nil {
 		res.Usage = marshalJobsJobUsageToJobUsageResponseBody(v.Usage)
 	}
+	if v.Duration != nil {
+		res.Duration = marshalJobsJobDurationToJobDurationResponseBody(v.Duration)
+	}
 	if v.Warnings != nil {
 		res.Warnings = make([]string, len(v.Warnings))
 		for i, val := range v.Warnings {
@@ -3053,6 +3056,19 @@ func marshalJobsJobUsageToJobUsageResponseBody(v *jobs.JobUsage) *JobUsageRespon
 	return res
 }
 
+// marshalJobsJobDurationToJobDurationResponseBody builds a value of type
+// *JobDurationResponseBody from a value of type *jobs.JobDuration.
+func marshalJobsJobDurationToJobDurationResponseBody(v *jobs.JobDuration) *JobDurationResponseBody {
+	res := &JobDurationResponseBody{
+		MedianSeconds: v.MedianSeconds,
+		P90Seconds:    v.P90Seconds,
+		Runs:          v.Runs,
+		Tentative:     v.Tentative,
+	}
+
+	return res
+}
+
 // marshalJobsAcknowledgementToAcknowledgementResponseBody builds a value of
 // type *AcknowledgementResponseBody from a value of type *jobs.Acknowledgement.
 func marshalJobsAcknowledgementToAcknowledgementResponseBody(v *jobs.Acknowledgement) *AcknowledgementResponseBody {
@@ -3105,19 +3121,6 @@ func marshalJobsTagCountToTagCountResponseBody(v *jobs.TagCount) *TagCountRespon
 	res := &TagCountResponseBody{
 		Name: v.Name,
 		Jobs: v.Jobs,
-	}
-
-	return res
-}
-
-// marshalJobsJobDurationToJobDurationResponseBody builds a value of type
-// *JobDurationResponseBody from a value of type *jobs.JobDuration.
-func marshalJobsJobDurationToJobDurationResponseBody(v *jobs.JobDuration) *JobDurationResponseBody {
-	res := &JobDurationResponseBody{
-		MedianSeconds: v.MedianSeconds,
-		P90Seconds:    v.P90Seconds,
-		Runs:          v.Runs,
-		Tentative:     v.Tentative,
 	}
 
 	return res

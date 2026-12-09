@@ -61,7 +61,7 @@ let groups = { groups: [], undefined: [] };
 // the timeline (#timeline);
 // the hash of the URL keeps it across reloads. #jobs/<name> opens the jobs
 // with that job selected, and #jobs/<name>/<run> with the output of that run.
-let view = "jobs", queue = null, timeline = null;
+let view = "jobs", queue = null, upcoming = null, timeline = null;
 // The summary page (#compact): a narrow page of one column to keep beside
 // other windows (acron ui -compact, the app). What it shows, read together;
 // the overview of the dashboard (#overview) shows the same in its own page.
@@ -283,6 +283,19 @@ function queueQuery() {
   return q;
 }
 
+// upcomingLimit is how many jobs the queue page shows with their next run.
+const upcomingLimit = 10;
+
+// upcomingQuery is the query of the jobs that run next, nearest first, as
+// the queue is filtered now. The jobs without a next run (paused, done) come
+// last, and are left out.
+function upcomingQuery() {
+  const q = queueQuery();
+  q.set("sort", "next_run");
+  q.set("limit", upcomingLimit);
+  return q;
+}
+
 // pickAllMatching checks every job that matches the filters, on all pages.
 async function pickAllMatching() {
   try {
@@ -380,8 +393,10 @@ async function refresh({ auto = false } = {}) {
       return render();
     }
     if (view === "queue") {
-      const [qu, res, [st, ev]] = await Promise.all([api(`/api/queue?${queueQuery()}`), api(`/api/jobs?${listQuery(1, 0)}`), common]);
+      const [qu, res, next, [st, ev]] = await Promise.all([api(`/api/queue?${queueQuery()}`), api(`/api/jobs?${listQuery(1, 0)}`),
+        api(`/api/jobs?${upcomingQuery()}`), common]);
       queue = qu; groups = { groups: qu.groups, undefined: qu.undefined };
+      upcoming = next.jobs.filter(j => j.next_run_at);
       counts = res.counts; fileErrors = res.file_errors || []; tagCounts = res.tags || [];
       unread = ev.events; unreadLast = ev.last_id;
       tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history; defaultHistoryDays = st.history_days ?? defaultHistoryDays;
@@ -768,7 +783,8 @@ function renderBlockedPanel() {
 }
 
 // renderQueuePage shows the slots of each group with the runs in them and
-// the runs that wait for them, then the whole queue in its order.
+// the runs that wait for them, then the whole queue in its order, then the
+// next run of the jobs that run next, with the groups whose slots they take.
 // renderTimelinePage draws the runs of the jobs over time, one row a job,
 // under their groups, with the runs planned after now.
 function renderTimelinePage() {
@@ -935,6 +951,16 @@ function renderQueuePage() {
       <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)} ${r.on_deadline === "overdue" ? t("遅延") : t("スキップ")}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
       <td class="hide-sm">${(r.groups || []).length ? r.groups.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
+  // How long the run may take its slots: the usual time of its job, only a
+  // hint until 10 runs succeeded.
+  const usual = du => !du ? '<span class="muted">—</span>'
+    : du.tentative ? `<span class="muted">${t("{d}ほど（参考値）", { d: dur(du.median_seconds) })}</span>` : dur(du.median_seconds);
+  const nextRows = (upcoming || []).map(j => `<tr data-qjob="${esc(j.name)}">
+      <td class="nowrap">${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>${j.deadline ? `<div class="desc">${t("期限 {at}", { at: fmtTime(j.deadline) })}</div>` : ""}</td>
+      <td><div class="name">${esc(j.name)}</div><div class="desc">${esc(j.schedule_text)}${j.state === "running" || j.state === "queued" ? ` · ${stateLabel[j.state]}` : ""}</div></td>
+      <td class="nowrap hide-sm">${usual(j.duration)}</td>
+      <td class="hide-sm">${(j.groups || []).length ? j.groups.map(esc).join(", ") + (j.weight > 1 ? ` · slot ${j.weight}` : "") : '<span class="muted">—</span>'}</td>
+    </tr>`).join("");
   const filtered = tagFilter.length || groupFilter;
   const filters = renderFilters(true);
   return `<main class="queue-page">
@@ -948,6 +974,11 @@ function renderQueuePage() {
       <h3 class="panel-title">${t("待ち行列")} <span class="muted">${t("{n} 件 · スケジューラが判定する順（スキップされる時刻や期限が近いものが先、次に積まれた順）", { n: queue.queued.length })}</span></h3>
       ${rows ? `<table><thead><tr><th>#</th><th>${t("ジョブ")}</th><th class="hide-sm">${t("待った時間")}</th><th>${t("理由")}</th><th class="nowrap">${t("スキップ / 遅延")}</th><th class="hide-sm">${t("グループ")}</th></tr></thead><tbody>${rows}</tbody></table>`
         : `<div class="empty">${filtered ? t("絞り込みに合う、待っている実行はありません。") : t("待っている実行はありません。")}</div>`}
+    </section>
+    <section class="panel">
+      <h3 class="panel-title">${t("次の予定")} <span class="muted">${t("ジョブごとに次の 1 回 · 近い順に {n} 件まで", { n: upcomingLimit })}</span></h3>
+      ${nextRows ? `<table><thead><tr><th>${t("予定")}</th><th>${t("ジョブ")}</th><th class="hide-sm">${t("ふだんの実行時間")}</th><th class="hide-sm">${t("グループ")}</th></tr></thead><tbody>${nextRows}</tbody></table>`
+        : `<div class="empty">${filtered ? t("絞り込みに合う予定はありません。") : t("次の予定はありません。")}</div>`}
     </section>
   </main>`;
 }

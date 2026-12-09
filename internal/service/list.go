@@ -7,6 +7,7 @@ import (
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/store"
 )
 
 // Default page sizes of list. MCP clients get fewer jobs, since the result
@@ -137,11 +138,18 @@ func (s *Service) allJobs(ctx context.Context) ([]*genjobs.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	durations, err := s.store.AllDurations(ctx, store.DurationRuns)
+	if err != nil {
+		return nil, err
+	}
 	groups := s.groupsByName(ctx)
 	res := make([]*genjobs.Job, 0, len(jobs))
 	for _, j := range jobs {
 		v := s.toJob(j, last[j.ID], settled[j.ID], sums[j.ID], ferrs, groups)
 		v.Usage = toUsage(usages[j.ID])
+		if ds := durations[j.ID]; len(ds) > 0 {
+			v.Duration = toDuration(store.EstimateDurations(ds))
+		}
 		res = append(res, v)
 	}
 	return res, nil

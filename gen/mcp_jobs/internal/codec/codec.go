@@ -884,6 +884,42 @@ func ValidateCreateResultCheckTransport(value *CreateResultCheckTransport) (err 
 	return err
 }
 
+// CreateResultJobDurationTransport stores JSON fields until they have been validated.
+type CreateResultJobDurationTransport struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *int `json:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *int `json:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *int `json:"runs"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `json:"tentative"`
+}
+
+// ValidateCreateResultJobDurationTransport checks decoded JSON before it becomes a service value.
+func ValidateCreateResultJobDurationTransport(value *CreateResultJobDurationTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if value.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
+	}
+	return err
+}
+
 // CreateResultJobUsageTransport stores JSON fields until they have been validated.
 type CreateResultJobUsageTransport struct {
 	// Processes of the job started in the last 24 hours: a run counts one, a run
@@ -1442,6 +1478,9 @@ type CreateResultTransport struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *CreateResultJobUsageTransport `json:"usage,omitempty"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until a run succeeded, and tentative until 10 did
+	Duration *CreateResultJobDurationTransport `json:"duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `json:"warnings,omitempty"`
@@ -1609,6 +1648,11 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	}
 	if value.Usage != nil {
 		if err2 := ValidateCreateResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Duration != nil {
+		if err2 := ValidateCreateResultJobDurationTransport(value.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -2283,6 +2327,9 @@ type GetResultJobTransport struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *GetResultJobUsageTransport `json:"usage,omitempty"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until a run succeeded, and tentative until 10 did
+	Duration *GetResultJobDurationTransport `json:"duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `json:"warnings,omitempty"`
@@ -2450,6 +2497,11 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	}
 	if value.Usage != nil {
 		if err2 := ValidateGetResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Duration != nil {
+		if err2 := ValidateGetResultJobDurationTransport(value.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -3909,6 +3961,42 @@ func ValidateListResultFileErrorTransport(value *ListResultFileErrorTransport) (
 	return err
 }
 
+// ListResultJobDurationTransport stores JSON fields until they have been validated.
+type ListResultJobDurationTransport struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *int `json:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *int `json:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *int `json:"runs"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `json:"tentative"`
+}
+
+// ValidateListResultJobDurationTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultJobDurationTransport(value *ListResultJobDurationTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if value.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
+	}
+	return err
+}
+
 // ListResultJobTransport stores JSON fields until they have been validated.
 type ListResultJobTransport struct {
 	// Unique job name
@@ -4091,6 +4179,9 @@ type ListResultJobTransport struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *ListResultJobUsageTransport `json:"usage,omitempty"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until a run succeeded, and tentative until 10 did
+	Duration *ListResultJobDurationTransport `json:"duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `json:"warnings,omitempty"`
@@ -4258,6 +4349,11 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	}
 	if value.Usage != nil {
 		if err2 := ValidateListResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Duration != nil {
+		if err2 := ValidateListResultJobDurationTransport(value.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -5595,6 +5691,42 @@ func ValidatePauseJobsResultCheckTransport(value *PauseJobsResultCheckTransport)
 	return err
 }
 
+// PauseJobsResultJobDurationTransport stores JSON fields until they have been validated.
+type PauseJobsResultJobDurationTransport struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *int `json:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *int `json:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *int `json:"runs"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `json:"tentative"`
+}
+
+// ValidatePauseJobsResultJobDurationTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultJobDurationTransport(value *PauseJobsResultJobDurationTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if value.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
+	}
+	return err
+}
+
 // PauseJobsResultJobTransport stores JSON fields until they have been validated.
 type PauseJobsResultJobTransport struct {
 	// Unique job name
@@ -5777,6 +5909,9 @@ type PauseJobsResultJobTransport struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *PauseJobsResultJobUsageTransport `json:"usage,omitempty"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until a run succeeded, and tentative until 10 did
+	Duration *PauseJobsResultJobDurationTransport `json:"duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `json:"warnings,omitempty"`
@@ -5944,6 +6079,11 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	}
 	if value.Usage != nil {
 		if err2 := ValidatePauseJobsResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Duration != nil {
+		if err2 := ValidatePauseJobsResultJobDurationTransport(value.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -6470,6 +6610,42 @@ func ValidatePauseResultCheckTransport(value *PauseResultCheckTransport) (err er
 		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
 		}
+	}
+	return err
+}
+
+// PauseResultJobDurationTransport stores JSON fields until they have been validated.
+type PauseResultJobDurationTransport struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *int `json:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *int `json:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *int `json:"runs"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `json:"tentative"`
+}
+
+// ValidatePauseResultJobDurationTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseResultJobDurationTransport(value *PauseResultJobDurationTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if value.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
 	}
 	return err
 }
@@ -7032,6 +7208,9 @@ type PauseResultTransport struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *PauseResultJobUsageTransport `json:"usage,omitempty"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until a run succeeded, and tentative until 10 did
+	Duration *PauseResultJobDurationTransport `json:"duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `json:"warnings,omitempty"`
@@ -7199,6 +7378,11 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	}
 	if value.Usage != nil {
 		if err2 := ValidatePauseResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Duration != nil {
+		if err2 := ValidatePauseResultJobDurationTransport(value.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -7626,6 +7810,42 @@ func ValidateResumeJobsResultCheckTransport(value *ResumeJobsResultCheckTranspor
 	return err
 }
 
+// ResumeJobsResultJobDurationTransport stores JSON fields until they have been validated.
+type ResumeJobsResultJobDurationTransport struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *int `json:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *int `json:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *int `json:"runs"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `json:"tentative"`
+}
+
+// ValidateResumeJobsResultJobDurationTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultJobDurationTransport(value *ResumeJobsResultJobDurationTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if value.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
+	}
+	return err
+}
+
 // ResumeJobsResultJobTransport stores JSON fields until they have been validated.
 type ResumeJobsResultJobTransport struct {
 	// Unique job name
@@ -7808,6 +8028,9 @@ type ResumeJobsResultJobTransport struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *ResumeJobsResultJobUsageTransport `json:"usage,omitempty"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until a run succeeded, and tentative until 10 did
+	Duration *ResumeJobsResultJobDurationTransport `json:"duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `json:"warnings,omitempty"`
@@ -7975,6 +8198,11 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	}
 	if value.Usage != nil {
 		if err2 := ValidateResumeJobsResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Duration != nil {
+		if err2 := ValidateResumeJobsResultJobDurationTransport(value.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -8498,6 +8726,42 @@ func ValidateResumeResultCheckTransport(value *ResumeResultCheckTransport) (err 
 		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
 		}
+	}
+	return err
+}
+
+// ResumeResultJobDurationTransport stores JSON fields until they have been validated.
+type ResumeResultJobDurationTransport struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *int `json:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *int `json:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *int `json:"runs"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `json:"tentative"`
+}
+
+// ValidateResumeResultJobDurationTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeResultJobDurationTransport(value *ResumeResultJobDurationTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if value.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
 	}
 	return err
 }
@@ -9060,6 +9324,9 @@ type ResumeResultTransport struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *ResumeResultJobUsageTransport `json:"usage,omitempty"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until a run succeeded, and tentative until 10 did
+	Duration *ResumeResultJobDurationTransport `json:"duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `json:"warnings,omitempty"`
@@ -9227,6 +9494,11 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	}
 	if value.Usage != nil {
 		if err2 := ValidateResumeResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Duration != nil {
+		if err2 := ValidateResumeResultJobDurationTransport(value.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -10127,6 +10399,42 @@ func ValidateUpdateResultCheckTransport(value *UpdateResultCheckTransport) (err 
 	return err
 }
 
+// UpdateResultJobDurationTransport stores JSON fields until they have been validated.
+type UpdateResultJobDurationTransport struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *int `json:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *int `json:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *int `json:"runs"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `json:"tentative"`
+}
+
+// ValidateUpdateResultJobDurationTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdateResultJobDurationTransport(value *UpdateResultJobDurationTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if value.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
+	}
+	return err
+}
+
 // UpdateResultJobUsageTransport stores JSON fields until they have been validated.
 type UpdateResultJobUsageTransport struct {
 	// Processes of the job started in the last 24 hours: a run counts one, a run
@@ -10685,6 +10993,9 @@ type UpdateResultTransport struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *UpdateResultJobUsageTransport `json:"usage,omitempty"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until a run succeeded, and tentative until 10 did
+	Duration *UpdateResultJobDurationTransport `json:"duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `json:"warnings,omitempty"`
@@ -10852,6 +11163,11 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	}
 	if value.Usage != nil {
 		if err2 := ValidateUpdateResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Duration != nil {
+		if err2 := ValidateUpdateResultJobDurationTransport(value.Duration); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -11289,6 +11605,9 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 		if in.Usage != nil {
 			body.Usage = encodeJobUsageToCreateResultJobUsageTransport(in.Usage)
 		}
+		if in.Duration != nil {
+			body.Duration = encodeJobDurationToCreateResultJobDurationTransport(in.Duration)
+		}
 		if in.Warnings != nil {
 			body.Warnings = make([]string, len(in.Warnings))
 			for i, val := range in.Warnings {
@@ -11541,7 +11860,7 @@ func EncodeGetResult(in *jobs.JobDetail) ([]byte, error) {
 			body.Runs[i] = encodeRunToGetResultRunTransport4(val)
 		}
 		if in.Duration != nil {
-			body.Duration = encodeJobDurationToGetResultJobDurationTransport(in.Duration)
+			body.Duration = encodeJobDurationToGetResultJobDurationTransport2(in.Duration)
 		}
 	}
 	if err := ValidateGetResultTransport(body); err != nil {
@@ -12228,6 +12547,9 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 		if in.Usage != nil {
 			body.Usage = encodeJobUsageToPauseResultJobUsageTransport(in.Usage)
 		}
+		if in.Duration != nil {
+			body.Duration = encodeJobDurationToPauseResultJobDurationTransport(in.Duration)
+		}
 		if in.Warnings != nil {
 			body.Warnings = make([]string, len(in.Warnings))
 			for i, val := range in.Warnings {
@@ -12597,6 +12919,9 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 		}
 		if in.Usage != nil {
 			body.Usage = encodeJobUsageToResumeResultJobUsageTransport(in.Usage)
+		}
+		if in.Duration != nil {
+			body.Duration = encodeJobDurationToResumeResultJobDurationTransport(in.Duration)
 		}
 		if in.Warnings != nil {
 			body.Warnings = make([]string, len(in.Warnings))
@@ -13018,6 +13343,9 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 		}
 		if in.Usage != nil {
 			body.Usage = encodeJobUsageToUpdateResultJobUsageTransport(in.Usage)
+		}
+		if in.Duration != nil {
+			body.Duration = encodeJobDurationToUpdateResultJobDurationTransport(in.Duration)
 		}
 		if in.Warnings != nil {
 			body.Warnings = make([]string, len(in.Warnings))
@@ -13604,8 +13932,96 @@ func encodeGroupToListQueueResultGroupTransport(v *jobs.Group) *ListQueueResultG
 	return res
 }
 
+func encodeJobDurationToCreateResultJobDurationTransport(v *jobs.JobDuration) *CreateResultJobDurationTransport {
+	res := &CreateResultJobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
+	}
+
+	return res
+}
+
 func encodeJobDurationToGetResultJobDurationTransport(v *jobs.JobDuration) *GetResultJobDurationTransport {
 	res := &GetResultJobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
+	}
+
+	return res
+}
+
+func encodeJobDurationToGetResultJobDurationTransport2(v *jobs.JobDuration) *GetResultJobDurationTransport {
+	res := &GetResultJobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
+	}
+
+	return res
+}
+
+func encodeJobDurationToListResultJobDurationTransport(v *jobs.JobDuration) *ListResultJobDurationTransport {
+	res := &ListResultJobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
+	}
+
+	return res
+}
+
+func encodeJobDurationToPauseJobsResultJobDurationTransport(v *jobs.JobDuration) *PauseJobsResultJobDurationTransport {
+	res := &PauseJobsResultJobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
+	}
+
+	return res
+}
+
+func encodeJobDurationToPauseResultJobDurationTransport(v *jobs.JobDuration) *PauseResultJobDurationTransport {
+	res := &PauseResultJobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
+	}
+
+	return res
+}
+
+func encodeJobDurationToResumeJobsResultJobDurationTransport(v *jobs.JobDuration) *ResumeJobsResultJobDurationTransport {
+	res := &ResumeJobsResultJobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
+	}
+
+	return res
+}
+
+func encodeJobDurationToResumeResultJobDurationTransport(v *jobs.JobDuration) *ResumeResultJobDurationTransport {
+	res := &ResumeResultJobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
+	}
+
+	return res
+}
+
+func encodeJobDurationToUpdateResultJobDurationTransport(v *jobs.JobDuration) *UpdateResultJobDurationTransport {
+	res := &UpdateResultJobDurationTransport{
 		MedianSeconds: &v.MedianSeconds,
 		P90Seconds:    &v.P90Seconds,
 		Runs:          &v.Runs,
@@ -13726,6 +14142,9 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 	}
 	if v.Usage != nil {
 		res.Usage = encodeJobUsageToGetResultJobUsageTransport(v.Usage)
+	}
+	if v.Duration != nil {
+		res.Duration = encodeJobDurationToGetResultJobDurationTransport(v.Duration)
 	}
 	if v.Warnings != nil {
 		res.Warnings = make([]string, len(v.Warnings))
@@ -13855,6 +14274,9 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 	if v.Usage != nil {
 		res.Usage = encodeJobUsageToListResultJobUsageTransport(v.Usage)
 	}
+	if v.Duration != nil {
+		res.Duration = encodeJobDurationToListResultJobDurationTransport(v.Duration)
+	}
 	if v.Warnings != nil {
 		res.Warnings = make([]string, len(v.Warnings))
 		for i, val := range v.Warnings {
@@ -13983,6 +14405,9 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 	if v.Usage != nil {
 		res.Usage = encodeJobUsageToPauseJobsResultJobUsageTransport(v.Usage)
 	}
+	if v.Duration != nil {
+		res.Duration = encodeJobDurationToPauseJobsResultJobDurationTransport(v.Duration)
+	}
 	if v.Warnings != nil {
 		res.Warnings = make([]string, len(v.Warnings))
 		for i, val := range v.Warnings {
@@ -14110,6 +14535,9 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 	}
 	if v.Usage != nil {
 		res.Usage = encodeJobUsageToResumeJobsResultJobUsageTransport(v.Usage)
+	}
+	if v.Duration != nil {
+		res.Duration = encodeJobDurationToResumeJobsResultJobDurationTransport(v.Duration)
 	}
 	if v.Warnings != nil {
 		res.Warnings = make([]string, len(v.Warnings))

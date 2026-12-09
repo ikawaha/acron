@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"reflect"
 	"testing"
 	"time"
 
@@ -51,11 +52,19 @@ func TestDuration(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// The job tells it too, in get_job and list_jobs.
 	get := func() *genjobs.JobDuration {
 		t.Helper()
 		d, err := s.Get(ctx, &genjobs.GetPayload{Name: "a", Runs: 5})
 		if err != nil {
 			t.Fatal(err)
+		}
+		list, err := s.List(ctx, &genjobs.ListPayload{Sort: "name"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(d.Job.Duration, d.Duration) || !reflect.DeepEqual(list.Jobs[0].Duration, d.Duration) {
+			t.Errorf("get_job %+v, its job %+v, list_jobs %+v", d.Duration, d.Job.Duration, list.Jobs[0].Duration)
 		}
 		return d.Duration
 	}

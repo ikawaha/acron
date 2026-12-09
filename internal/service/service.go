@@ -656,6 +656,13 @@ func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, 
 	}
 	res := s.toJob(j, last, settled, sum, ferrs, nil)
 	res.Usage = toUsage(usages[j.ID])
+	est, ok, err := s.estimateOf(ctx, j.ID)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		res.Duration = toDuration(est)
+	}
 	return res, nil
 }
 
