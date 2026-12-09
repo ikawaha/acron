@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/term"
+
 	"github.com/ikawaha/acron/internal/config"
 	"github.com/ikawaha/acron/raycast"
 )
@@ -35,11 +37,17 @@ func raycastInstalled() bool {
 	return false
 }
 
-// stdinTerminal tells whether the standard input is a terminal, to ask on;
-// tests change it.
-var stdinTerminal = func() bool {
-	fi, err := os.Stdin.Stat()
-	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+// stdinTerminal tells whether the standard input is a terminal, to ask on
+// (not /dev/null, which install.sh gives when it has no terminal); tests
+// change it.
+var stdinTerminal = func() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
+
+// raycastImported tells whether Raycast has the extension of acron, which an
+// update of acron imports again; tests change it.
+var raycastImported = func() bool {
+	home, _ := os.UserHomeDir()
+	fi, err := os.Stat(filepath.Join(home, ".config", "raycast", "extensions", "acron"))
+	return err == nil && fi.IsDir()
 }
 
 // importRaycast imports the extension of acron into Raycast, for the daemon
@@ -62,11 +70,20 @@ func offerRaycast(cfg *config.Config) {
 	if !raycastInstalled() {
 		return
 	}
+	again := raycastImported()
 	if !stdinTerminal() {
-		fmt.Fprintln(stdout, "Raycast is installed: import the extension of acron (the summary of the jobs) into it with: acron raycast")
+		if again {
+			fmt.Fprintln(stdout, "Raycast has the extension of acron: import it again, for this version, with: acron raycast")
+		} else {
+			fmt.Fprintln(stdout, "Raycast is installed: import the extension of acron (the summary of the jobs) into it with: acron raycast")
+		}
 		return
 	}
-	if !confirm("Raycast is installed. Import the extension of acron (the summary of the jobs) into Raycast? It needs Node.js 22 or later. [y/N] ") {
+	q := "Raycast is installed. Import the extension of acron (the summary of the jobs) into Raycast? It needs Node.js 22 or later. [y/N] "
+	if again {
+		q = "Raycast has the extension of acron. Import it again, for this version? It needs Node.js 22 or later. [y/N] "
+	}
+	if !confirm(q) {
 		fmt.Fprintln(stdout, "import it later with: acron raycast")
 		return
 	}

@@ -102,6 +102,9 @@ jobs:
           go run goa.design/goa/v3/cmd/goa gen github.com/ikawaha/acron/design
           git add -N .
           git diff --exit-code --stat
+      # The installer that curl runs (shellcheck is on the runner).
+      - name: shellcheck install.sh
+        run: shellcheck install.sh
       # The extension of Raycast (raycast/, in TypeScript), which acron
       # raycast imports: it builds against the API of Raycast it locks.
       - name: typecheck the extension of Raycast

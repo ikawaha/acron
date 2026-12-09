@@ -88,7 +88,13 @@ The app for macOS shows the number of jobs to see to in the menu bar, and a summ
 
 ## Install
 
-acron needs Go 1.27 or later:
+On macOS and Linux, one line installs it: it builds acron with Go, registers it with the OS and starts it, and asks whether to register it with Claude Code (and on macOS, whether to install the app). With Raycast, it asks whether to import the extension too. Run it again to update acron (the runs going on keep going):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ikawaha/acron/main/install.sh | sh
+```
+
+To install it by hand, acron needs Go 1.27 or later:
 
 ```sh
 go install github.com/ikawaha/acron/cmd/acron@latest
