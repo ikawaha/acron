@@ -2,6 +2,33 @@
 
 ## インストール
 
+### 1 行で入れる（macOS・Linux）
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ikawaha/acron/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ikawaha/acron/main/install.sh | sh -s -- -no-app main   # 引数を渡すとき
+```
+
+`install.sh` は、次のことを順にします。もう一度動かせば、新しい版に入れ直します。
+
+1. `go install github.com/ikawaha/acron/cmd/acron@<ref>` で acron を入れます。ref の既定は最新のリリース（ないあいだは main の最新）で、タグ、ブランチ、コミットを渡せます。Go が要ります（go.mod の 1.27 より古い Go でも 1.21 以降なら、Go が 1.27 を取ってきます）。リポジトリのチェックアウトで `./install.sh` と動かすと、そのチェックアウトを入れます
+2. `acron install` で OS のサービスとして登録し、動いていなければ `acron start`、動いていれば `acron restart` します（動いている実行は見張り役の下で続きます）。macOS で Raycast があれば、`acron install` が拡張を読み込むかを尋ねます（[Raycast](raycast.md)）
+3. `claude` があれば、Claude Code に登録するか（`acron mcp -add`）を尋ねます
+4. macOS では、アプリ（[アプリ](app.md)）をビルドして `/Applications`（書けなければ `~/Applications`）に入れるかを尋ねます。前に入れたアプリは尋ねずに入れ替えます。Xcode Command Line Tools と git が要ります
+
+問いは端末で尋ね（既定は「いいえ」）、端末がなければ尋ねずに、あとでするコマンドを案内します。
+
+| 引数 | 意味 |
+|---|---|
+| `-mcp` / `-no-mcp` | 尋ねずに Claude Code に登録する / 尋ねない |
+| `-app` / `-no-app` | 尋ねずにアプリを入れる / 尋ねない（前に入れたアプリも入れ替えない） |
+| `-no-service` | acron のコマンドだけを入れる（サービスに登録しない。systemd のユーザーのないコンテナなど） |
+| ref | 入れる版（タグ、ブランチ、コミット） |
+
+Windows では、下の手順で入れてください。
+
+### 手で入れる
+
 ```sh
 go install github.com/ikawaha/acron/cmd/acron@latest
 

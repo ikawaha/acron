@@ -8,7 +8,7 @@ From [Raycast](https://www.raycast.com/), you can see what the summary page of t
 acron raycast   # import the extension into Raycast (needs Node.js 22 or later)
 ```
 
-- `acron install` asks whether to import the extension when Raycast is installed (`/Applications/Raycast.app` or `~/Applications/Raycast.app`); the default is no. When it does not run on a terminal, it does not ask, and tells you of `acron raycast`. You can import it later with `acron raycast` too
+- `acron install` (and [install.sh](install.md#in-one-line-macos-and-linux)) asks whether to import the extension when Raycast is installed (`/Applications/Raycast.app` or `~/Applications/Raycast.app`); the default is no. When Raycast has the extension already, it asks whether to import the one of this version again. When it does not run on a terminal, it does not ask, and tells you of `acron raycast`. You can import it later with `acron raycast` too
 - The extension is in the binary of acron. `acron raycast` writes it to a temporary directory, imports it into Raycast with `npm ci` and `ray develop`, and removes what it wrote. Raycast keeps the extension built in `~/.config/raycast/extensions/acron`. It is not in the Raycast Store
 - It looks for Node.js 22 or later: the `node` in `PATH`, then nodebrew, nvm and Homebrew. `npm ci` downloads the packages
 - When you update acron, import it again with `acron raycast`

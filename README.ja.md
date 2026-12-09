@@ -88,7 +88,13 @@ macOS のアプリは、メニューバーに要対応の数を出し、縦長�
 
 ## インストール
 
-Go 1.27 以降が要ります:
+macOS と Linux では 1 行で入れられます。Go で acron をビルドして入れ、OS のサービスとして登録して起動し、Claude Code に登録するか（macOS ではアプリを入れるかも）を尋ねます。Raycast があれば、拡張を読み込むかも尋ねます。もう一度動かせば、新しい版に入れ直します（動いている実行は止まりません）:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ikawaha/acron/main/install.sh | sh
+```
+
+手で入れるときは、Go 1.27 以降が要ります:
 
 ```sh
 go install github.com/ikawaha/acron/cmd/acron@latest

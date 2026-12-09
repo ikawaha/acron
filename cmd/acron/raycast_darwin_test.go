@@ -16,7 +16,10 @@ import (
 
 // The tests do not see the Raycast of the machine they run on: acron
 // install would ask about it, on the terminal of go test.
-func init() { raycastApps = func() []string { return nil } }
+func init() {
+	raycastApps = func() []string { return nil }
+	raycastImported = func() bool { return false }
+}
 
 func TestRaycastFiles(t *testing.T) {
 	b, err := fs.ReadFile(raycast.Files, "package.json")
@@ -135,8 +138,10 @@ func TestOfferRaycast(t *testing.T) {
 	apps := t.TempDir()
 	setup := func(t *testing.T, installed, terminal bool, answer string) (*bytes.Buffer, *[]string) {
 		oldApps, oldTerm, oldImport, oldOut, oldIn := raycastApps, stdinTerminal, importRaycast, stdout, os.Stdin
+		oldImported := raycastImported
 		t.Cleanup(func() {
 			raycastApps, stdinTerminal, importRaycast, stdout, os.Stdin = oldApps, oldTerm, oldImport, oldOut, oldIn
+			raycastImported = oldImported
 		})
 		app := filepath.Join(apps, "Raycast.app")
 		if installed {
@@ -191,6 +196,20 @@ func TestOfferRaycast(t *testing.T) {
 		offerRaycast(cfg)
 		if !strings.Contains(out.String(), "later with: acron raycast") || len(*imported) != 0 {
 			t.Errorf("out %q, imported %q", out, *imported)
+		}
+	})
+	t.Run("imported before", func(t *testing.T) {
+		out, imported := setup(t, true, true, "y\n")
+		raycastImported = func() bool { return true }
+		offerRaycast(cfg)
+		if !strings.Contains(out.String(), "Import it again") || len(*imported) != 1 {
+			t.Errorf("out %q, imported %q", out, *imported)
+		}
+		out, _ = setup(t, true, false, "")
+		raycastImported = func() bool { return true }
+		offerRaycast(cfg)
+		if !strings.Contains(out.String(), "import it again, for this version, with: acron raycast") {
+			t.Errorf("out %q", out)
 		}
 	})
 	t.Run("acron raycast", func(t *testing.T) {

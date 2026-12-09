@@ -2,6 +2,33 @@
 
 ## Install
 
+### In one line (macOS and Linux)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ikawaha/acron/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ikawaha/acron/main/install.sh | sh -s -- -no-app main   # with arguments
+```
+
+`install.sh` does these in turn. Run it again to update acron.
+
+1. It installs acron with `go install github.com/ikawaha/acron/cmd/acron@<ref>`. The ref is the latest release by default (the latest commit of main while there is none), or a tag, a branch or a commit you give. It needs Go (a Go older than 1.27 of go.mod, if 1.21 or later, fetches Go 1.27). Run as `./install.sh` in a checkout of the repository, it installs the checkout
+2. It registers acron with the OS by `acron install`, and starts it by `acron start`, or by `acron restart` when it runs (the runs going on keep going under their supervisors). On macOS with Raycast, `acron install` asks whether to import the extension ([Raycast](raycast.md))
+3. With `claude`, it asks whether to register acron with Claude Code (`acron mcp -add`)
+4. On macOS, it asks whether to build the app ([The app](app.md)) and install it in `/Applications` (`~/Applications` when that is not writable). An app installed before is replaced without asking. It needs the Xcode Command Line Tools and git
+
+It asks on the terminal (no by default); without a terminal, it does not ask, and tells the commands to run later.
+
+| Argument | Meaning |
+|---|---|
+| `-mcp` / `-no-mcp` | Register acron with Claude Code without asking / do not ask |
+| `-app` / `-no-app` | Install the app without asking / do not ask (nor replace an app installed before) |
+| `-no-service` | Install the command of acron only (do not register it with the OS: a container without a systemd of the user, for one) |
+| ref | The version to install (a tag, a branch or a commit) |
+
+On Windows, install it as below.
+
+### By hand
+
 ```sh
 go install github.com/ikawaha/acron/cmd/acron@latest
 
