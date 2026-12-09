@@ -105,7 +105,7 @@ acron ui        # ダッシュボードを開く
 
 `acron mcp -add` が登録するのは、Claude Code が起動してデーモンにつなぐ中継です。先にデーモンを起動しておかないと、Claude Code から acron につながりません。Codex や Cursor など、ほかの MCP のクライアントからも使えます。登録の仕方は [MCP ツール](docs/ja/mcp.md#claude-code-以外のクライアント) にあります。
 
-くわしくは [インストールと設定](docs/ja/install.md) にあります。macOS のアプリは [アプリ](docs/ja/app.md) を見てください。
+くわしくは [インストールと設定](docs/ja/install.md) にあります。macOS のアプリは [アプリ](docs/ja/app.md)、Raycast の拡張は [Raycast](docs/ja/raycast.md) を見てください。
 
 ## はじめかた
 

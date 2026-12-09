@@ -26,7 +26,7 @@ type command struct {
 // given some, so that a mistyped "restart -h" does not restart the daemon.
 var noArgs = map[string]bool{
 	"daemon": true, "install": true, "uninstall": true, "start": true, "restart": true,
-	"status": true, "groups": true, "version": true,
+	"status": true, "groups": true, "version": true, "raycast": true,
 }
 
 // nameFirst are the commands that take a name or a subcommand before their
@@ -65,6 +65,7 @@ var commands = map[string]command{
 	"logout":    {"take back the login to a server: logout [<server URL>]", cmdLogout},
 	"oauth":     {"the authorizations of the MCP clients of a server (server.oidc), one per person and client: oauth ls | oauth rm [-email address] [-client id] [family]", cmdOAuth},
 	"mcp":       {"print the command that registers acron with Claude Code (-add runs it); mcp serve is the MCP server on stdio it registers", cmdMCP},
+	"raycast":   {"import the extension of acron into Raycast (macOS), the summary of the jobs of this data directory, or import it again after an update; it needs Node.js 22 or later", cmdRaycast},
 	"version":   {"print the version", func(*config.Config, []string) error { fmt.Fprintln(stdout, version()); return nil }},
 }
 

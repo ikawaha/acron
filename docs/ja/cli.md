@@ -15,6 +15,7 @@ acron events            直近のお知らせ（失敗、失敗が続いてい�
 acron run|pause|resume|cancel|rm <name>
 acron stop [-keep]      デーモンと動いている実行を止める（-keep で実行は見張り役の下で続け、次に起動したデーモンが引き取る）。acron restart では実行は続く
 acron ui [-logout] [-compact]  ダッシュボードを開く（-logout ですべてのブラウザーのログインを終える、-compact でまとめのページを細い窓に）
+acron raycast           Raycast にまとめの拡張を読み込む（macOS、Node.js 22 以上。acron を更新したら読み込み直す。raycast.md）
 acron run -dry-run <name>     本処理を動かさずに、待つか、事前チェックが見つけるもの、渡す入力を確かめる
 acron items <name>      事前チェックの項目（-status done|failed|dead、-reset で忘れる、-keys a,b）
 acron rerun <name> <run-id>   過去の実行を、その入力でもう一度実行（-force で slot を待たない）

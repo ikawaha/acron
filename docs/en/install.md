@@ -11,6 +11,8 @@ acron mcp -add  # register it with Claude Code as an MCP server (user scope, `ac
 acron ui        # open the dashboard (-compact for the summary in a narrow window)
 ```
 
+On macOS with Raycast, `acron install` asks whether to import the extension of acron (the summary) into Raycast ([Raycast](raycast.md)).
+
 What `acron mcp -add` registers is a relay (`acron mcp serve`) that Claude Code starts and that talks to the daemon. It does not start the daemon, so run `acron install` and `acron start` first. If the daemon is not running, `/mcp` of Claude Code shows "cannot reach the acron daemon".
 
 `acron install` passes the `PATH` of the shell you ran it in on to the service. If a job cannot find `claude` or `git`, fix your `PATH` and run `acron install && acron restart` (`install` overwrites the earlier registration).

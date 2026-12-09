@@ -60,6 +60,7 @@ func cmdService(action string) func(*config.Config, []string) error {
 			if runtime.GOOS == "linux" {
 				lingerHint()
 			}
+			offerRaycast(cfg)
 			return nil
 		case "uninstall":
 			prepareStop(cfg, false)

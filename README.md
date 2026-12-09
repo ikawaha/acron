@@ -105,7 +105,7 @@ acron ui        # open the dashboard
 
 `acron mcp -add` registers a relay that Claude Code starts, which talks to the daemon: start the daemon first, or Claude Code cannot reach acron. Other MCP clients (Codex, Cursor and the like) can use acron too: [MCP tools](docs/en/mcp.md#clients-other-than-claude-code) tells how to register it.
 
-[Install and settings](docs/en/install.md) tells more, and [the app](docs/en/app.md) how to build the app for macOS.
+[Install and settings](docs/en/install.md) tells more, [the app](docs/en/app.md) how to build the app for macOS, and [Raycast](docs/en/raycast.md) how to import the extension of Raycast.
 
 ## Getting started
 
