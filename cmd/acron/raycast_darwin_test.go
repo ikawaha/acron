@@ -135,7 +135,9 @@ func TestOfferRaycast(t *testing.T) {
 	apps := t.TempDir()
 	setup := func(t *testing.T, installed, terminal bool, answer string) (*bytes.Buffer, *[]string) {
 		oldApps, oldTerm, oldImport, oldOut, oldIn := raycastApps, stdinTerminal, importRaycast, stdout, os.Stdin
-		t.Cleanup(func() { raycastApps, stdinTerminal, importRaycast, stdout, os.Stdin = oldApps, oldTerm, oldImport, oldOut, oldIn })
+		t.Cleanup(func() {
+			raycastApps, stdinTerminal, importRaycast, stdout, os.Stdin = oldApps, oldTerm, oldImport, oldOut, oldIn
+		})
 		app := filepath.Join(apps, "Raycast.app")
 		if installed {
 			if err := os.MkdirAll(app, 0o755); err != nil {
