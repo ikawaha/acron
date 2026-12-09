@@ -26,4 +26,4 @@ It talks to the daemon over the socket in the data directory (`~/.acron/acron.so
 
 Import it with `acron raycast` (Node.js 22 or later), which `acron install` offers when Raycast is installed. To work on it: `npm install && npm run dev`.
 
-License: AGPL-3.0-only, as acron. The Raycast Store takes extensions under MIT only, so this one is not in the Store, and `ray lint` refuses its license; `ray develop` and `ray build` take it.
+License: [MIT](LICENSE), as the extensions of Raycast are. The rest of acron is under AGPL-3.0-only.

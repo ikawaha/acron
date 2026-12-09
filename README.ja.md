@@ -137,7 +137,7 @@ acron logs backup     # 出力を見る
 
 ## ライセンス
 
-[AGPL-3.0-only](LICENSE)（それ以降の版は含みません）
+[AGPL-3.0-only](LICENSE)（それ以降の版は含みません）。ただし `raycast/` の Raycast の拡張は [MIT](raycast/LICENSE) です
 
 ---
 

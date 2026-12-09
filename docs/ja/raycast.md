@@ -12,7 +12,7 @@ acron raycast   # Raycast に拡張を読み込む（Node.js 22 以上が要る�
 - 拡張は acron のバイナリに入っています。`acron raycast` は一時的なディレクトリに書き出し、`npm ci` と `ray develop` で Raycast に読み込み、書き出したものを消します。Raycast は、ビルドした拡張を `~/.config/raycast/extensions/acron` に持ちます。Raycast Store には出していません
 - Node.js 22 以上を、`PATH` の `node`、nodebrew、nvm、Homebrew の順に探します。`npm ci` はパッケージをダウンロードします
 - acron を更新したら、`acron raycast` で読み込み直します
-- 拡張のライセンスは acron と同じ AGPL-3.0-only です。Raycast Store は MIT の拡張しか受け付けないので、Store には出せません（`ray lint` もライセンスで通りませんが、`ray develop` と `ray build` は通ります）
+- 拡張（`raycast/`）のライセンスは、Raycast の拡張の決まりに合わせて MIT です（`raycast/LICENSE`）。acron のほかの部分は AGPL-3.0-only です
 
 ## 見えるもの
 

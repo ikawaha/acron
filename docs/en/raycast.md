@@ -12,7 +12,7 @@ acron raycast   # import the extension into Raycast (needs Node.js 22 or later)
 - The extension is in the binary of acron. `acron raycast` writes it to a temporary directory, imports it into Raycast with `npm ci` and `ray develop`, and removes what it wrote. Raycast keeps the extension built in `~/.config/raycast/extensions/acron`. It is not in the Raycast Store
 - It looks for Node.js 22 or later: the `node` in `PATH`, then nodebrew, nvm and Homebrew. `npm ci` downloads the packages
 - When you update acron, import it again with `acron raycast`
-- The extension is under AGPL-3.0-only, as acron is. The Raycast Store takes extensions under MIT only, so it cannot be there (`ray lint` refuses its license too, but `ray develop` and `ray build` take it)
+- The extension (`raycast/`) is under the MIT license, as the extensions of Raycast are (`raycast/LICENSE`). The rest of acron is under AGPL-3.0-only
 
 ## What it shows
 
