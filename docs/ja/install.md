@@ -11,6 +11,8 @@ acron mcp -add  # Claude Code に MCP サーバーとして登録（user スコ�
 acron ui        # ダッシュボードを開く（-compact で縦長のまとめを細い窓に）
 ```
 
+macOS で Raycast があれば、`acron install` は Raycast に acron の拡張（まとめ）を読み込むかを尋ねます（[Raycast](raycast.md)）。
+
 `acron mcp -add` が登録するのは、Claude Code が起動してデーモンにつなぐ中継（`acron mcp serve`）です。デーモンは起動しないので、先に `acron install` と `acron start` で動かしておきます。動いていないと、Claude Code の `/mcp` に「cannot reach the acron daemon」と出ます。
 
 `acron install` は、実行したシェルの `PATH` をサービスに引き継ぎます。ジョブから `claude` や `git` が見つからないときは、`PATH` を整えてから `acron install && acron restart` してください（`install` は前の登録を書き換えます）。

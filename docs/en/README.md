@@ -17,6 +17,7 @@ These pages tell the features of acron in detail. For an overview, see the [READ
 
 - [Dashboard](dashboard.md): the pages for the overview, the queue, the timeline and the summary
 - [The app (macOS)](app.md): an app that stays in the menu bar and shows the summary page in a narrow window
+- [Raycast (macOS)](raycast.md): an extension that shows what the summary page shows in Raycast
 - [Notifications of failures](notify.md): notifications of the OS, a notify command (Slack and the like), events
 - [Telemetry](telemetry.md): traces, metrics and logs of OpenTelemetry
 

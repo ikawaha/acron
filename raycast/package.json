@@ -1,0 +1,46 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "acron",
+  "title": "acron",
+  "description": "The summary of acron: the jobs to see to, the runs going on and waiting, the next runs and the recent events.",
+  "icon": "icon.png",
+  "author": "ikawaha",
+  "license": "MIT",
+  "categories": [
+    "Developer Tools",
+    "Productivity"
+  ],
+  "commands": [
+    {
+      "name": "summary",
+      "title": "Summary",
+      "subtitle": "acron",
+      "description": "What the summary page of acron shows: the jobs to see to, the runs going on, the queue, the next runs and the events of 24 hours.",
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "home",
+      "title": "Data Directory",
+      "description": "The data directory of acron (ACRON_HOME), which holds the socket of the daemon.",
+      "type": "textfield",
+      "required": false,
+      "default": "~/.acron"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.15.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "typecheck": "tsc --noEmit"
+  }
+}
