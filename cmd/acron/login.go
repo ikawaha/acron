@@ -25,6 +25,7 @@ import (
 	goahttp "goa.design/goa/v3/http"
 
 	"github.com/ikawaha/acron/internal/config"
+	"github.com/ikawaha/acron/internal/robustio"
 )
 
 // The CLI on a machine of a person works with the acron of a server as the
@@ -93,7 +94,7 @@ func loadCredentials(base string) (credentials, string, error) {
 	if err != nil {
 		return credentials{}, "", err
 	}
-	b, err := os.ReadFile(path)
+	b, err := robustio.ReadFile(path) // another command may be saving it
 	if errors.Is(err, os.ErrNotExist) {
 		return credentials{}, path, fmt.Errorf("not logged in to %s: run `acron login %s`", base, base)
 	}
@@ -114,6 +115,9 @@ func underServer(base, u string) bool { return strings.HasPrefix(u, base+"/") }
 
 // save writes the credentials for the user only (0600, in a directory of
 // 0700, made so again if it was there before), replacing the file at once.
+// On Windows, it waits for the commands that are reading the file: a file
+// open there cannot be replaced, and the refresh token just given would be
+// lost, the one in the file used already.
 func (c credentials) save(path string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
@@ -141,7 +145,7 @@ func (c credentials) save(path string) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	return robustio.Rename(tmp.Name(), path)
 }
 
 // tokenResponse is what the token endpoint answers.
