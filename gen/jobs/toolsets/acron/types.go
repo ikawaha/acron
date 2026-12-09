@@ -421,9 +421,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDuration
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string
@@ -563,11 +565,6 @@ type (
 		Job *Job
 		// Latest runs, newest first
 		Runs []*Run
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did. A running run that takes
-		// more than twice its p90, and 5 minutes past it, is told of as an event of
-		// kind slow
-		Duration *JobDuration
 	}
 	// GetLogPayload defines the JSON payload for the acron.get_log tool.
 	GetLogPayload = struct {
@@ -919,9 +916,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDuration
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string
@@ -1261,9 +1260,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDuration
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string
@@ -1820,9 +1821,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDuration
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string
@@ -2226,9 +2229,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsage
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDuration
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDuration
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string
@@ -2254,21 +2259,6 @@ type (
 		// run, as seen to (acknowledge): the job is not among those to see to until a
 		// run fails again; absent otherwise
 		Acknowledged *Acknowledgement
-	}
-	// JobDuration is a nested type used by the generated JSON contract.
-	JobDuration = struct {
-		// The median of how long the runs took, from start to end (the wait in the
-		// queue left out)
-		MedianSeconds int
-		// How long 9 runs in 10 took at most; a run longer than it takes longer than
-		// usual
-		P90Seconds int
-		// The successful runs it is computed from: the latest, up to 20
-		Runs int
-		// Whether it is computed from fewer than 10 successful runs, so that it is
-		// only a hint: a run longer than p90_seconds is not told of as longer than
-		// usual until then
-		Tentative bool
 	}
 	// JobUsage is a nested type used by the generated JSON contract.
 	JobUsage = struct {
@@ -2628,5 +2618,20 @@ type (
 		Name string
 		// Number of jobs with the tag
 		Jobs int
+	}
+	// UsualDuration is a nested type used by the generated JSON contract.
+	UsualDuration = struct {
+		// The median of how long the runs took, from start to end (the wait in the
+		// queue left out)
+		MedianSeconds int
+		// How long 9 runs in 10 took at most; a run longer than it takes longer than
+		// usual
+		P90Seconds int
+		// The successful runs it is computed from: the latest, up to 20
+		Runs int
+		// Whether it is computed from fewer than 10 successful runs, so that it is
+		// only a hint: a run longer than p90_seconds is not told of as longer than
+		// usual until then
+		Tentative bool
 	}
 )

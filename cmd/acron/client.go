@@ -395,16 +395,16 @@ func cmdShow(cfg *config.Config, args []string) error {
 		}
 		fmt.Fprintf(w, "started\t%d in 24h, %d in 7d%s\n", u.Runs24h, u.Runs7d, cost)
 	}
-	if du := d.Duration; du != nil {
+	if du := j.UsualDuration; du != nil {
 		if du.Tentative {
-			fmt.Fprintf(w, "duration\tabout %s (tentative: from %s)\n", secText(du.MedianSeconds), plural(du.Runs, "successful run"))
+			fmt.Fprintf(w, "usual_duration\tabout %s (tentative: from %s)\n", secText(du.MedianSeconds), plural(du.Runs, "successful run"))
 		} else {
-			fmt.Fprintf(w, "duration\tusually %s, 9 runs in 10 within %s (from the latest %d successful runs)\n", secText(du.MedianSeconds), secText(du.P90Seconds), du.Runs)
+			fmt.Fprintf(w, "usual_duration\tusually %s, 9 runs in 10 within %s (from the latest %d successful runs)\n", secText(du.MedianSeconds), secText(du.P90Seconds), du.Runs)
 		}
 	}
 	// The running run, which a queued one may come before.
 	if i := slices.IndexFunc(d.Runs, func(r *genjobs.Run) bool { return r.Status == "running" }); i >= 0 {
-		fmt.Fprintf(w, "running\tfor %s%s\n", since(d.Runs[i].StartedAt, time.Now()), runningNote(d.Runs[i].StartedAt, d.Duration, time.Now()))
+		fmt.Fprintf(w, "running\tfor %s%s\n", since(d.Runs[i].StartedAt, time.Now()), runningNote(d.Runs[i].StartedAt, j.UsualDuration, time.Now()))
 	}
 	if j.FileError != nil {
 		fmt.Fprintf(w, "file_error\t%s (runs with its last good definition)\n", *j.FileError)
@@ -1024,7 +1024,7 @@ func secText(n int) string {
 // runningNote tells how a run that started at s compares with the usual
 // duration of the job: about how long it has left, or that it takes longer
 // than usual.
-func runningNote(s string, du *genjobs.JobDuration, now time.Time) string {
+func runningNote(s string, du *genjobs.UsualDuration, now time.Time) string {
 	t, err := time.Parse(time.RFC3339, s)
 	if err != nil || du == nil {
 		return ""

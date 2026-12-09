@@ -367,7 +367,7 @@ async function refresh({ auto = false } = {}) {
         api("/api/queue"), api("/api/events?since=24h&limit=20"), common]);
       // How long the running runs usually take, from the detail of their jobs.
       const running = await Promise.all(qu.running.map(r => api(`/api/jobs/${encodeURIComponent(r.job)}?runs=5`)
-        .then(d => ({ ...r, du: d.duration, run: (d.runs || []).find(x => x.id === r.run_id) })).catch(() => r)));
+        .then(d => ({ ...r, du: d.job.usual_duration, run: (d.runs || []).find(x => x.id === r.run_id) })).catch(() => r)));
       compact = { attention: att.jobs, next: next.jobs.filter(j => j.next_run_at), queue: qu, running, recent: recent.events.slice().reverse() };
       counts = att.counts; fileErrors = att.file_errors || [];
       unread = ev.events; unreadLast = ev.last_id;
@@ -958,7 +958,7 @@ function renderQueuePage() {
   const nextRows = (upcoming || []).map(j => `<tr data-qjob="${esc(j.name)}">
       <td class="nowrap">${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>${j.deadline ? `<div class="desc">${t("期限 {at}", { at: fmtTime(j.deadline) })}</div>` : ""}</td>
       <td><div class="name">${esc(j.name)}</div><div class="desc">${esc(j.schedule_text)}${j.state === "running" || j.state === "queued" ? ` · ${stateLabel[j.state]}` : ""}</div></td>
-      <td class="nowrap hide-sm">${usual(j.duration)}</td>
+      <td class="nowrap hide-sm">${usual(j.usual_duration)}</td>
       <td class="hide-sm">${(j.groups || []).length ? j.groups.map(esc).join(", ") + (j.weight > 1 ? ` · slot ${j.weight}` : "") : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
   const filtered = tagFilter.length || groupFilter;
@@ -1553,7 +1553,7 @@ function renderDetail() {
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
       <td class="mono nowrap">#${r.id}${copyBtn(runRef(j.name, r.id), t("ジョブ名と実行 ID をコピー"))}</td><td>${fmtTime(r.started_at)}${r.missed ? `<div class="desc">${esc(missedNote(r))}</div>` : ""}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
-      <td>${r.status === "queued" ? t("待機 ") : ""}${dur(r.duration_sec)}${runningNote(r, detail.duration)}${r.duration_note ? `<div class="desc error" title="${r.duration_note === "long" ? t("10 回に 9 回が収まる長さの 2 倍（と 5 分）を超えました") : t("ふだんの 10 分の 1 未満で終わりました。何もせずに終わったのかもしれません")}">${r.duration_note === "long" ? t("ふだんより長い") : t("ふだんより短い")}</div>` : ""}${r.items ? `<div class="desc">${t("項目 {n}", { n: r.items })}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${t("{n} ターン", { n: r.num_turns })}` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${t("{n}回目", { n: r.attempt })}` : ""}${r.not_before ? `<div class="desc">${t("{at} から", { at: fmtTime(r.not_before) })}</div>` : ""}${r.rerun_of ? `<div class="desc">${t("#{id} の入力で", { id: r.rerun_of })}</div>` : ""}</td>
+      <td>${r.status === "queued" ? t("待機 ") : ""}${dur(r.duration_sec)}${runningNote(r, detail.job.usual_duration)}${r.duration_note ? `<div class="desc error" title="${r.duration_note === "long" ? t("10 回に 9 回が収まる長さの 2 倍（と 5 分）を超えました") : t("ふだんの 10 分の 1 未満で終わりました。何もせずに終わったのかもしれません")}">${r.duration_note === "long" ? t("ふだんより長い") : t("ふだんより短い")}</div>` : ""}${r.items ? `<div class="desc">${t("項目 {n}", { n: r.items })}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${t("{n} ターン", { n: r.num_turns })}` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${t("{n}回目", { n: r.attempt })}` : ""}${r.not_before ? `<div class="desc">${t("{at} から", { at: fmtTime(r.not_before) })}</div>` : ""}${r.rerun_of ? `<div class="desc">${t("#{id} の入力で", { id: r.rerun_of })}</div>` : ""}</td>
     </tr>${r.status !== "denied" && r.denied_calls?.length ? `<tr><td></td><td colspan="4" class="desc warn">${t("拒否されたツール: {tools}（使わせるなら allowed_tools に、使わせないなら disallowed_tools に）", { tools: esc(r.denied_calls.join(", ")) })}</td></tr>` : ""}${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? t("拒否されたツール: {tools}（allowed_tools に足すか、プロンプトを見直す）", { tools: esc((r.denied_calls?.length ? r.denied_calls : r.denied_tools || []).join(", ")) }) : esc(r.error)}${r.error_kind ? `<span class="muted">${paren(errorKindLabel[r.error_kind])}</span>` : ""}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     ${view === "jobs" ? `<button class="close" data-close-detail aria-label="${t("詳細を閉じる")}" title="${t("詳細を閉じる（Esc）")}">×</button>` : ""}
@@ -1583,9 +1583,9 @@ function renderDetail() {
       ${j.tags?.length ? `<dt>${t("タグ")}</dt><dd>${tagsOf(j)}</dd>` : ""}
       <dt>${t("グループ")}</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? paren(`slot ${j.weight}`) : ""}` : "—"}</dd>
       <dt>${t("最後の成功")}</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at) + paren(`${rel(j.last_success.started_at)}${t("、")}#${j.last_success.id}`)}</button>` : t("まだありません")}${j.consecutive_failures ? `<div class="desc error">${t(j.last_success ? "そのあと {n} 回連続で失敗" : "これまで {n} 回連続で失敗", { n: j.consecutive_failures })}</div>` : ""}</dd>
-      ${detail.duration ? `<dt>${t("ふだんの実行時間")}</dt><dd>${detail.duration.tentative
-        ? `<span class="muted">${t("{d}ほど（参考値）", { d: dur(detail.duration.median_seconds) })}</span><div class="desc">${t("成功した {n} 回から。成功が 10 回たまるまでは参考値で、ふだんより長くても知らせません", { n: detail.duration.runs })}</div>`
-        : `${t("{d}ほど", { d: dur(detail.duration.median_seconds) })}<div class="desc">${t("10 回に 9 回は {d} 以内（直近の成功した {n} 回から。待ち行列で待った時間は含めない）", { d: dur(detail.duration.p90_seconds), n: detail.duration.runs })}</div>`}</dd>` : ""}
+      ${detail.job.usual_duration ? `<dt>${t("ふだんの実行時間")}</dt><dd>${detail.job.usual_duration.tentative
+        ? `<span class="muted">${t("{d}ほど（参考値）", { d: dur(detail.job.usual_duration.median_seconds) })}</span><div class="desc">${t("成功した {n} 回から。成功が 10 回たまるまでは参考値で、ふだんより長くても知らせません", { n: detail.job.usual_duration.runs })}</div>`
+        : `${t("{d}ほど", { d: dur(detail.job.usual_duration.median_seconds) })}<div class="desc">${t("10 回に 9 回は {d} 以内（直近の成功した {n} 回から。待ち行列で待った時間は含めない）", { d: dur(detail.job.usual_duration.p90_seconds), n: detail.job.usual_duration.runs })}</div>`}</dd>` : ""}
     </dl>
     <details class="fold" data-fold="settings" ${(opened.settings ?? wide()) ? "open" : ""}><summary>${t("設定")}</summary>
     <dl>

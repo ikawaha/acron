@@ -103,9 +103,6 @@ func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobD
 		run.DurationNote = durationNote(r, est, ok)
 		res.Runs = append(res.Runs, run)
 	}
-	if ok {
-		res.Duration = toDuration(est)
-	}
 	if err := s.addCapacityWarnings(ctx, j, res.Job); err != nil {
 		return nil, err
 	}
@@ -661,7 +658,7 @@ func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, 
 		return nil, err
 	}
 	if ok {
-		res.Duration = toDuration(est)
+		res.UsualDuration = toDuration(est)
 	}
 	return res, nil
 }

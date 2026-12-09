@@ -436,9 +436,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDurationTransport `json:"duration,omitempty"`
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDurationTransport `json:"usual_duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`
@@ -602,11 +604,6 @@ type (
 		Job *JobTransport `json:"job"`
 		// Latest runs, newest first
 		Runs []*RunTransport `json:"runs"`
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did. A running run that takes
-		// more than twice its p90, and 5 minutes past it, is told of as an event of
-		// kind slow
-		Duration *JobDurationTransport `json:"duration,omitempty"`
 	}
 	// GetLogPayloadTransport is the internal JSON transport type for GetLogPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1012,9 +1009,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDurationTransport `json:"duration,omitempty"`
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDurationTransport `json:"usual_duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`
@@ -1378,9 +1377,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDurationTransport `json:"duration,omitempty"`
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDurationTransport `json:"usual_duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`
@@ -1961,9 +1962,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDurationTransport `json:"duration,omitempty"`
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDurationTransport `json:"usual_duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`
@@ -2212,24 +2215,6 @@ type (
 		// Version of the definition of the group; it changes whenever its file changes
 		Version *string `json:"version"`
 	}
-	// JobDurationTransport is the internal JSON transport type for JobDurationTransport.
-	// It lives in the toolset-local http package and is used only for JSON
-	// decode + validation (missing-field detection) before transforming into
-	// the public tool type.
-	JobDurationTransport struct {
-		// The median of how long the runs took, from start to end (the wait in the
-		// queue left out)
-		MedianSeconds *int `json:"median_seconds"`
-		// How long 9 runs in 10 took at most; a run longer than it takes longer than
-		// usual
-		P90Seconds *int `json:"p90_seconds"`
-		// The successful runs it is computed from: the latest, up to 20
-		Runs *int `json:"runs"`
-		// Whether it is computed from fewer than 10 successful runs, so that it is
-		// only a hint: a run longer than p90_seconds is not told of as longer than
-		// usual until then
-		Tentative *bool `json:"tentative"`
-	}
 	// JobTransport is the internal JSON transport type for JobTransport.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -2415,9 +2400,11 @@ type (
 		// How often the job started in the last 24 hours and 7 days, and what it cost;
 		// absent when it did not
 		Usage *JobUsageTransport `json:"usage,omitempty"`
-		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
-		Duration *JobDurationTransport `json:"duration,omitempty"`
+		// How long its runs usually take, from its latest successful runs (up to 20);
+		// absent until a run succeeded, and tentative until 10 did. A running run that
+		// takes more than twice its p90, and 5 minutes past it, is told of as much
+		// longer than usual (the event slow)
+		UsualDuration *UsualDurationTransport `json:"usual_duration,omitempty"`
 		// What may be wrong with the definition of the job, such as a prompt job that
 		// takes items from outside with unrestricted Bash; it is saved all the same
 		Warnings []string `json:"warnings,omitempty"`
@@ -2841,5 +2828,23 @@ type (
 		Name *string `json:"name"`
 		// Number of jobs with the tag
 		Jobs *int `json:"jobs"`
+	}
+	// UsualDurationTransport is the internal JSON transport type for UsualDurationTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	UsualDurationTransport struct {
+		// The median of how long the runs took, from start to end (the wait in the
+		// queue left out)
+		MedianSeconds *int `json:"median_seconds"`
+		// How long 9 runs in 10 took at most; a run longer than it takes longer than
+		// usual
+		P90Seconds *int `json:"p90_seconds"`
+		// The successful runs it is computed from: the latest, up to 20
+		Runs *int `json:"runs"`
+		// Whether it is computed from fewer than 10 successful runs, so that it is
+		// only a hint: a run longer than p90_seconds is not told of as longer than
+		// usual until then
+		Tentative *bool `json:"tentative"`
 	}
 )

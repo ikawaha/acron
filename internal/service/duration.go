@@ -19,8 +19,8 @@ func (s *Service) estimateOf(ctx context.Context, jobID int64) (store.DurationEs
 }
 
 // toDuration describes an estimate.
-func toDuration(e store.DurationEstimate) *genjobs.JobDuration {
-	return &genjobs.JobDuration{
+func toDuration(e store.DurationEstimate) *genjobs.UsualDuration {
+	return &genjobs.UsualDuration{
 		MedianSeconds: int(e.Median / time.Second),
 		P90Seconds:    int(e.P90 / time.Second),
 		Runs:          e.Runs,

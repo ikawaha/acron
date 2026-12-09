@@ -148,7 +148,7 @@ func (s *Service) allJobs(ctx context.Context) ([]*genjobs.Job, error) {
 		v := s.toJob(j, last[j.ID], settled[j.ID], sums[j.ID], ferrs, groups)
 		v.Usage = toUsage(usages[j.ID])
 		if ds := durations[j.ID]; len(ds) > 0 {
-			v.Duration = toDuration(store.EstimateDurations(ds))
+			v.UsualDuration = toDuration(store.EstimateDurations(ds))
 		}
 		res = append(res, v)
 	}

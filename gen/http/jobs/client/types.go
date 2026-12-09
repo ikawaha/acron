@@ -499,11 +499,6 @@ type GetResponseBody struct {
 	Job *JobResponseBody `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
 	// Latest runs, newest first
 	Runs []*RunResponseBody `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
-	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did. A running run that takes
-	// more than twice its p90, and 5 minutes past it, is told of as an event of
-	// kind slow
-	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
 }
 
 // CreateResponseBody is the type of the "jobs" service "create" endpoint HTTP
@@ -689,9 +684,11 @@ type CreateResponseBody struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
-	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
-	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// How long its runs usually take, from its latest successful runs (up to 20);
+	// absent until a run succeeded, and tentative until 10 did. A running run that
+	// takes more than twice its p90, and 5 minutes past it, is told of as much
+	// longer than usual (the event slow)
+	UsualDuration *UsualDurationResponseBody `form:"usual_duration,omitempty" json:"usual_duration,omitempty" xml:"usual_duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
@@ -902,9 +899,11 @@ type UpdateResponseBody struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
-	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
-	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// How long its runs usually take, from its latest successful runs (up to 20);
+	// absent until a run succeeded, and tentative until 10 did. A running run that
+	// takes more than twice its p90, and 5 minutes past it, is told of as much
+	// longer than usual (the event slow)
+	UsualDuration *UsualDurationResponseBody `form:"usual_duration,omitempty" json:"usual_duration,omitempty" xml:"usual_duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
@@ -1115,9 +1114,11 @@ type PauseResponseBody struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
-	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
-	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// How long its runs usually take, from its latest successful runs (up to 20);
+	// absent until a run succeeded, and tentative until 10 did. A running run that
+	// takes more than twice its p90, and 5 minutes past it, is told of as much
+	// longer than usual (the event slow)
+	UsualDuration *UsualDurationResponseBody `form:"usual_duration,omitempty" json:"usual_duration,omitempty" xml:"usual_duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
@@ -1328,9 +1329,11 @@ type ResumeResponseBody struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
-	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
-	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// How long its runs usually take, from its latest successful runs (up to 20);
+	// absent until a run succeeded, and tentative until 10 did. A running run that
+	// takes more than twice its p90, and 5 minutes past it, is told of as much
+	// longer than usual (the event slow)
+	UsualDuration *UsualDurationResponseBody `form:"usual_duration,omitempty" json:"usual_duration,omitempty" xml:"usual_duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
@@ -1541,9 +1544,11 @@ type AcknowledgeResponseBody struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
-	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
-	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// How long its runs usually take, from its latest successful runs (up to 20);
+	// absent until a run succeeded, and tentative until 10 did. A running run that
+	// takes more than twice its p90, and 5 minutes past it, is told of as much
+	// longer than usual (the event slow)
+	UsualDuration *UsualDurationResponseBody `form:"usual_duration,omitempty" json:"usual_duration,omitempty" xml:"usual_duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
@@ -1754,9 +1759,11 @@ type UnacknowledgeResponseBody struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
-	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
-	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// How long its runs usually take, from its latest successful runs (up to 20);
+	// absent until a run succeeded, and tentative until 10 did. A running run that
+	// takes more than twice its p90, and 5 minutes past it, is told of as much
+	// longer than usual (the event slow)
+	UsualDuration *UsualDurationResponseBody `form:"usual_duration,omitempty" json:"usual_duration,omitempty" xml:"usual_duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
@@ -3700,9 +3707,11 @@ type JobResponseBody struct {
 	// How often the job started in the last 24 hours and 7 days, and what it cost;
 	// absent when it did not
 	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
-	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
-	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// How long its runs usually take, from its latest successful runs (up to 20);
+	// absent until a run succeeded, and tentative until 10 did. A running run that
+	// takes more than twice its p90, and 5 minutes past it, is told of as much
+	// longer than usual (the event slow)
+	UsualDuration *UsualDurationResponseBody `form:"usual_duration,omitempty" json:"usual_duration,omitempty" xml:"usual_duration,omitempty"`
 	// What may be wrong with the definition of the job, such as a prompt job that
 	// takes items from outside with unrestricted Bash; it is saved all the same
 	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
@@ -3969,8 +3978,8 @@ type JobUsageResponseBody struct {
 	CostUsd7d *float64 `form:"cost_usd_7d,omitempty" json:"cost_usd_7d,omitempty" xml:"cost_usd_7d,omitempty"`
 }
 
-// JobDurationResponseBody is used to define fields on response body types.
-type JobDurationResponseBody struct {
+// UsualDurationResponseBody is used to define fields on response body types.
+type UsualDurationResponseBody struct {
 	// The median of how long the runs took, from start to end (the wait in the
 	// queue left out)
 	MedianSeconds *int `form:"median_seconds,omitempty" json:"median_seconds,omitempty" xml:"median_seconds,omitempty"`
@@ -4973,9 +4982,6 @@ func NewGetJobDetailOK(body *GetResponseBody) *jobs.JobDetail {
 		}
 		v.Runs[i] = unmarshalRunResponseBodyToJobsRun(val)
 	}
-	if body.Duration != nil {
-		v.Duration = unmarshalJobDurationResponseBodyToJobsJobDuration(body.Duration)
-	}
 
 	return v
 }
@@ -5122,8 +5128,8 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 	if body.Usage != nil {
 		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
 	}
-	if body.Duration != nil {
-		v.Duration = unmarshalJobDurationResponseBodyToJobsJobDuration(body.Duration)
+	if body.UsualDuration != nil {
+		v.UsualDuration = unmarshalUsualDurationResponseBodyToJobsUsualDuration(body.UsualDuration)
 	}
 	if body.Warnings != nil {
 		v.Warnings = make([]string, len(body.Warnings))
@@ -5297,8 +5303,8 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 	if body.Usage != nil {
 		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
 	}
-	if body.Duration != nil {
-		v.Duration = unmarshalJobDurationResponseBodyToJobsJobDuration(body.Duration)
+	if body.UsualDuration != nil {
+		v.UsualDuration = unmarshalUsualDurationResponseBodyToJobsUsualDuration(body.UsualDuration)
 	}
 	if body.Warnings != nil {
 		v.Warnings = make([]string, len(body.Warnings))
@@ -5514,8 +5520,8 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 	if body.Usage != nil {
 		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
 	}
-	if body.Duration != nil {
-		v.Duration = unmarshalJobDurationResponseBodyToJobsJobDuration(body.Duration)
+	if body.UsualDuration != nil {
+		v.UsualDuration = unmarshalUsualDurationResponseBodyToJobsUsualDuration(body.UsualDuration)
 	}
 	if body.Warnings != nil {
 		v.Warnings = make([]string, len(body.Warnings))
@@ -5675,8 +5681,8 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 	if body.Usage != nil {
 		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
 	}
-	if body.Duration != nil {
-		v.Duration = unmarshalJobDurationResponseBodyToJobsJobDuration(body.Duration)
+	if body.UsualDuration != nil {
+		v.UsualDuration = unmarshalUsualDurationResponseBodyToJobsUsualDuration(body.UsualDuration)
 	}
 	if body.Warnings != nil {
 		v.Warnings = make([]string, len(body.Warnings))
@@ -5850,8 +5856,8 @@ func NewAcknowledgeJobOK(body *AcknowledgeResponseBody) *jobs.Job {
 	if body.Usage != nil {
 		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
 	}
-	if body.Duration != nil {
-		v.Duration = unmarshalJobDurationResponseBodyToJobsJobDuration(body.Duration)
+	if body.UsualDuration != nil {
+		v.UsualDuration = unmarshalUsualDurationResponseBodyToJobsUsualDuration(body.UsualDuration)
 	}
 	if body.Warnings != nil {
 		v.Warnings = make([]string, len(body.Warnings))
@@ -6028,8 +6034,8 @@ func NewUnacknowledgeJobOK(body *UnacknowledgeResponseBody) *jobs.Job {
 	if body.Usage != nil {
 		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
 	}
-	if body.Duration != nil {
-		v.Duration = unmarshalJobDurationResponseBodyToJobsJobDuration(body.Duration)
+	if body.UsualDuration != nil {
+		v.UsualDuration = unmarshalUsualDurationResponseBodyToJobsUsualDuration(body.UsualDuration)
 	}
 	if body.Warnings != nil {
 		v.Warnings = make([]string, len(body.Warnings))
@@ -7291,11 +7297,6 @@ func ValidateGetResponseBody(body *GetResponseBody) (err error) {
 			}
 		}
 	}
-	if body.Duration != nil {
-		if err2 := validateJobDurationResponseBody(body.Duration, "body.duration"); err2 != nil {
-			err = goa.MergeErrors(err, err2)
-		}
-	}
 	return
 }
 
@@ -7439,8 +7440,8 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
-	if body.Duration != nil {
-		if err2 := validateJobDurationResponseBody(body.Duration, "body.duration"); err2 != nil {
+	if body.UsualDuration != nil {
+		if err2 := validateUsualDurationResponseBody(body.UsualDuration, "body.usual_duration"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -7606,8 +7607,8 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
-	if body.Duration != nil {
-		if err2 := validateJobDurationResponseBody(body.Duration, "body.duration"); err2 != nil {
+	if body.UsualDuration != nil {
+		if err2 := validateUsualDurationResponseBody(body.UsualDuration, "body.usual_duration"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -7773,8 +7774,8 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
-	if body.Duration != nil {
-		if err2 := validateJobDurationResponseBody(body.Duration, "body.duration"); err2 != nil {
+	if body.UsualDuration != nil {
+		if err2 := validateUsualDurationResponseBody(body.UsualDuration, "body.usual_duration"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -7940,8 +7941,8 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
-	if body.Duration != nil {
-		if err2 := validateJobDurationResponseBody(body.Duration, "body.duration"); err2 != nil {
+	if body.UsualDuration != nil {
+		if err2 := validateUsualDurationResponseBody(body.UsualDuration, "body.usual_duration"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -8108,8 +8109,8 @@ func ValidateAcknowledgeResponseBody(body *AcknowledgeResponseBody) (err error) 
 			err = goa.MergeErrors(err, err2)
 		}
 	}
-	if body.Duration != nil {
-		if err2 := validateJobDurationResponseBody(body.Duration, "body.duration"); err2 != nil {
+	if body.UsualDuration != nil {
+		if err2 := validateUsualDurationResponseBody(body.UsualDuration, "body.usual_duration"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -8276,8 +8277,8 @@ func ValidateUnacknowledgeResponseBody(body *UnacknowledgeResponseBody) (err err
 			err = goa.MergeErrors(err, err2)
 		}
 	}
-	if body.Duration != nil {
-		if err2 := validateJobDurationResponseBody(body.Duration, "body.duration"); err2 != nil {
+	if body.UsualDuration != nil {
+		if err2 := validateUsualDurationResponseBody(body.UsualDuration, "body.usual_duration"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -10670,8 +10671,8 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
-	if body.Duration != nil {
-		if err2 := validateJobDurationResponseBody(body.Duration, "body.duration"); err2 != nil {
+	if body.UsualDuration != nil {
+		if err2 := validateUsualDurationResponseBody(body.UsualDuration, "body.usual_duration"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -10838,8 +10839,8 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
-	if body.Duration != nil {
-		if err2 := validateJobDurationResponseBody(body.Duration, path+".duration"); err2 != nil {
+	if body.UsualDuration != nil {
+		if err2 := validateUsualDurationResponseBody(body.UsualDuration, path+".usual_duration"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -11189,8 +11190,9 @@ func validateJobUsageResponseBody(body *JobUsageResponseBody, path string) (err 
 	return
 }
 
-// ValidateJobDurationResponseBody runs the validations defined on JobDuration
-func ValidateJobDurationResponseBody(body *JobDurationResponseBody) (err error) {
+// ValidateUsualDurationResponseBody runs the validations defined on
+// UsualDuration
+func ValidateUsualDurationResponseBody(body *UsualDurationResponseBody) (err error) {
 	if body.MedianSeconds == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
 	}
@@ -11206,9 +11208,9 @@ func ValidateJobDurationResponseBody(body *JobDurationResponseBody) (err error) 
 	return
 }
 
-// validateJobDurationResponseBody checks JobDuration and reports errors using
-// the path supplied by its caller
-func validateJobDurationResponseBody(body *JobDurationResponseBody, path string) (err error) {
+// validateUsualDurationResponseBody checks UsualDuration and reports errors
+// using the path supplied by its caller
+func validateUsualDurationResponseBody(body *UsualDurationResponseBody, path string) (err error) {
 	if body.MedianSeconds == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", path))
 	}
