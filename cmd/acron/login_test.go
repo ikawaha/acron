@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -171,12 +172,29 @@ func TestLoginAndRemote(t *testing.T) {
 		t.Fatalf("the login ended on an answer not of it: %v", err)
 	default:
 	}
-	// The browser: the server sends it back to the CLI on the loopback.
+	// The browser: the server sends it back to the CLI on the loopback,
+	// which shows it the page of the answer, though the login goes on with
+	// the answer, and ends, before the page goes out.
+	slow := make(chan struct{})
+	answered = func() { defer close(slow); time.Sleep(200 * time.Millisecond) }
+	t.Cleanup(func() {
+		// The handler goes on after the login ended: it is done with the
+		// hook once it closed slow.
+		select {
+		case <-slow:
+		case <-time.After(10 * time.Second):
+		}
+		answered = func() {}
+	})
 	res, err := http.Get(target)
 	if err != nil {
 		t.Fatal(err)
 	}
+	page, err := io.ReadAll(res.Body)
 	res.Body.Close()
+	if err != nil || !strings.Contains(string(page), "Logged in to acron") {
+		t.Errorf("the page of the answer: %q %v", page, err)
+	}
 	if err := <-done; err != nil {
 		t.Fatalf("login: %v", err)
 	}
