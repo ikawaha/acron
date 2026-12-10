@@ -186,6 +186,11 @@ func (fakeJobs) ListEvents(ctx context.Context, _ *genjobs.ListEventsPayload) (*
 	return &genjobs.EventList{}, nil
 }
 
+func (fakeJobs) ListToolErrors(ctx context.Context, _ *genjobs.ListToolErrorsPayload) (*genjobs.ToolErrorList, error) {
+	seen(ctx, "ListToolErrors")
+	return &genjobs.ToolErrorList{}, nil
+}
+
 func (fakeJobs) PreviewSchedule(ctx context.Context, _ *genjobs.Schedule) (*genjobs.SchedulePreview, error) {
 	seen(ctx, "PreviewSchedule")
 	return &genjobs.SchedulePreview{}, nil

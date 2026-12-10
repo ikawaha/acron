@@ -2364,6 +2364,144 @@ func DecodeListRunsResponse(decoder func(*http.Response) goahttp.Decoder, restor
 	}
 }
 
+// BuildListToolErrorsRequest instantiates a HTTP request object with method
+// and path set to call the "jobs" service "list_tool_errors" endpoint
+func (c *Client) BuildListToolErrorsRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: ListToolErrorsJobsPath()}
+	req, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "list_tool_errors", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeListToolErrorsRequest returns an encoder for requests sent to the jobs
+// list_tool_errors server.
+func EncodeListToolErrorsRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.ListToolErrorsPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "list_tool_errors", "*jobs.ListToolErrorsPayload", v)
+		}
+		values := req.URL.Query()
+		if p.Job != nil {
+			values.Add("job", *p.Job)
+		}
+		if p.Tool != nil {
+			values.Add("tool", *p.Tool)
+		}
+		if p.Since != nil {
+			values.Add("since", *p.Since)
+		}
+		if p.Before != nil {
+			values.Add("before", strconv.FormatInt(*p.Before, 10))
+		}
+		values.Add("limit", strconv.Itoa(p.Limit))
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
+// DecodeListToolErrorsResponse returns a decoder for responses returned by the
+// jobs list_tool_errors endpoint. restoreBody controls whether the response
+// body should be restored after having been read.
+// DecodeListToolErrorsResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - "forbidden" (type *goa.ServiceError): http.StatusForbidden
+//   - error: internal error
+func DecodeListToolErrorsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_tool_errors", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "list_tool_errors", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body ListToolErrorsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_tool_errors", err)
+			}
+			err = ValidateListToolErrorsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_tool_errors", err)
+			}
+			res := NewListToolErrorsToolErrorListOK(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body ListToolErrorsNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_tool_errors", err)
+			}
+			err = ValidateListToolErrorsNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_tool_errors", err)
+			}
+			return nil, NewListToolErrorsNotFound(&body)
+		case http.StatusBadRequest:
+			var (
+				body ListToolErrorsBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_tool_errors", err)
+			}
+			err = ValidateListToolErrorsBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_tool_errors", err)
+			}
+			return nil, NewListToolErrorsBadRequest(&body)
+		case http.StatusForbidden:
+			var (
+				body ListToolErrorsForbiddenResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_tool_errors", err)
+			}
+			err = ValidateListToolErrorsForbiddenResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_tool_errors", err)
+			}
+			return nil, NewListToolErrorsForbidden(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_tool_errors", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "list_tool_errors", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildListQueueRequest instantiates a HTTP request object with method and
 // path set to call the "jobs" service "list_queue" endpoint
 func (c *Client) BuildListQueueRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -4210,6 +4348,39 @@ func unmarshalRunInputResponseBodyToJobsRunInput(v *RunInputResponseBody) *jobs.
 		for i, val := range v.Items {
 			res.Items[i] = val
 		}
+	}
+
+	return res
+}
+
+// unmarshalToolErrorResponseBodyToJobsToolError builds a value of type
+// *jobs.ToolError from a value of type *ToolErrorResponseBody.
+func unmarshalToolErrorResponseBodyToJobsToolError(v *ToolErrorResponseBody) *jobs.ToolError {
+	res := &jobs.ToolError{
+		ID:      *v.ID,
+		Job:     *v.Job,
+		RunID:   *v.RunID,
+		Item:    v.Item,
+		At:      *v.At,
+		Tool:    *v.Tool,
+		Call:    *v.Call,
+		Message: *v.Message,
+	}
+
+	return res
+}
+
+// unmarshalToolErrorCountResponseBodyToJobsToolErrorCount builds a value of
+// type *jobs.ToolErrorCount from a value of type *ToolErrorCountResponseBody.
+func unmarshalToolErrorCountResponseBodyToJobsToolErrorCount(v *ToolErrorCountResponseBody) *jobs.ToolErrorCount {
+	res := &jobs.ToolErrorCount{
+		Job:         *v.Job,
+		Tool:        *v.Tool,
+		Call:        *v.Call,
+		Count:       *v.Count,
+		Runs:        *v.Runs,
+		LastAt:      *v.LastAt,
+		LastMessage: *v.LastMessage,
 	}
 
 	return res

@@ -7,7 +7,11 @@
 
 package http
 
-import goa "goa.design/goa/v3/pkg"
+import (
+	"unicode/utf8"
+
+	goa "goa.design/goa/v3/pkg"
+)
 
 // ValidateCancelJobPayloadTransport runs the validations defined on CancelJobPayloadTransport.
 func ValidateCancelJobPayloadTransport(body *CancelJobPayloadTransport) (err error) {
@@ -811,6 +815,64 @@ func ValidateListRunsResultTransport(body *ListRunsResultTransport) (err error) 
 	for _, e := range body.Runs {
 		if e != nil {
 			if err2 := ValidateRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// ValidateListToolErrorsPayloadTransport runs the validations defined on ListToolErrorsPayloadTransport.
+func ValidateListToolErrorsPayloadTransport(body *ListToolErrorsPayloadTransport) (err error) {
+	if body.Job != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.job", *body.Job, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if body.Tool != nil {
+		if utf8.RuneCountInString(*body.Tool) > 200 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.tool", *body.Tool, utf8.RuneCountInString(*body.Tool), 200, false))
+		}
+	}
+	if body.Limit != nil {
+		if *body.Limit < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", *body.Limit, 1, true))
+		}
+		if *body.Limit > 200 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", *body.Limit, 200, false))
+		}
+	}
+	return
+}
+
+// ValidateListToolErrorsResultTransport runs the validations defined on ListToolErrorsResultTransport.
+func ValidateListToolErrorsResultTransport(body *ListToolErrorsResultTransport) (err error) {
+	if body.Errors == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("errors", "body"))
+	}
+	if body.Total == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("total", "body"))
+	}
+	if body.Calls == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("calls", "body"))
+	}
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if body.ToolCalls == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tool_calls", "body"))
+	}
+	if body.FailedToolCalls == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("failed_tool_calls", "body"))
+	}
+	for _, e := range body.Errors {
+		if e != nil {
+			if err2 := ValidateToolErrorTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Calls {
+		if e != nil {
+			if err2 := ValidateToolErrorCountTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -2437,6 +2499,64 @@ func ValidateTagCountTransport(body *TagCountTransport) (err error) {
 	}
 	if body.Jobs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	return
+}
+
+// ValidateToolErrorCountTransport runs the validations defined on ToolErrorCountTransport.
+func ValidateToolErrorCountTransport(body *ToolErrorCountTransport) (err error) {
+	if body.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if body.Tool == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tool", "body"))
+	}
+	if body.Call == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("call", "body"))
+	}
+	if body.Count == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("count", "body"))
+	}
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if body.LastAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("last_at", "body"))
+	}
+	if body.LastMessage == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("last_message", "body"))
+	}
+	if body.LastAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.last_at", *body.LastAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateToolErrorTransport runs the validations defined on ToolErrorTransport.
+func ValidateToolErrorTransport(body *ToolErrorTransport) (err error) {
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if body.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if body.Tool == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tool", "body"))
+	}
+	if body.Call == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("call", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
 	}
 	return
 }

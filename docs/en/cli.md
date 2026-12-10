@@ -11,6 +11,7 @@ acron logs <name>       the output of the latest run (choose with -run <id>)
 acron runs <name>       the runs that are kept, newest first (narrow down with -status failed,timeout, -limit n, -before <id> to go on)
 acron groups            the list of groups (slots, rules, next start, jobs, waiting)
 acron queue             the queue (the order of the runs that wait and why, the time waited, the deadline) and the runs that take slots (narrow down with -tag a,b and -group g)
+acron tool-errors       the calls of tools that failed in prompt runs, those that failed in the most runs first (narrow down with -job, -tool and -since 24h; -l lists each call, the latest first, -before <id> to go on)
 acron events            the latest notices (failures, failures going on, recovery, runs that cannot start, runs that do not end, files that cannot be used)
 acron run|pause|resume|cancel|rm <name>
 acron stop [-keep]      stop the daemon and the runs going on (-keep leaves the runs going under their supervisors, for the next daemon to take back); with acron restart, the runs go on

@@ -11,6 +11,10 @@ func RequiredAttribute(name string, args ...any) {
 }
 
 // jobNameDSL is the pattern and an example of a job name.
+// toolCallDesc tells a call of a tool, as the denied calls and the failed
+// calls are told.
+const toolCallDesc = "The call, as Tool(argument) in the form of the rules of allowed_tools: the command of Bash, the file of Read or Edit, the URL of WebFetch, or else the input as JSON, on one line, the argument cut to 200 characters"
+
 var jobNameDSL = func() {
 	Pattern(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 	Example("daily-report")

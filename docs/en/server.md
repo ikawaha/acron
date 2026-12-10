@@ -205,6 +205,7 @@ server:
 | The output of a run | `GET /api/jobs/{name}/log` | `get_log` | `logs` | ○ | ○ |
 | The history of runs | `GET /api/jobs/{name}/runs` | `list_runs` | `runs` | ○ | ○ |
 | The items of a check | `GET /api/jobs/{name}/items` | `list_items` | `items` | ○ | ○ |
+| Failed calls of tools | `GET /api/tool-errors` | `list_tool_errors` | `tool-errors` | ○ | ○ |
 | Events | `GET /api/events` | `list_events` | `events` | ○ | ○ |
 | The queue | `GET /api/queue` | `list_queue` | `queue` | ○ | ○ |
 | Groups, a group | `GET /api/groups`, `GET /api/groups/{name}` | `list_groups`, `get_group` | `groups` | ○ | ○ |
@@ -219,7 +220,7 @@ server:
 | Reset items | `POST /api/jobs/{name}/items/reset` | `reset_items` | `items -reset` | — | ○ |
 | Create, change, delete a group | `POST /api/groups`, `PATCH`/`DELETE /api/groups/{name}` | `create_group`, `update_group`, `delete_group` | — | — | ○ |
 
-- Over MCP, `read` may call the ten tools that only read (`list_jobs`, `get_job`, `get_log`, `list_runs`, `list_events`, `list_audit`, `list_items`, `list_queue`, `list_groups`, `get_group`) and send requests that call no tool, such as `tools/list`. `dry_run_job` runs the command of the check, so it needs `write`.
+- Over MCP, `read` may call the eleven tools that only read (`list_jobs`, `get_job`, `get_log`, `list_runs`, `list_tool_errors`, `list_events`, `list_audit`, `list_items`, `list_queue`, `list_groups`, `get_group`) and send requests that call no tool, such as `tools/list`. `dry_run_job` runs the command of the check, so it needs `write`.
 - An MCP request is taken only as one JSON-RPC message with each key once, in lower case. A batch, or a request with a key twice such as `method` and `Method`, is refused with 400 whatever the role.
 - `read` can still read the definitions of jobs (commands, prompts) and the output of runs. If a job writes secrets to its output, take care whom you give `read`.
 - Refused changes (403) are in the record of operations too.

@@ -1081,6 +1081,77 @@ func BuildListRunsPayload(jobsListRunsName *string, jobsListRunsStatus *string, 
 	return v, nil
 }
 
+// BuildListToolErrorsPayload builds the payload for the jobs list_tool_errors
+// endpoint from CLI flags.
+func BuildListToolErrorsPayload(jobsListToolErrorsJob *string, jobsListToolErrorsTool *string, jobsListToolErrorsSince *string, jobsListToolErrorsBefore *string, jobsListToolErrorsLimit string) (*jobs.ListToolErrorsPayload, error) {
+	var err error
+	var job *string
+	{
+		if jobsListToolErrorsJob != nil {
+			job = jobsListToolErrorsJob
+			err = goa.MergeErrors(err, goa.ValidatePattern("job", *jobsListToolErrorsJob, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var tool *string
+	{
+		if jobsListToolErrorsTool != nil {
+			tool = jobsListToolErrorsTool
+			if utf8.RuneCountInString(*jobsListToolErrorsTool) > 200 {
+				err = goa.MergeErrors(err, goa.InvalidLengthError("tool", *jobsListToolErrorsTool, utf8.RuneCountInString(*jobsListToolErrorsTool), 200, false))
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var since *string
+	{
+		if jobsListToolErrorsSince != nil {
+			since = jobsListToolErrorsSince
+		}
+	}
+	var before *int64
+	{
+		if jobsListToolErrorsBefore != nil {
+			var val int64
+			val, err = strconv.ParseInt(*jobsListToolErrorsBefore, 10, 64)
+			before = &val
+			if err != nil {
+				return nil, fmt.Errorf("invalid value for before, must be INT64")
+			}
+		}
+	}
+	var limit int
+	{
+		var v int64
+		v, err = strconv.ParseInt(jobsListToolErrorsLimit, 10, strconv.IntSize)
+		limit = int(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for limit, must be INT")
+		}
+		if limit < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 1, true))
+		}
+		if limit > 200 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 200, false))
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	v := &jobs.ListToolErrorsPayload{}
+	v.Job = job
+	v.Tool = tool
+	v.Since = since
+	v.Before = before
+	v.Limit = limit
+
+	return v, nil
+}
+
 // BuildListQueuePayload builds the payload for the jobs list_queue endpoint
 // from CLI flags.
 func BuildListQueuePayload(jobsListQueueTag *string, jobsListQueueGroup *string) (*jobs.ListQueuePayload, error) {

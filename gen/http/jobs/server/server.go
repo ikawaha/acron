@@ -38,6 +38,7 @@ type Server struct {
 	Cancel          http.Handler
 	Log             http.Handler
 	ListRuns        http.Handler
+	ListToolErrors  http.Handler
 	ListQueue       http.Handler
 	ListTimeline    http.Handler
 	ListGroups      http.Handler
@@ -97,6 +98,7 @@ func New(
 			{"Cancel", "POST", "/api/jobs/{name}/cancel"},
 			{"Log", "GET", "/api/jobs/{name}/log"},
 			{"ListRuns", "GET", "/api/jobs/{name}/runs"},
+			{"ListToolErrors", "GET", "/api/tool-errors"},
 			{"ListQueue", "GET", "/api/queue"},
 			{"ListTimeline", "GET", "/api/timeline"},
 			{"ListGroups", "GET", "/api/groups"},
@@ -128,6 +130,7 @@ func New(
 		Cancel:          NewCancelHandler(e.Cancel, mux, decoder, encoder, errhandler, formatter),
 		Log:             NewLogHandler(e.Log, mux, decoder, encoder, errhandler, formatter),
 		ListRuns:        NewListRunsHandler(e.ListRuns, mux, decoder, encoder, errhandler, formatter),
+		ListToolErrors:  NewListToolErrorsHandler(e.ListToolErrors, mux, decoder, encoder, errhandler, formatter),
 		ListQueue:       NewListQueueHandler(e.ListQueue, mux, decoder, encoder, errhandler, formatter),
 		ListTimeline:    NewListTimelineHandler(e.ListTimeline, mux, decoder, encoder, errhandler, formatter),
 		ListGroups:      NewListGroupsHandler(e.ListGroups, mux, decoder, encoder, errhandler, formatter),
@@ -166,6 +169,7 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.Cancel = m(s.Cancel)
 	s.Log = m(s.Log)
 	s.ListRuns = m(s.ListRuns)
+	s.ListToolErrors = m(s.ListToolErrors)
 	s.ListQueue = m(s.ListQueue)
 	s.ListTimeline = m(s.ListTimeline)
 	s.ListGroups = m(s.ListGroups)
@@ -203,6 +207,7 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountCancelHandler(mux, h.Cancel)
 	MountLogHandler(mux, h.Log)
 	MountListRunsHandler(mux, h.ListRuns)
+	MountListToolErrorsHandler(mux, h.ListToolErrors)
 	MountListQueueHandler(mux, h.ListQueue)
 	MountListTimelineHandler(mux, h.ListTimeline)
 	MountListGroupsHandler(mux, h.ListGroups)
@@ -1205,6 +1210,59 @@ func NewListRunsHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "list_runs")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountListToolErrorsHandler configures the mux to serve the "jobs" service
+// "list_tool_errors" endpoint.
+func MountListToolErrorsHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/api/tool-errors", f)
+}
+
+// NewListToolErrorsHandler creates a HTTP handler which loads the HTTP request
+// and calls the "jobs" service "list_tool_errors" endpoint.
+func NewListToolErrorsHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeListToolErrorsRequest(mux, decoder)
+		encodeResponse = EncodeListToolErrorsResponse(encoder)
+		encodeError    = EncodeListToolErrorsError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "list_tool_errors")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 		payload, err := decodeRequest(r)
 		if err != nil {

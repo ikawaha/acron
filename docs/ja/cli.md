@@ -11,6 +11,7 @@ acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron runs <name>       残っている実行を新しい順に（-status failed,timeout で絞り込み、-limit n、-before <id> で続き）
 acron groups            グループの一覧（slot、規則、次の起動、ジョブ、待機中）
 acron queue             待ち行列（待っている実行の順番と理由、待った時間、期限）と、slot を使っている実行（-tag a,b・-group g で絞り込み）
+acron tool-errors       prompt ジョブの実行で失敗したツールの呼び出し。多くの実行で失敗した呼び出しから（-job、-tool、-since 24h で絞り込み、-l で 1 つずつ新しい順、-before <id> で続き）
 acron events            直近のお知らせ（失敗、失敗が続いている、回復、起動できない、終わらない、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
 acron stop [-keep]      デーモンと動いている実行を止める（-keep で実行は見張り役の下で続け、次に起動したデーモンが引き取る）。acron restart では実行は続く

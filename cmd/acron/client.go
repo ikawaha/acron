@@ -68,7 +68,7 @@ func newClientWith(cfg *config.Config, enc func(*http.Request) goahttp.Encoder) 
 	}
 	c := genjobsclient.NewClient("http", host, doer, enc, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.Acknowledge(), c.Unacknowledge(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
-		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListRuns(), c.ListQueue(), c.ListTimeline(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(), c.Audit(),
+		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListRuns(), c.ListToolErrors(), c.ListQueue(), c.ListTimeline(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(), c.Audit(),
 		c.PreviewSchedule(), c.Status()), nil
 }
 
