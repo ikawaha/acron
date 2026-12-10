@@ -34,6 +34,7 @@ type Endpoints struct {
 	Cancel          goa.Endpoint
 	Log             goa.Endpoint
 	ListRuns        goa.Endpoint
+	ListToolErrors  goa.Endpoint
 	ListQueue       goa.Endpoint
 	ListTimeline    goa.Endpoint
 	ListGroups      goa.Endpoint
@@ -69,6 +70,7 @@ func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
 		Cancel:          NewCancelEndpoint(s),
 		Log:             NewLogEndpoint(s),
 		ListRuns:        NewListRunsEndpoint(s),
+		ListToolErrors:  NewListToolErrorsEndpoint(s),
 		ListQueue:       NewListQueueEndpoint(s),
 		ListTimeline:    NewListTimelineEndpoint(s),
 		ListGroups:      NewListGroupsEndpoint(s),
@@ -100,6 +102,7 @@ func NewEndpoints(s Service, si ServerInterceptors) *Endpoints {
 	endpoints.Cancel = WrapCancelEndpoint(endpoints.Cancel, si)
 	endpoints.Log = WrapLogEndpoint(endpoints.Log, si)
 	endpoints.ListRuns = WrapListRunsEndpoint(endpoints.ListRuns, si)
+	endpoints.ListToolErrors = WrapListToolErrorsEndpoint(endpoints.ListToolErrors, si)
 	endpoints.ListQueue = WrapListQueueEndpoint(endpoints.ListQueue, si)
 	endpoints.ListTimeline = WrapListTimelineEndpoint(endpoints.ListTimeline, si)
 	endpoints.ListGroups = WrapListGroupsEndpoint(endpoints.ListGroups, si)
@@ -135,6 +138,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.Cancel = m(e.Cancel)
 	e.Log = m(e.Log)
 	e.ListRuns = m(e.ListRuns)
+	e.ListToolErrors = m(e.ListToolErrors)
 	e.ListQueue = m(e.ListQueue)
 	e.ListTimeline = m(e.ListTimeline)
 	e.ListGroups = m(e.ListGroups)
@@ -316,6 +320,15 @@ func NewListRunsEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*ListRunsPayload)
 		return s.ListRuns(ctx, p)
+	}
+}
+
+// NewListToolErrorsEndpoint returns an endpoint function that calls the method
+// "list_tool_errors" of service "jobs".
+func NewListToolErrorsEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*ListToolErrorsPayload)
+		return s.ListToolErrors(ctx, p)
 	}
 }
 

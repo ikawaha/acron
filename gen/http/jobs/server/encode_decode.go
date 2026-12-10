@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"unicode/utf8"
 
 	jobs "github.com/ikawaha/acron/gen/jobs"
 	goahttp "goa.design/goa/v3/http"
@@ -1862,6 +1863,144 @@ func EncodeListRunsError(encoder func(context.Context, http.ResponseWriter) goah
 	}
 }
 
+// EncodeListToolErrorsResponse returns an encoder for responses returned by
+// the jobs list_tool_errors endpoint.
+func EncodeListToolErrorsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.ToolErrorList)
+		enc := encoder(ctx, w)
+		body := NewListToolErrorsResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeListToolErrorsRequest returns a decoder for requests sent to the jobs
+// list_tool_errors endpoint.
+func DecodeListToolErrorsRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.ListToolErrorsPayload, error) {
+	return func(r *http.Request) (*jobs.ListToolErrorsPayload, error) {
+		var payload *jobs.ListToolErrorsPayload
+		var (
+			job    *string
+			tool   *string
+			since  *string
+			before *int64
+			limit  int
+			err    error
+		)
+		qp := r.URL.Query()
+		jobRaw := qp.Get("job")
+		if jobRaw != "" {
+			job = &jobRaw
+		}
+		if job != nil {
+			err = goa.MergeErrors(err, goa.ValidatePattern("job", *job, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		}
+		toolRaw := qp.Get("tool")
+		if toolRaw != "" {
+			tool = &toolRaw
+		}
+		if tool != nil {
+			if utf8.RuneCountInString(*tool) > 200 {
+				err = goa.MergeErrors(err, goa.InvalidLengthError("tool", *tool, utf8.RuneCountInString(*tool), 200, false))
+			}
+		}
+		sinceRaw := qp.Get("since")
+		if sinceRaw != "" {
+			since = &sinceRaw
+		}
+		{
+			beforeRaw := qp.Get("before")
+			if beforeRaw != "" {
+				v, err2 := strconv.ParseInt(beforeRaw, 10, 64)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("before", beforeRaw, "integer"))
+				}
+				before = &v
+			}
+		}
+		{
+			limitRaw := qp.Get("limit")
+			if limitRaw == "" {
+				limit = 50
+			} else {
+				v, err2 := strconv.ParseInt(limitRaw, 10, strconv.IntSize)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("limit", limitRaw, "integer"))
+				}
+				limit = int(v)
+			}
+		}
+		if limit < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 1, true))
+		}
+		if limit > 200 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 200, false))
+		}
+		if err != nil {
+			return payload, err
+		}
+		payload = NewListToolErrorsPayload(job, tool, since, before, limit)
+
+		return payload, nil
+	}
+}
+
+// EncodeListToolErrorsError returns an encoder for errors returned by the
+// list_tool_errors jobs endpoint.
+func EncodeListToolErrorsError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewListToolErrorsNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "bad_request":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewListToolErrorsBadRequestResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusBadRequest)
+			return enc.Encode(body)
+		case "forbidden":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewListToolErrorsForbiddenResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusForbidden)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
 // EncodeListQueueResponse returns an encoder for responses returned by the
 // jobs list_queue endpoint.
 func EncodeListQueueResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -3326,6 +3465,39 @@ func marshalJobsRunInputToRunInputResponseBody(v *jobs.RunInput) *RunInputRespon
 		for i, val := range v.Items {
 			res.Items[i] = val
 		}
+	}
+
+	return res
+}
+
+// marshalJobsToolErrorToToolErrorResponseBody builds a value of type
+// *ToolErrorResponseBody from a value of type *jobs.ToolError.
+func marshalJobsToolErrorToToolErrorResponseBody(v *jobs.ToolError) *ToolErrorResponseBody {
+	res := &ToolErrorResponseBody{
+		ID:      v.ID,
+		Job:     v.Job,
+		RunID:   v.RunID,
+		Item:    v.Item,
+		At:      v.At,
+		Tool:    v.Tool,
+		Call:    v.Call,
+		Message: v.Message,
+	}
+
+	return res
+}
+
+// marshalJobsToolErrorCountToToolErrorCountResponseBody builds a value of type
+// *ToolErrorCountResponseBody from a value of type *jobs.ToolErrorCount.
+func marshalJobsToolErrorCountToToolErrorCountResponseBody(v *jobs.ToolErrorCount) *ToolErrorCountResponseBody {
+	res := &ToolErrorCountResponseBody{
+		Job:         v.Job,
+		Tool:        v.Tool,
+		Call:        v.Call,
+		Count:       v.Count,
+		Runs:        v.Runs,
+		LastAt:      v.LastAt,
+		LastMessage: v.LastMessage,
 	}
 
 	return res

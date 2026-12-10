@@ -25,7 +25,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|acknowledge|unacknowledge|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|audit|preview-schedule|status)",
+		"jobs (list|get|create|update|delete|pause|resume|acknowledge|unacknowledge|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-tool-errors|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|audit|preview-schedule|status)",
 		"daemon whoami",
 		"local (login-code|end-sessions|list-keys|create-key|delete-key|list-oauth|revoke-oauth|prepare-stop|shutdown)",
 	}
@@ -148,6 +148,13 @@ func ParseEndpoint(
 		jobsListRunsBeforeFlag = new(cliStringFlag)
 		jobsListRunsLimitFlag  = jobsListRunsFlags.String("limit", "30", "")
 
+		jobsListToolErrorsFlags      = flag.NewFlagSet("list-tool-errors", flag.ExitOnError)
+		jobsListToolErrorsJobFlag    = new(cliStringFlag)
+		jobsListToolErrorsToolFlag   = new(cliStringFlag)
+		jobsListToolErrorsSinceFlag  = new(cliStringFlag)
+		jobsListToolErrorsBeforeFlag = new(cliStringFlag)
+		jobsListToolErrorsLimitFlag  = jobsListToolErrorsFlags.String("limit", "50", "")
+
 		jobsListQueueFlags     = flag.NewFlagSet("list-queue", flag.ExitOnError)
 		jobsListQueueTagFlag   = new(cliStringFlag)
 		jobsListQueueGroupFlag = new(cliStringFlag)
@@ -247,6 +254,10 @@ func ParseEndpoint(
 	jobsListRunsFlags.Var(jobsListRunsNameFlag, "name", "Job name")
 	jobsListRunsFlags.Var(jobsListRunsStatusFlag, "status", "")
 	jobsListRunsFlags.Var(jobsListRunsBeforeFlag, "before", "")
+	jobsListToolErrorsFlags.Var(jobsListToolErrorsJobFlag, "job", "")
+	jobsListToolErrorsFlags.Var(jobsListToolErrorsToolFlag, "tool", "")
+	jobsListToolErrorsFlags.Var(jobsListToolErrorsSinceFlag, "since", "")
+	jobsListToolErrorsFlags.Var(jobsListToolErrorsBeforeFlag, "before", "")
 	jobsListQueueFlags.Var(jobsListQueueTagFlag, "tag", "")
 	jobsListQueueFlags.Var(jobsListQueueGroupFlag, "group", "")
 	jobsGetGroupFlags.Var(jobsGetGroupNameFlag, "name", "Group name")
@@ -287,6 +298,7 @@ func ParseEndpoint(
 	jobsCancelFlags.Usage = jobsCancelUsage
 	jobsLogFlags.Usage = jobsLogUsage
 	jobsListRunsFlags.Usage = jobsListRunsUsage
+	jobsListToolErrorsFlags.Usage = jobsListToolErrorsUsage
 	jobsListQueueFlags.Usage = jobsListQueueUsage
 	jobsListTimelineFlags.Usage = jobsListTimelineUsage
 	jobsListGroupsFlags.Usage = jobsListGroupsUsage
@@ -407,6 +419,9 @@ func ParseEndpoint(
 
 			case "list-runs":
 				epf = jobsListRunsFlags
+
+			case "list-tool-errors":
+				epf = jobsListToolErrorsFlags
 
 			case "list-queue":
 				epf = jobsListQueueFlags
@@ -561,6 +576,9 @@ func ParseEndpoint(
 			case "list-runs":
 				endpoint = c.ListRuns()
 				data, err = jobsc.BuildListRunsPayload(jobsListRunsNameFlag.value, jobsListRunsStatusFlag.value, jobsListRunsBeforeFlag.value, *jobsListRunsLimitFlag)
+			case "list-tool-errors":
+				endpoint = c.ListToolErrors()
+				data, err = jobsc.BuildListToolErrorsPayload(jobsListToolErrorsJobFlag.value, jobsListToolErrorsToolFlag.value, jobsListToolErrorsSinceFlag.value, jobsListToolErrorsBeforeFlag.value, *jobsListToolErrorsLimitFlag)
 			case "list-queue":
 				endpoint = c.ListQueue()
 				data, err = jobsc.BuildListQueuePayload(jobsListQueueTagFlag.value, jobsListQueueGroupFlag.value)
@@ -658,6 +676,7 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    cancel: Stop the running run of a job, or take its run out of the queue.`)
 	fmt.Fprintln(os.Stderr, `    log: Get the output of a run of a job.`)
 	fmt.Fprintln(os.Stderr, `    list-runs: List the runs of a job that are kept, newest first, in pages.`)
+	fmt.Fprintln(os.Stderr, `    list-tool-errors: List the calls of tools that failed in prompt runs, the latest recorded first, in pages, with the calls that failed most and how many calls the runs made.`)
 	fmt.Fprintln(os.Stderr, `    list-queue: List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.`)
 	fmt.Fprintln(os.Stderr, `    list-timeline: List the runs of all jobs over the last hours, and their runs planned for a quarter of that after now, for the timeline of the dashboard.`)
 	fmt.Fprintln(os.Stderr, `    list-groups: List the groups of jobs with the slots in use and the jobs that wait.`)
@@ -1055,6 +1074,32 @@ func jobsListRunsUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-runs --name \"daily-report\" --status '[\n      \"success\",\n      \"aborted\",\n      \"pending\"\n   ]' --before 7311216655582773050 --limit 74")
+}
+
+func jobsListToolErrorsUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs list-tool-errors", os.Args[0])
+	fmt.Fprint(os.Stderr, " -job STRING")
+	fmt.Fprint(os.Stderr, " -tool STRING")
+	fmt.Fprint(os.Stderr, " -since STRING")
+	fmt.Fprint(os.Stderr, " -before INT64")
+	fmt.Fprint(os.Stderr, " -limit INT")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `List the calls of tools that failed in prompt runs, the latest recorded first, in pages, with the calls that failed most and how many calls the runs made.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -job STRING: `)
+	fmt.Fprintln(os.Stderr, `    -tool STRING: `)
+	fmt.Fprintln(os.Stderr, `    -since STRING: `)
+	fmt.Fprintln(os.Stderr, `    -before INT64: `)
+	fmt.Fprintln(os.Stderr, `    -limit INT: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-tool-errors --job \"daily-report\" --tool \"6f5\" --since \"24h\" --before 191839943302588177 --limit 198")
 }
 
 func jobsListQueueUsage() {

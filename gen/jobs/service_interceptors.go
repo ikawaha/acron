@@ -69,6 +69,12 @@ type (
 	readAccessListRunsServerUnaryInfo struct {
 		readAccessListRunsInfo
 	}
+	readAccessListToolErrorsInfo struct {
+		rawPayload any
+	}
+	readAccessListToolErrorsServerUnaryInfo struct {
+		readAccessListToolErrorsInfo
+	}
 	readAccessListQueueInfo struct {
 		rawPayload any
 	}
@@ -392,6 +398,15 @@ func WrapListRunsEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpo
 	return endpoint
 }
 
+// WrapListToolErrorsEndpoint wraps the list_tool_errors endpoint with the
+// server-side interceptors defined in the design.
+func WrapListToolErrorsEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	if i != nil {
+		endpoint = wrapListToolErrorsReadAccess(endpoint, i)
+	}
+	return endpoint
+}
+
 // WrapListQueueEndpoint wraps the list_queue endpoint with the server-side
 // interceptors defined in the design.
 func WrapListQueueEndpoint(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
@@ -590,6 +605,26 @@ func (info *readAccessListRunsInfo) RawPayload() any {
 
 // CallType reports that this is a server endpoint call.
 func (info *readAccessListRunsServerUnaryInfo) CallType() goa.InterceptorCallType {
+	return goa.InterceptorUnary
+}
+
+// Service returns the service selected for this interceptor call.
+func (info *readAccessListToolErrorsInfo) Service() string {
+	return "jobs"
+}
+
+// Method returns the method selected for this interceptor call.
+func (info *readAccessListToolErrorsInfo) Method() string {
+	return "ListToolErrors"
+}
+
+// RawPayload returns the payload supplied for this interceptor call.
+func (info *readAccessListToolErrorsInfo) RawPayload() any {
+	return info.rawPayload
+}
+
+// CallType reports that this is a server endpoint call.
+func (info *readAccessListToolErrorsServerUnaryInfo) CallType() goa.InterceptorCallType {
 	return goa.InterceptorUnary
 }
 

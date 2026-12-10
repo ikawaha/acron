@@ -65,6 +65,17 @@ func wrapListRunsReadAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.End
 	}
 }
 
+// wrapListToolErrorsReadAccess applies the ReadAccess server interceptor to
+// endpoints.
+func wrapListToolErrorsReadAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		info := &readAccessListToolErrorsServerUnaryInfo{
+			readAccessListToolErrorsInfo: readAccessListToolErrorsInfo{rawPayload: req},
+		}
+		return i.ReadAccess(ctx, info, endpoint)
+	}
+}
+
 // wrapListQueueReadAccess applies the ReadAccess server interceptor to
 // endpoints.
 func wrapListQueueReadAccess(endpoint goa.Endpoint, i ServerInterceptors) goa.Endpoint {

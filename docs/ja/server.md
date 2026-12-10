@@ -205,6 +205,7 @@ server:
 | 実行の出力 | `GET /api/jobs/{name}/log` | `get_log` | `logs` | ○ | ○ |
 | 実行の履歴 | `GET /api/jobs/{name}/runs` | `list_runs` | `runs` | ○ | ○ |
 | 事前チェックの項目 | `GET /api/jobs/{name}/items` | `list_items` | `items` | ○ | ○ |
+| 失敗したツールの呼び出し | `GET /api/tool-errors` | `list_tool_errors` | `tool-errors` | ○ | ○ |
 | 出来事 | `GET /api/events` | `list_events` | `events` | ○ | ○ |
 | 待ち行列 | `GET /api/queue` | `list_queue` | `queue` | ○ | ○ |
 | グループの一覧・詳細 | `GET /api/groups`、`GET /api/groups/{name}` | `list_groups`、`get_group` | `groups` | ○ | ○ |
@@ -219,7 +220,7 @@ server:
 | 項目を戻す | `POST /api/jobs/{name}/items/reset` | `reset_items` | `items -reset` | — | ○ |
 | グループを作る・変える・消す | `POST /api/groups`、`PATCH`・`DELETE /api/groups/{name}` | `create_group`、`update_group`、`delete_group` | — | — | ○ |
 
-- MCP で `read` が呼べるのは、読むだけの 10 のツール（`list_jobs`、`get_job`、`get_log`、`list_runs`、`list_events`、`list_audit`、`list_items`、`list_queue`、`list_groups`、`get_group`）と、`tools/list` などのツールを呼ばない要求だけです。`dry_run_job` は事前チェックのコマンドを動かすので `write` です
+- MCP で `read` が呼べるのは、読むだけの 11 のツール（`list_jobs`、`get_job`、`get_log`、`list_runs`、`list_tool_errors`、`list_events`、`list_audit`、`list_items`、`list_queue`、`list_groups`、`get_group`）と、`tools/list` などのツールを呼ばない要求だけです。`dry_run_job` は事前チェックのコマンドを動かすので `write` です
 - MCP の要求は、1 つの JSON-RPC のメッセージで、キーを小文字で 1 度ずつ書いたものだけを受け付けます。まとめた要求（バッチ）や、`method` と `Method` のように同じキーを 2 度書いた要求は、ロールにかかわらず 400 で断ります
 - `read` でも、ジョブの定義（コマンド、プロンプト）と実行の出力は読めます。出力に秘密の値を書くジョブがあるなら、`read` を渡す相手に気をつけてください
 - 断られた書き換えの要求（403）も、操作の記録に残ります

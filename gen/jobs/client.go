@@ -34,6 +34,7 @@ type Client struct {
 	CancelEndpoint          goa.Endpoint
 	LogEndpoint             goa.Endpoint
 	ListRunsEndpoint        goa.Endpoint
+	ListToolErrorsEndpoint  goa.Endpoint
 	ListQueueEndpoint       goa.Endpoint
 	ListTimelineEndpoint    goa.Endpoint
 	ListGroupsEndpoint      goa.Endpoint
@@ -48,7 +49,7 @@ type Client struct {
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, acknowledge, unacknowledge, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listRuns, listQueue, listTimeline, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, audit, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, acknowledge, unacknowledge, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listRuns, listToolErrors, listQueue, listTimeline, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, audit, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -69,6 +70,7 @@ func NewClient(list, get, create, update, delete_, pause, resume, acknowledge, u
 		CancelEndpoint:          cancel,
 		LogEndpoint:             log,
 		ListRunsEndpoint:        listRuns,
+		ListToolErrorsEndpoint:  listToolErrors,
 		ListQueueEndpoint:       listQueue,
 		ListTimelineEndpoint:    listTimeline,
 		ListGroupsEndpoint:      listGroups,
@@ -347,6 +349,21 @@ func (c *Client) ListRuns(ctx context.Context, p *ListRunsPayload) (res *RunList
 		return
 	}
 	return ires.(*RunList), nil
+}
+
+// ListToolErrors calls the "list_tool_errors" endpoint of the "jobs" service.
+// ListToolErrors may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "bad_request" (type *goa.ServiceError): since is not a duration
+//   - "forbidden" (type *goa.ServiceError): The identity of the request may not call the method: its role only reads
+//   - error: internal error
+func (c *Client) ListToolErrors(ctx context.Context, p *ListToolErrorsPayload) (res *ToolErrorList, err error) {
+	var ires any
+	ires, err = c.ListToolErrorsEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*ToolErrorList), nil
 }
 
 // ListQueue calls the "list_queue" endpoint of the "jobs" service.
