@@ -55,7 +55,9 @@ import (
 //	31: jobs.on_denied (whether a denied tool fails a run of a prompt job).
 //	32: job_state.ack_run, ack_at, ack_by and ack_note (the failed run of a
 //	    job a person acknowledged, so that it is not to see to).
-const schemaVersion = 32
+//	33: runs.tool_calls and failed_tool_calls, and tool_errors (the calls of
+//	    tools that failed in prompt runs).
+const schemaVersion = 33
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -96,9 +98,12 @@ CREATE TABLE IF NOT EXISTS runs (
 	output_truncated INTEGER NOT NULL DEFAULT 0,
 	missed       INTEGER NOT NULL DEFAULT 0,
 	missed_since INTEGER,
-	output_pruned INTEGER NOT NULL DEFAULT 0
+	output_pruned INTEGER NOT NULL DEFAULT 0,
+	tool_calls        INTEGER NOT NULL DEFAULT 0,
+	failed_tool_calls INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
+` + toolErrorsSchema + `
 CREATE TABLE IF NOT EXISTS events (
 	id       INTEGER PRIMARY KEY AUTOINCREMENT,
 	kind     TEXT NOT NULL,
@@ -418,7 +423,25 @@ CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
 		ALTER TABLE job_state ADD COLUMN ack_at INTEGER;
 		ALTER TABLE job_state ADD COLUMN ack_by TEXT NOT NULL DEFAULT '';
 		ALTER TABLE job_state ADD COLUMN ack_note TEXT NOT NULL DEFAULT '';`,
+	32: `ALTER TABLE runs ADD COLUMN tool_calls INTEGER NOT NULL DEFAULT 0;
+		ALTER TABLE runs ADD COLUMN failed_tool_calls INTEGER NOT NULL DEFAULT 0;` + toolErrorsSchema,
 }
+
+// toolErrorsSchema holds the calls of tools that failed in prompt runs,
+// which go with their runs. at is in milliseconds.
+const toolErrorsSchema = `
+CREATE TABLE IF NOT EXISTS tool_errors (
+	id      INTEGER PRIMARY KEY,
+	run_id  INTEGER NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+	at      INTEGER NOT NULL,
+	item    TEXT NOT NULL DEFAULT '',
+	tool    TEXT NOT NULL,
+	call    TEXT NOT NULL,
+	message TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS tool_errors_run ON tool_errors(run_id);
+CREATE INDEX IF NOT EXISTS tool_errors_at ON tool_errors(at);
+`
 
 func (s *Store) hasTable(name string) (bool, error) {
 	var n int

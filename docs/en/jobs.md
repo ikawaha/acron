@@ -2,7 +2,7 @@
 
 | kind | What it runs |
 |---|---|
-| `prompt` | Runs `claude -p --output-format json` and gives it the prompt on standard input ([prompt jobs](#prompt-jobs)) |
+| `prompt` | Runs `claude -p --output-format stream-json --verbose` and gives it the prompt on standard input ([prompt jobs](#prompt-jobs)) |
 | `command` | Runs the command with `/bin/sh -c` (`cmd /C` on Windows) |
 
 - `schedule`: when to run. You write it with a type (`type`) and the fields of that type ([Schedules](schedules.md)).
@@ -23,7 +23,7 @@
 | `tools` | `--tools` | Limits the built-in tools to these (for example `[Read, Grep]`). `[]` means no built-in tools (only the tools of MCP). Without it, the default built-in tools. |
 
 - These, and `model`, `permission_mode`, `prompt`, `sandbox` and `on_denied`, are fields of prompt jobs only. If you write them in a command job, acron does not ignore them silently. It treats the file as a job file that cannot be used (bad_request in the API).
-- acron receives the result as JSON and keeps it in `~/.acron/logs/<job ID>/<run ID>.json`. The log holds the answer (`result`) and the standard error.
+- acron receives the stream of the messages of the session (a JSON object a line, the result last) and keeps it in `~/.acron/logs/<job ID>/<run ID>.jsonl`. The log holds the answer (`result`) and the standard error.
 - The state of a run comes from the result, not from the exit code.
   - When a tool that asked for confirmation was refused, acron records the refused tools in `denied_tools`, and what they were called for in `denied_calls`, as `Bash(git fetch origin)` (the form of `allowed_tools`; each call once, up to 20, the argument cut to 200 characters). The run history of the dashboard shows them too. `on_denied` decides the state of the run:
     - `on_denied: warn` (the default, when it is left out): the run ends as claude says. If claude did the work another way, or told that it could not, and ended normally, the run is `success`. Only when calls are refused that the run before was not refused, acron records one `denied` event ([Notifications of failures](notify.md)).
@@ -31,6 +31,7 @@
     - To let the run use a tool, add it to `allowed_tools` (such as `Bash(git fetch:*)`); to keep it from the run, write it in `disallowed_tools`. Claude does not get the tools of `disallowed_tools`, so they are not refused either.
   - An error of the API, or the limit of turns or budget: `failed`. acron records the kind of failure in `error_kind` (`transient`: temporary, such as congestion or the network; `permanent`: a mistake of the model, or not logged in; `config`: a problem in the settings of the job).
 - The record of a run also keeps the cost (`cost_usd`) and the number of turns (`num_turns`).
+- It also keeps how many times the run called tools (`tool_calls`), and how many of the calls failed (`failed_tool_calls`). A call failed when the tool ran and told an error (a command that exited non-zero, a file not found, an Edit whose string to replace was not found, and so on), even if claude got past it afterwards. Calls that were refused are not counted (see `denied_calls`). acron keeps the first 50 calls that failed of each run in its database, as long as the record of the run: the call as `Bash(ls /x)` (as in `denied_calls`), the error the tool told (on one line, up to 300 characters), and the key of the item for a job that runs a process for each item.
 
 ### Sandbox (`sandbox`)
 
@@ -245,7 +246,7 @@ env:
 ## Run history
 
 - For each run, acron records the state, trigger, times, exit code and reason in SQLite, and saves the output in `~/.acron/logs/<job ID>/<run ID>.log`.
-- The output of one run (including the standard error of the check) is up to 10 MiB by default. You can change it with `log.max_size` in `config.yaml` (`50MiB`, `500KB` and so on; 64KiB or more, `0` for no limit). When it goes over, acron keeps the first half and the last half, and puts a line `== 12.3 MiB of output left out … ==` between them (it writes the last part when the run ends). It does not stop the process, and lets it run to the end. A run with output left out gets `output_truncated`, which shows in the output in the dashboard and in `acron logs`. The result (JSON) of `claude -p` of a prompt job is separate, and acron reads up to 16 MiB of it.
+- The output of one run (including the standard error of the check) is up to 10 MiB by default. You can change it with `log.max_size` in `config.yaml` (`50MiB`, `500KB` and so on; 64KiB or more, `0` for no limit). When it goes over, acron keeps the first half and the last half, and puts a line `== 12.3 MiB of output left out … ==` between them (it writes the last part when the run ends). It does not stop the process, and lets it run to the end. A run with output left out gets `output_truncated`, which shows in the output in the dashboard and in `acron logs`. The standard output of `claude -p` of a prompt job (`<run ID>.jsonl`) is kept apart within the same limit, with its middle left out when it goes over. The tool calls in the part left out are not counted (the log says so).
 - Each job keeps its latest `history` runs (100 by default), newest first, with their output and input. You can change the default for all jobs, as in `history: 300` in `~/.acron/config.yaml`, and `history:` in the job file takes priority.
 - Runs older than that are also kept for `history_days` days (7 by default) from when they started. acron deletes their output and input and keeps only the record (state, times, exit code, reason and so on), and deletes the record too after the days pass. A record is small, so even for a job that runs every minute you can go back 7 days in the timeline and the run history, and the files of output grow only by the number of runs. A run with its output deleted gets `output_pruned`. The output in the dashboard and `acron logs` say so, and `acron runs` shows `(output not kept)`. It cannot be rerun, because it has no input. You can change the default for all jobs, as in `history_days: 30` in `config.yaml` (`0` deletes runs outside the count at once, as before), and `history_days:` in the job file (1 to 366) takes priority.
 - Even when runs go outside the count, acron keeps the **last successful run** and **the first of the failures in a row after it** (since when it is broken).

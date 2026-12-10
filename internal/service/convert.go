@@ -261,6 +261,12 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 	}
 	res.DeniedTools = r.DeniedTools
 	res.DeniedCalls = r.DeniedCalls
+	if r.ToolCalls > 0 {
+		res.ToolCalls = &r.ToolCalls
+	}
+	if r.FailedToolCalls > 0 {
+		res.FailedToolCalls = &r.FailedToolCalls
+	}
 	return res
 }
 

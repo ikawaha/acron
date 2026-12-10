@@ -1218,6 +1218,14 @@ type Run struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string
 	// When the run started, or for a queued run when it was queued
@@ -4060,6 +4068,14 @@ type jsonRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *bulkItemIntTransport `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *bulkItemIntTransport `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -9762,6 +9778,14 @@ func EncodeRun(in *Run) ([]byte, error) {
 			numTurns := bulkItemIntTransport(*in.NumTurns)
 			body.NumTurns = &numTurns
 		}
+		if in.ToolCalls != nil {
+			toolCalls := bulkItemIntTransport(*in.ToolCalls)
+			body.ToolCalls = &toolCalls
+		}
+		if in.FailedToolCalls != nil {
+			failedToolCalls := bulkItemIntTransport(*in.FailedToolCalls)
+			body.FailedToolCalls = &failedToolCalls
+		}
 		durationSec := bulkItemInt64Transport(in.DurationSec)
 		body.DurationSec = &durationSec
 		if in.ExitCode != nil {
@@ -9847,6 +9871,14 @@ func ValidateRunValue(in *Run) error {
 		if in.NumTurns != nil {
 			numTurns := bulkItemIntTransport(*in.NumTurns)
 			body.NumTurns = &numTurns
+		}
+		if in.ToolCalls != nil {
+			toolCalls := bulkItemIntTransport(*in.ToolCalls)
+			body.ToolCalls = &toolCalls
+		}
+		if in.FailedToolCalls != nil {
+			failedToolCalls := bulkItemIntTransport(*in.FailedToolCalls)
+			body.FailedToolCalls = &failedToolCalls
 		}
 		durationSec := bulkItemInt64Transport(in.DurationSec)
 		body.DurationSec = &durationSec
@@ -9936,6 +9968,14 @@ func DecodeRun(data []byte) (out *Run, err error) {
 		if body.NumTurns != nil {
 			numTurns := int(*body.NumTurns)
 			out.NumTurns = &numTurns
+		}
+		if body.ToolCalls != nil {
+			toolCalls := int(*body.ToolCalls)
+			out.ToolCalls = &toolCalls
+		}
+		if body.FailedToolCalls != nil {
+			failedToolCalls := int(*body.FailedToolCalls)
+			out.FailedToolCalls = &failedToolCalls
 		}
 		if body.ExitCode != nil {
 			exitCode := int(*body.ExitCode)
@@ -12560,6 +12600,14 @@ func decodeRunTransportToRun(v *jsonRunTransport) *Run {
 		numTurns := int(*v.NumTurns)
 		res.NumTurns = &numTurns
 	}
+	if v.ToolCalls != nil {
+		toolCalls := int(*v.ToolCalls)
+		res.ToolCalls = &toolCalls
+	}
+	if v.FailedToolCalls != nil {
+		failedToolCalls := int(*v.FailedToolCalls)
+		res.FailedToolCalls = &failedToolCalls
+	}
 	if v.ExitCode != nil {
 		exitCode := int(*v.ExitCode)
 		res.ExitCode = &exitCode
@@ -13635,6 +13683,14 @@ func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 		numTurns := bulkItemIntTransport(*v.NumTurns)
 		res.NumTurns = &numTurns
 	}
+	if v.ToolCalls != nil {
+		toolCalls := bulkItemIntTransport(*v.ToolCalls)
+		res.ToolCalls = &toolCalls
+	}
+	if v.FailedToolCalls != nil {
+		failedToolCalls := bulkItemIntTransport(*v.FailedToolCalls)
+		res.FailedToolCalls = &failedToolCalls
+	}
 	durationSec := bulkItemInt64Transport(v.DurationSec)
 	res.DurationSec = &durationSec
 	if v.ExitCode != nil {
@@ -13697,6 +13753,14 @@ func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 	if v.NumTurns != nil {
 		numTurns := bulkItemIntTransport(*v.NumTurns)
 		res.NumTurns = &numTurns
+	}
+	if v.ToolCalls != nil {
+		toolCalls := bulkItemIntTransport(*v.ToolCalls)
+		res.ToolCalls = &toolCalls
+	}
+	if v.FailedToolCalls != nil {
+		failedToolCalls := bulkItemIntTransport(*v.FailedToolCalls)
+		res.FailedToolCalls = &failedToolCalls
 	}
 	durationSec := bulkItemInt64Transport(v.DurationSec)
 	res.DurationSec = &durationSec
@@ -13761,6 +13825,14 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 		numTurns := bulkItemIntTransport(*v.NumTurns)
 		res.NumTurns = &numTurns
 	}
+	if v.ToolCalls != nil {
+		toolCalls := bulkItemIntTransport(*v.ToolCalls)
+		res.ToolCalls = &toolCalls
+	}
+	if v.FailedToolCalls != nil {
+		failedToolCalls := bulkItemIntTransport(*v.FailedToolCalls)
+		res.FailedToolCalls = &failedToolCalls
+	}
 	durationSec := bulkItemInt64Transport(v.DurationSec)
 	res.DurationSec = &durationSec
 	if v.ExitCode != nil {
@@ -13823,6 +13895,14 @@ func encodeRunToRunTransport4(v *Run) *jsonRunTransport {
 	if v.NumTurns != nil {
 		numTurns := bulkItemIntTransport(*v.NumTurns)
 		res.NumTurns = &numTurns
+	}
+	if v.ToolCalls != nil {
+		toolCalls := bulkItemIntTransport(*v.ToolCalls)
+		res.ToolCalls = &toolCalls
+	}
+	if v.FailedToolCalls != nil {
+		failedToolCalls := bulkItemIntTransport(*v.FailedToolCalls)
+		res.FailedToolCalls = &failedToolCalls
 	}
 	durationSec := bulkItemInt64Transport(v.DurationSec)
 	res.DurationSec = &durationSec
@@ -15365,6 +15445,13 @@ func validateBulkItemJSONValue28(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "failed_tool_calls":
+			if err := validateAuditEntryJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: how many of the calls of tools failed: the tool told claude of an error, such as a command that exited non-zero, a file not found or a string to replace not found, which claude may have got past by itself. The calls denied are not counted (see denied_calls). Absent for none",
+			); err != nil {
+				return err
+			}
 		case "finished_at":
 			if err := validateAcknowledgementJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -15470,6 +15557,13 @@ func validateBulkItemJSONValue28(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "tool_calls":
+			if err := validateAuditEntryJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: how many times the run called tools, as the messages of claude tell; absent for none",
+			); err != nil {
+				return err
+			}
 		case "trigger":
 			if err := validateAcknowledgementJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -15488,6 +15582,7 @@ func validateBulkItemJSONValue28(path string, value any, description string) err
 				"error",
 				"error_kind",
 				"exit_code",
+				"failed_tool_calls",
 				"finished_at",
 				"id",
 				"input_saved",
@@ -15503,6 +15598,7 @@ func validateBulkItemJSONValue28(path string, value any, description string) err
 				"retry_of",
 				"started_at",
 				"status",
+				"tool_calls",
 				"trigger",
 			})
 		}

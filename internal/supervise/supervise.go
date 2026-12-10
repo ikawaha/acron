@@ -41,10 +41,10 @@ type Spec struct {
 	// empty for none.
 	Stdin string `json:"stdin,omitempty"`
 	// Log is the log of the run: the process writes stderr there, and
-	// stdout but for Result. The supervisor keeps it within MaxOutput (0
+	// stdout but for Result. The supervisor keeps each within MaxOutput (0
 	// for no limit; see outcap).
 	Log       string `json:"log"`
-	Result    string `json:"result,omitempty"` // a file for stdout (the JSON of claude -p); empty for the log
+	Result    string `json:"result,omitempty"` // a file for stdout (the stream of claude -p); empty for the log
 	MaxOutput int64  `json:"max_output"`
 	// Timeout is how long the process may run (0 for no limit), and Grace
 	// how long it has from SIGTERM to SIGKILL when it is stopped.

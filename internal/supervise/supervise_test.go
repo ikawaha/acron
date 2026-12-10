@@ -167,6 +167,22 @@ func TestMaxOutput(t *testing.T) {
 	}
 }
 
+// The result (the stream of claude -p) keeps its beginning and its end
+// within the limit too, apart from the log.
+func TestMaxOutputResult(t *testing.T) {
+	spec, cmd := start(t, `echo first; i=0; while [ $i -lt 2000 ]; do printf '%0100d\n' $i; i=$((i+1)); done; echo last; echo warning >&2`, nil,
+		func(s *Spec) { s.Result, s.MaxOutput = filepath.Join(s.Dir, "7.jsonl"), 128<<10 })
+	e, log := end(t, spec, cmd)
+	b, _ := os.ReadFile(spec.Result)
+	res := string(b)
+	if e.OutputTruncated || log != "warning\n" {
+		t.Errorf("truncated %v, log %q", e.OutputTruncated, log)
+	}
+	if !strings.HasPrefix(res, "first\n") || !strings.HasSuffix(res, "last\n") || !strings.Contains(res, " of output left out ") || len(res) > 128<<10+200 {
+		t.Errorf("result of %d bytes", len(res))
+	}
+}
+
 // A program that cannot start: why, and no exit code.
 func TestStartFails(t *testing.T) {
 	spec, cmd := start(t, "", nil, func(s *Spec) { s.Path, s.Args = "/no/such/program", []string{"/no/such/program"} })
