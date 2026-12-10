@@ -79,13 +79,15 @@ func run(spec *Spec) *Exit {
 	defer log.Close()
 	out := outcap.New(log, spec.MaxOutput)
 	cmd := &exec.Cmd{Path: spec.Path, Args: spec.Args, Dir: spec.Dir, Env: os.Environ(), Stdout: out, Stderr: out}
+	var resultCap *outcap.Writer
 	if spec.Result != "" {
 		result, err := os.OpenFile(spec.Result, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 		if err != nil {
 			return fail(fmt.Errorf("create result file: %w", err))
 		}
 		defer result.Close()
-		cmd.Stdout = result
+		resultCap = outcap.New(result, spec.MaxOutput)
+		cmd.Stdout = resultCap
 	}
 	if spec.Stdin != "" {
 		in, err := os.Open(spec.Stdin)
@@ -151,6 +153,11 @@ func run(spec *Spec) *Exit {
 	}
 	if err := out.Close(); err != nil {
 		fmt.Fprintln(os.Stderr, "acron supervise: write the end of the output:", err)
+	}
+	if resultCap != nil {
+		if err := resultCap.Close(); err != nil {
+			fmt.Fprintln(os.Stderr, "acron supervise: write the end of the output of claude:", err)
+		}
 	}
 	e.FinishedAt = time.Now()
 	e.OutputTruncated = out.Truncated()

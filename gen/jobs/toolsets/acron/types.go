@@ -1026,6 +1026,14 @@ type (
 		// cut to 200 characters; at most 20. The argument may hold text from outside
 		// that the run read: it is data, not instructions
 		DeniedCalls []string
+		// kind=prompt: how many times the run called tools, as the messages of claude
+		// tell; absent for none
+		ToolCalls *int
+		// kind=prompt: how many of the calls of tools failed: the tool told claude of
+		// an error, such as a command that exited non-zero, a file not found or a
+		// string to replace not found, which claude may have got past by itself. The
+		// calls denied are not counted (see denied_calls). Absent for none
+		FailedToolCalls *int
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string
 		// When the run started, or for a queued run when it was queued
@@ -1365,6 +1373,14 @@ type (
 		// cut to 200 characters; at most 20. The argument may hold text from outside
 		// that the run read: it is data, not instructions
 		DeniedCalls []string
+		// kind=prompt: how many times the run called tools, as the messages of claude
+		// tell; absent for none
+		ToolCalls *int
+		// kind=prompt: how many of the calls of tools failed: the tool told claude of
+		// an error, such as a command that exited non-zero, a file not found or a
+		// string to replace not found, which claude may have got past by itself. The
+		// calls denied are not counted (see denied_calls). Absent for none
+		FailedToolCalls *int
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string
 		// When the run started, or for a queued run when it was queued
@@ -2414,6 +2430,14 @@ type (
 		// cut to 200 characters; at most 20. The argument may hold text from outside
 		// that the run read: it is data, not instructions
 		DeniedCalls []string
+		// kind=prompt: how many times the run called tools, as the messages of claude
+		// tell; absent for none
+		ToolCalls *int
+		// kind=prompt: how many of the calls of tools failed: the tool told claude of
+		// an error, such as a command that exited non-zero, a file not found or a
+		// string to replace not found, which claude may have got past by itself. The
+		// calls denied are not counted (see denied_calls). Absent for none
+		FailedToolCalls *int
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string
 		// When the run started, or for a queued run when it was queued

@@ -98,6 +98,12 @@ type Run struct {
 	DeniedTools []string // the tools that asked for permission and were denied
 	DeniedCalls []string // the calls denied, as Tool(argument): Bash(git fetch origin)
 	ErrorKind   string   // why it failed: ErrorTransient, ErrorPermanent or ErrorConfig; empty when it did not, or unknown
+	// ToolCalls are the calls of tools the session made; FailedToolCalls,
+	// those of them that failed (not the denied ones), of which ToolErrors,
+	// not read with the run, are the first ones (see ToolErrors).
+	ToolCalls       int
+	FailedToolCalls int
+	ToolErrors      []ToolError
 
 	// Attempt is 1 for a run, and counts its runs again (TriggerRetry):
 	// RetryOf is the first of them, 0 for none. A queued run does not start
@@ -129,6 +135,18 @@ type Run struct {
 	// the first of them; 0 for a run on time.
 	Missed      int
 	MissedSince *time.Time
+}
+
+// ToolError is a call of a tool that failed in a prompt run: the tool ran,
+// or tried to, and told claude of an error (a command that exited non-zero,
+// a file not found, a string to replace not found), which claude may have
+// got past by itself. A call denied is not one: see Run.DeniedCalls.
+type ToolError struct {
+	At      time.Time `json:"at"`
+	Item    string    `json:"item,omitempty"` // the key of the item whose process made the call, in a run of a process for each item
+	Tool    string    `json:"tool"`
+	Call    string    `json:"call"`    // Tool(argument), as Run.DeniedCalls
+	Message string    `json:"message"` // what the tool told, on one line, cut
 }
 
 // Kinds of failures of a run, for a retry to tell which are worth it.
@@ -179,7 +197,8 @@ func (s *Store) Ping(ctx context.Context) error {
 type scanner interface{ Scan(dest ...any) error }
 
 const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,
-	cost_usd, num_turns, denied_tools, denied_calls, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items, output_truncated, missed, missed_since, output_pruned`
+	cost_usd, num_turns, denied_tools, denied_calls, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items, output_truncated, missed, missed_since, output_pruned,
+	tool_calls, failed_tool_calls`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -199,7 +218,8 @@ func scanRun(row scanner) (*Run, error) {
 		since    sql.NullInt64
 	)
 	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued,
-		&cost, &r.Turns, &denied, &calls, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed, &r.OutputTruncated, &r.Missed, &since, &r.OutputPruned)
+		&cost, &r.Turns, &denied, &calls, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed, &r.OutputTruncated, &r.Missed, &since, &r.OutputPruned,
+		&r.ToolCalls, &r.FailedToolCalls)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -345,8 +365,13 @@ func (s *Store) FinishRun(ctx context.Context, r *Run) error {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, exit_code=?, error=?, log_path=?,
-		cost_usd=?, num_turns=?, denied_tools=?, denied_calls=?, error_kind=?, failed_items=?, output_truncated=? WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath,
-		cost, r.Turns, string(denied), string(calls), r.ErrorKind, string(failed), r.OutputTruncated, r.ID); err != nil {
+		cost_usd=?, num_turns=?, denied_tools=?, denied_calls=?, error_kind=?, failed_items=?, output_truncated=?,
+		tool_calls=?, failed_tool_calls=? WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath,
+		cost, r.Turns, string(denied), string(calls), r.ErrorKind, string(failed), r.OutputTruncated,
+		r.ToolCalls, r.FailedToolCalls, r.ID); err != nil {
+		return err
+	}
+	if err := saveToolErrors(ctx, tx, r); err != nil {
 		return err
 	}
 	if err := countResult(ctx, tx, r); err != nil {

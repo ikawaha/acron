@@ -34,6 +34,11 @@ type itemProgress struct {
 	FailedCode *int       `json:"failed_code,omitempty"` // the exit code of the last item that failed
 	LastCode   *int       `json:"last_code,omitempty"`   // the exit code of the last item
 	LastEnd    *time.Time `json:"last_end,omitempty"`    // when the last item ended
+	// The calls of tools of the items before Next, those that failed, and
+	// the first of those.
+	ToolCalls       int               `json:"tool_calls,omitempty"`
+	FailedToolCalls int               `json:"failed_tool_calls,omitempty"`
+	ToolErrors      []store.ToolError `json:"tool_errors,omitempty"`
 }
 
 // progressVersion is the version of the format of an itemProgress.
@@ -77,6 +82,15 @@ func (p *itemProgress) add(it store.Item, sub *store.Run) {
 		p.CostUSD = &cost
 	}
 	p.Turns += sub.Turns
+	p.ToolCalls += sub.ToolCalls
+	p.FailedToolCalls += sub.FailedToolCalls
+	for _, e := range sub.ToolErrors {
+		if len(p.ToolErrors) == maxToolErrors {
+			break
+		}
+		e.Item = it.Key
+		p.ToolErrors = append(p.ToolErrors, e)
+	}
 	p.Denied = append(p.Denied, sub.DeniedTools...)
 	p.Calls = append(p.Calls, sub.DeniedCalls...)
 	p.LastCode, p.LastEnd = sub.ExitCode, sub.FinishedAt
@@ -134,6 +148,7 @@ func (p *itemProgress) settle(run *store.Run, n int) {
 // items done and failed.
 func (p *itemProgress) fillUsage(run *store.Run) {
 	run.CostUSD, run.Turns = p.CostUSD, p.Turns
+	run.ToolCalls, run.FailedToolCalls, run.ToolErrors = p.ToolCalls, p.FailedToolCalls, p.ToolErrors
 	run.DoneItems, run.FailedItems = p.Done, p.Failed
 	run.DeniedTools, run.DeniedCalls = uniq(p.Denied), firstN(uniq(p.Calls), maxDeniedCalls)
 }

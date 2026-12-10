@@ -158,7 +158,7 @@ func TestPromptGetsItems(t *testing.T) {
 	dir := t.TempDir()
 	stdin := filepath.Join(dir, "stdin")
 	bin := filepath.Join(dir, "claude")
-	script := "#!/bin/sh\ncat > " + stdin + "\necho '{\"is_error\":false,\"terminal_reason\":\"completed\",\"result\":\"ok\"}'\n"
+	script := "#!/bin/sh\ncat > " + stdin + "\necho '{\"type\":\"result\",\"is_error\":false,\"terminal_reason\":\"completed\",\"result\":\"ok\"}'\n"
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}

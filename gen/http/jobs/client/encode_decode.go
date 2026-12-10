@@ -3814,6 +3814,8 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       *v.StartedAt,
 		FinishedAt:      v.FinishedAt,

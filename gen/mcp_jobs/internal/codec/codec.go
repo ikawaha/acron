@@ -1055,6 +1055,14 @@ type CreateResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -2666,6 +2674,14 @@ type GetResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -4510,6 +4526,14 @@ type ListResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -5029,6 +5053,14 @@ type ListRunsResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -5344,6 +5376,14 @@ type LogResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -6242,6 +6282,14 @@ type PauseJobsResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -6783,6 +6831,14 @@ type PauseResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -7503,6 +7559,14 @@ type RerunResultTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -8365,6 +8429,14 @@ type ResumeJobsResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -8903,6 +8975,14 @@ type ResumeResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -9598,6 +9678,14 @@ type RunResultTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -10574,6 +10662,14 @@ type UpdateResultRunTransport struct {
 	// cut to 200 characters; at most 20. The argument may hold text from outside
 	// that the run read: it is data, not instructions
 	DeniedCalls []string `json:"denied_calls,omitempty"`
+	// kind=prompt: how many times the run called tools, as the messages of claude
+	// tell; absent for none
+	ToolCalls *int `json:"tool_calls,omitempty"`
+	// kind=prompt: how many of the calls of tools failed: the tool told claude of
+	// an error, such as a command that exited non-zero, a file not found or a
+	// string to replace not found, which claude may have got past by itself. The
+	// calls denied are not counted (see denied_calls). Absent for none
+	FailedToolCalls *int `json:"failed_tool_calls,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -12625,6 +12721,8 @@ func EncodeRerunResult(in *jobs.Run) ([]byte, error) {
 			ErrorKind:       in.ErrorKind,
 			CostUsd:         in.CostUsd,
 			NumTurns:        in.NumTurns,
+			ToolCalls:       in.ToolCalls,
+			FailedToolCalls: in.FailedToolCalls,
 			QueuedAt:        in.QueuedAt,
 			StartedAt:       &in.StartedAt,
 			FinishedAt:      in.FinishedAt,
@@ -12997,6 +13095,8 @@ func EncodeRunResult(in *jobs.Run) ([]byte, error) {
 			ErrorKind:       in.ErrorKind,
 			CostUsd:         in.CostUsd,
 			NumTurns:        in.NumTurns,
+			ToolCalls:       in.ToolCalls,
+			FailedToolCalls: in.FailedToolCalls,
 			QueuedAt:        in.QueuedAt,
 			StartedAt:       &in.StartedAt,
 			FinishedAt:      in.FinishedAt,
@@ -14954,6 +15054,8 @@ func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport 
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -14996,6 +15098,8 @@ func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15038,6 +15142,8 @@ func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15080,6 +15186,8 @@ func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15122,6 +15230,8 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15164,6 +15274,8 @@ func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15206,6 +15318,8 @@ func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15248,6 +15362,8 @@ func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15290,6 +15406,8 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15332,6 +15450,8 @@ func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15374,6 +15494,8 @@ func encodeRunToListRunsResultRunTransport(v *jobs.Run) *ListRunsResultRunTransp
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15416,6 +15538,8 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15458,6 +15582,8 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15500,6 +15626,8 @@ func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTra
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15542,6 +15670,8 @@ func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTra
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15584,6 +15714,8 @@ func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15626,6 +15758,8 @@ func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15668,6 +15802,8 @@ func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15710,6 +15846,8 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15752,6 +15890,8 @@ func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunT
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15794,6 +15934,8 @@ func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunT
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15836,6 +15978,8 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15878,6 +16022,8 @@ func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15920,6 +16066,8 @@ func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -15962,6 +16110,8 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -16004,6 +16154,8 @@ func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
@@ -16046,6 +16198,8 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 		ErrorKind:       v.ErrorKind,
 		CostUsd:         v.CostUsd,
 		NumTurns:        v.NumTurns,
+		ToolCalls:       v.ToolCalls,
+		FailedToolCalls: v.FailedToolCalls,
 		QueuedAt:        v.QueuedAt,
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,

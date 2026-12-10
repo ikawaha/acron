@@ -189,8 +189,8 @@ func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run,
 	}
 	cmd.Stdout = f
 	cmd.Stderr = f
-	// A prompt job writes its result as JSON on stdout: it is kept apart,
-	// and its answer goes to the log once read.
+	// A prompt job writes the stream of its session as JSON on stdout: it is
+	// kept apart, within the limit of the log, and read once it ends.
 	var result *os.File
 	if j.Kind == store.KindPrompt {
 		if result, err = os.OpenFile(ResultPath(run.LogPath), os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0o600); err != nil {
@@ -226,6 +226,11 @@ func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run,
 		r.supervised(ctx, j, run, out, f, cmd, result, timeout, started, finish)
 		return
 	}
+	var resultCap *outcap.Writer // a supervisor keeps the stream within the limit itself
+	if result != nil {
+		resultCap = outcap.New(result, r.MaxOutput)
+		cmd.Stdout = resultCap
+	}
 	setProcessGroup(cmd, j.Grace())
 	cmd.WaitDelay = j.Grace() + 5*time.Second // in case the group outlives its SIGKILL
 
@@ -244,6 +249,11 @@ func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run,
 		fmt.Fprintln(f, "== the process ended, but a process it started kept its output open; later output is not in the log")
 		err = nil
 	}
+	if resultCap != nil {
+		if err := resultCap.Close(); err != nil {
+			fmt.Fprintln(f, "== write the end of the output of claude:", err)
+		}
+	}
 	code := cmd.ProcessState.ExitCode()
 	codePtr := &code
 	if cmd.ProcessState == nil {
@@ -261,8 +271,14 @@ func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run,
 // at its timeout; stopped, with why (canceled or stopped by a pause, on
 // purpose, or the daemon stopped); or by itself, as waitErr tells (nil for
 // exit code 0) and its result, for claude -p. code is its exit code (-1 for a
-// signal), nil when it did not start.
+// signal), nil when it did not start. The tools claude called are counted
+// however it ended.
 func settle(j *store.Job, out *store.Run, f io.Writer, result *os.File, timeout time.Duration, code *int, waitErr error, timedOut bool, stoppedBy error, finish func(string, *int, string)) {
+	var s *stream
+	if result != nil {
+		s = readStream(result, f)
+		s.tools(out)
+	}
 	switch {
 	case timedOut:
 		finish(store.StatusTimeout, code, fmt.Sprintf("timed out after %s", timeout))
@@ -272,17 +288,14 @@ func settle(j *store.Job, out *store.Run, f io.Writer, result *os.File, timeout 
 			status = store.StatusStopped
 		}
 		finish(status, code, stoppedBy.Error())
-	case result != nil:
+	case s != nil:
 		// The result of claude -p says more than its exit code.
-		readResult(result, f, out, waitErr, j.OnDenied)
+		s.decide(f, out, waitErr, j.OnDenied)
 		finish(out.Status, code, out.Error)
 	case waitErr != nil:
 		finish(store.StatusFailed, code, waitErr.Error())
 	default:
 		finish(store.StatusSuccess, code, "")
-	}
-	if result != nil && out.Status != store.StatusSuccess && out.Status != store.StatusDenied && out.Status != store.StatusFailed {
-		copyRaw(result, f) // stopped or timed out: whatever it wrote
 	}
 }
 
@@ -538,9 +551,12 @@ func (r *Runner) await(ctx context.Context, j *store.Job, run *store.Run, wait b
 	defer flush()
 	var result *os.File
 	if j.Kind == store.KindPrompt {
-		if result, err = os.Open(ResultPath(run.LogPath)); err == nil {
-			defer result.Close()
-		} else {
+		// A run a daemon of before the stream started kept its result apart.
+		for _, p := range []string{ResultPath(run.LogPath), legacyResultPath(run.LogPath)} {
+			if result, err = os.Open(p); err == nil {
+				defer result.Close()
+				break
+			}
 			result = nil
 		}
 	}
@@ -658,7 +674,9 @@ func (r *Runner) command(ctx context.Context, j *store.Job) (*exec.Cmd, error) {
 		if err != nil {
 			return nil, fmt.Errorf("claude CLI not found (%s): %w", bin, err)
 		}
-		args := []string{"-p", "--output-format", "json"}
+		// The stream of the session tells of the tools that failed, which
+		// the result alone does not; -p takes it with --verbose only.
+		args := []string{"-p", "--output-format", "stream-json", "--verbose"}
 		if len(j.AllowedTools) > 0 {
 			args = append(args, "--allowedTools", strings.Join(j.AllowedTools, ","))
 		}
@@ -723,7 +741,7 @@ func ShellCommand(ctx context.Context, line string, grace time.Duration) *exec.C
 // RemoveLogs deletes log files of pruned runs.
 func (r *Runner) RemoveLogs(paths []string) {
 	for _, p := range paths {
-		for _, f := range append([]string{p, ResultPath(p), p + ".items", progressPath(p)}, supervise.Files(p)...) {
+		for _, f := range append([]string{p, ResultPath(p), legacyResultPath(p), p + ".items", progressPath(p)}, supervise.Files(p)...) {
 			if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
 				r.Log.Warn("remove log", "path", f, "err", err)
 			}
